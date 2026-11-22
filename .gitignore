@@ -1,3 +1,8 @@
 .vscode/
 .DS_Store
 node_modules/
+
+# Card art: private until the game's authors approve publishing it.
+# Files stay on disk and still upload to BGA Studio over SFTP.
+img/cards/*
+!img/cards/README.md

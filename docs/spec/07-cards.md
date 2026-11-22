@@ -1,0 +1,77 @@
+# 07 - Cards and Deck
+
+Source: owner message of 2026-11-21, card images, rules PDF.
+
+## Deck size
+
+| Players | Deck |
+|---|---|
+| 2-4 | 1 set = 84 cards |
+| 5-8 | 2 sets = 168 cards (every card twice) |
+
+This matches the rules PDF. Decided by the owner (see open-questions.md, item 19).
+
+## Card list (one set)
+
+A card has a top trait. Some also have a bottom trait. Card id = `<top>__<bottom>`, or just `<top>`.
+
+| Card id | Top | Bottom | Copies | Art file in `img/cards/en/` |
+|---|---|---|---|---|
+| `camouflage__fat_tissue` | Camouflage | Fat Tissue | 4 | yes |
+| `burrowing` | Burrowing | ? | 4 | **missing** |
+| `sharp_vision__fat_tissue` | Sharp Vision | Fat Tissue | 4 | yes |
+| `symbiosis` | Symbiosis | - | 4 | yes |
+| `piracy` | Piracy | - | 4 | yes |
+| `grazing__fat_tissue` | Grazing | Fat Tissue | 4 | yes |
+| `tail_loss` | Tail Loss | - | 4 | yes |
+| `hibernation_ability__carnivorous` | Hibernation Ability | Carnivorous | 4 | yes |
+| `poisonous__carnivorous` | Poisonous | Carnivorous | 4 | yes |
+| `communication__carnivorous` | Communication | Carnivorous | 4 | yes |
+| `scavenger` | Scavenger | - | 4 | yes |
+| `running` | Running | - | 4 | yes |
+| `mimicry` | Mimicry | - | 4 | yes |
+| `swimming` | Swimming | - | 8 | yes |
+| `parasite__fat_tissue` | Parasite | Fat Tissue | 4 | yes |
+| `parasite__carnivorous` | Parasite | Carnivorous | 4 | yes |
+| `cooperation__fat_tissue` | Cooperation | Fat Tissue | 4 | yes |
+| `cooperation__carnivorous` | Cooperation | Carnivorous | 4 | **missing** |
+| `high_body_weight__fat_tissue` | High Body Weight | Fat Tissue | 4 | **missing** |
+| `high_body_weight__carnivorous` | High Body Weight | Carnivorous | 4 | **missing** |
+| | | **Total** | **84** | |
+
+Check: 13 cards x 4 = 52, Swimming 8, Parasite 8, Cooperation 8, High Body Weight 8. 52 + 8 + 8 + 8 + 8 = 84.
+
+Fat Tissue bottom: 6 designs x 4 = 24 cards. Carnivorous bottom: 6 designs x 4 = 24 cards.
+
+Notes:
+
+- "Camouflage" and "Grazing" have a Fat Tissue bottom. Confirmed by the owner from the physical cards (item 20).
+- "Burrowing" is the English name I chose for the Russian trait "Норное". Confirm the name and the card text (item 21).
+- The card back is `img/cards/card_back.png`. It has no text, so all languages share it. If a language ever needs its own back, put `card_back.png` in that locale folder. The resolver checks the locale folder first, then `img/cards/`.
+
+## Files
+
+```
+img/cards/
+  card_back.png                 Shared card back, same for all languages
+  en/                           English card faces (text is part of the picture)
+    <card id>.png
+  <locale>/                     Other languages later, same file names
+```
+
+- File name = card id + `.png`.
+- A missing file in another locale falls back to `en` (see 08-localization.md).
+- Card ids never change once a game is live.
+
+## Card data
+
+One data file per extension lists cards: id, top, bottom, copies. The deck builder multiplies copies by the set count (1 or 2).
+
+```
+id:       "swimming"
+top:      "swimming"
+bottom:   null
+copies:   8
+```
+
+Code reads this data. It has no card ids in `if` statements.

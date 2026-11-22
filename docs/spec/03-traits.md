@@ -1,0 +1,90 @@
+# 03 - Traits
+
+Source: card images in `img/cards/en/` and the rules PDF in `docs/rules/`. Text is paraphrased. Where the card is silent, see `open-questions.md`.
+
+Legend: **Kind** is how the trait works.
+
+- Passive: always on.
+- Defense: reacts when the animal is attacked.
+- Feeding action: used on your own feeding turn.
+- Pairwise: sits on two animals.
+- Reaction: reacts to an event.
+
+## Card faces
+
+A card has a top trait and may have a bottom trait. Bottom traits on the cards: Fat Tissue, Carnivorous (+1). The full list of cards is in 07-cards.md.
+The player picks one trait (top or bottom) when playing the card as a trait. The card is placed front side up with the chosen trait showing. Played as an animal, the card goes back side up, and its front (traits) is not used. The card back is `card_back.png`.
+
+UI note: the animal shows the card back. Each trait card is drawn under the animal (or under the last trait), shifted so only the strip with the chosen trait shows.
+
+- Top trait chosen: the card stays as it is. The top of the card shows.
+- Bottom trait chosen: the card is rotated 180 degrees. The bottom trait is printed upside down on the card, so the rotation puts it at the top, readable, and it is the part that shows.
+- The client does this with a CSS rotation of the same picture. No extra image files.
+- The server stores which face was chosen: `face` = `top` or `bottom`.
+
+## Catalog
+
+| Trait | Kind | Food mod | Effect |
+|---|---|---|---|
+| Carnivorous | Feeding action | +1 | In your feeding turn, instead of taking a token, attack an animal. Eaten: attacker gets 2 blue. Once per animal per turn. One per player per feeding round. Can attack own animals. Cannot attack if FED with no empty Fat Tissue. |
+| Fat Tissue | Feeding action | 0 | When this animal is FED and would get a token, the token becomes a yellow fat token on this card. Max 1 fat token per Fat Tissue card. Many allowed per animal. In your feeding turn, instead of taking a red token, turn any number of fat tokens of one animal into blue tokens. Not counted as "getting food". |
+| High Body Weight | Passive | +1 | Can only be eaten by a Carnivorous with High Body Weight. Card art and text will come from the owner. Until then the effect is from the rules PDF and first-turn PDF. |
+| Burrowing | Passive | 0 (to confirm) | Russian name "Норное". While this animal is FED, it cannot be attacked. Text from the owner's physical rules. Exact wording, food modifier and bottom trait still to confirm (open-questions.md, item 21). |
+| Sharp Vision | Passive | 0 | A Carnivorous with this trait can attack an animal with Camouflage. |
+| Camouflage | Passive | 0 | Can only be attacked by a Carnivorous with Sharp Vision. |
+| Swimming | Passive | 0 | Can only be attacked by a Carnivorous with Swimming. A Carnivorous with Swimming can only attack an animal with Swimming. |
+| Running | Defense | 0 | When attacked by a Carnivorous, roll 1 die. On 4, 5, 6 the animal survives. The attacker cannot attack another animal this turn. |
+| Mimicry | Defense | 0 | When attacked by a Carnivorous, the owner may redirect the attack to another animal that the attacker can legally eat. If none exists, cannot be used. |
+| Tail Loss | Defense | 0 | When attacked by a Carnivorous, discard this card (it may discard itself) or another trait card of this animal. The animal survives. The attacker gets only 1 blue. |
+| Poisonous | Reaction | 0 | The Carnivorous that ate this animal dies in the extinction phase of this turn. |
+| Grazing | Feeding action | 0 | Optional. In each of your feeding turns, the owner may use every Grazing trait on their animals. Each use destroys 1 red token from the food bank. Two animals with Grazing: up to 2 tokens. Can be used together with or instead of taking a token. Needs a token in the bank. The owner decides whether to use it. All red tokens are the same, so there is no target to pick. See open-questions.md, item 30. |
+| Piracy | Feeding action | 0 | Once per turn, in your feeding turn: take 1 token (red or blue) from any other animal that got a token this turn and is not FED, including the owner's own other animals. The pirate gets 1 blue. |
+| Scavenger | Reaction | 0 | When any other animal is eaten, this animal gets 1 blue. Only one scavenger on the table gets it, starting with the animals of the attacker's owner, then clockwise. Cannot be on a Carnivorous animal. |
+| Hibernation Ability | Feeding action | 0 | Use in your feeding turn. The animal counts as FED. Not two turns in a row. Not in the last turn of the game. |
+| Parasite | Passive | +2 | Played only on an opponent's animal. Extra +2 VP at the end. |
+| Communication | Pairwise | 0 | When one animal of the pair gets a red token from the food bank, the other immediately gets a red token from the bank, out of turn order. |
+| Cooperation | Pairwise | 0 | When one animal of the pair gets a red or blue token, the other immediately gets 1 blue. Blue tokens made from fat do not trigger it. It chains: if the partner has Cooperation with another animal, that animal also gets 1 blue (open-questions.md, item 5). |
+| Symbiosis | Pairwise | 0 | One animal is the symbiont (marked by the arrow on the card). The other cannot be attacked while the symbiont lives. If the symbiont is eaten or dies, the protection ends. The other gets red or blue tokens only after the symbiont is FED. |
+
+## Attack pipeline
+
+An attack passes through these steps in order. Each step is its own rule class (see 05-architecture.md).
+
+1. **Attacker check**: the attacker has Carnivorous, has not used it this turn, and is not FED with full fat. An attack uses the Carnivorous trait for the turn, whatever the result: eaten, escaped by Running, or Tail Loss. So each Carnivorous gets one attack per turn. The Running card text ("cannot attack another animal this turn") is then already covered. We still keep it as its own rule, in case an extension gives extra attacks.
+2. **Target check** (every check must allow):
+   - Camouflage: attacker needs Sharp Vision.
+   - Swimming: attacker and target must both have it, or neither.
+   - High Body Weight: attacker needs it.
+   - Burrowing: the target cannot be attacked while it is FED. Hibernation makes an animal FED, so it counts. Mimicry cannot redirect to such an animal.
+   - Symbiosis: target is not the protected animal while its symbiont lives.
+3. **Defense** (owner of the target picks the order of defenses):
+   - Running: roll. If 4-6, stop. The attack failed.
+   - Mimicry: redirect. Go to step 2 with the new target.
+   - Tail Loss: discard a trait. Attack ends. Attacker gets 1 blue.
+4. **Eat**: the target dies. Attacker gets 2 blue. Traits and links go to discard.
+5. **Reactions**: Poisonous marks the attacker. Scavenger gives 1 blue to one scavenger.
+
+If the owner uses a defense that fails (Running roll 1-3), they may still use another defense.
+
+## Timing details
+
+- "Used" traits (Carnivorous, Piracy, Hibernation) are turned sideways on the table to show they were used this turn (the rules PDF). In the game this is a `used` flag. The client draws the card turned. The flag is reset in the draw phase, which turns the card back.
+- Hibernation also needs to remember the last turn it was used, because it cannot be used two turns in a row. Keep `last_used_turn` for it.
+- Fat tokens stay on the card between turns. All other food tokens are removed in the draw phase.
+- Pairwise traits die with either animal.
+- Communication and Cooperation take effect during any player's feeding action.
+- Cooperation chains across animals. In a ring of linked animals each link fires once per original token, so there is no endless loop (open-questions.md, item 5).
+- Communication moves red tokens from the food bank only. A red token it gives counts as food and triggers Cooperation. A Cooperation blue token does not trigger Communication.
+
+## Trait data format (for code)
+
+Each trait has one record. Extensions add more records.
+
+```
+id:            string, stable, never reused (e.g. "carnivorous")
+foodModifier:  int   (also the extra VP at the end; see 01-overview.md)
+placement:     OWN_ANIMAL | OPPONENT_ANIMAL | OWN_PAIR
+unique:        bool (false for Fat Tissue)
+```
+
+Behaviors are separate classes. See 05-architecture.md.

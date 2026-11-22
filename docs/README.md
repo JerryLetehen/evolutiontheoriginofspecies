@@ -1,0 +1,40 @@
+# Evolution: The Origin of Species (BGA) - Docs
+
+Digital version of the board game *Evolution: The Origin of Species* (D. Knorre, S. Machin) for Board Game Arena.
+
+## Read in this order
+
+| # | File | What it answers |
+|---|---|---|
+| 1 | [spec/01-overview.md](spec/01-overview.md) | What the game is, terms, setup, win condition |
+| 2 | [spec/02-game-loop.md](spec/02-game-loop.md) | Turn phases, state machine, pass rules |
+| 3 | [spec/03-traits.md](spec/03-traits.md) | Every trait: timing, effect, edge cases |
+| 4 | [spec/04-extensions.md](spec/04-extensions.md) | How extensions add cards and rules |
+| 5 | [spec/05-architecture.md](spec/05-architecture.md) | PHP layers, SOLID mapping, data model |
+| 6 | [spec/06-testing.md](spec/06-testing.md) | Test plan, first-turn acceptance scenario |
+| 7 | [spec/07-cards.md](spec/07-cards.md) | Deck list, copies, card ids, art files |
+| 8 | [spec/08-localization.md](spec/08-localization.md) | Texts and card faces per language |
+| 9 | [spec/09-analytics.md](spec/09-analytics.md) | Domain events, stats, analytics sink |
+| 10 | [spec/open-questions.md](spec/open-questions.md) | Decisions we still owe |
+| 11 | [CODING_GUIDELINES.md](CODING_GUIDELINES.md) | PHP and SOLID rules for all code |
+
+## Sources
+
+- Rules: `docs/rules/rules_evo_eng.pdf`
+- Example turn: `docs/rules/how_to_make_first_turn.pdf`
+- Card art and text: `img/cards/en/` (16 card faces named by card id), and the shared `img/cards/card_back.png`
+- Deck list and copies: `docs/spec/07-cards.md` (from the owner, 2026-11-21)
+- BGA framework: offline copy in the `bga-studio` skill. Also `_ide_helper.php` and `bga-framework.d.ts` in the repo root.
+
+## Rule of precedence
+
+1. A decision in `open-questions.md` marked **Decided** wins.
+2. Then the card text.
+3. Then the rules PDF.
+4. Then the first-turn PDF.
+
+If two sources disagree, add the case to `open-questions.md`. Do not guess in code.
+
+## Status
+
+Spec draft. No game code yet. Update this file when a spec file is accepted.
