@@ -214,12 +214,12 @@ class Development {
         if (cardId === null || !this.placingAnimal) {
             return;
         }
-        this.bga.actions.performAction('actPlayAnimal', { cardId, position });
+        this.game.send('actPlayAnimal', { cardId, position }, () => this.show());
     }
     /** With no animals there is only one place, so the card is played at once. */
     playAsAnimal(cardId) {
         if (this.game.myAnimalCount() === 0) {
-            this.bga.actions.performAction('actPlayAnimal', { cardId, position: 1 });
+            this.game.send('actPlayAnimal', { cardId, position: 1 }, () => this.show());
             return;
         }
         this.placingAnimal = true;
@@ -231,7 +231,7 @@ class Development {
         if (cardId === null || face === null || !this.faceTargets(cardId, face).includes(animalId)) {
             return;
         }
-        this.bga.actions.performAction('actPlayTrait', { cardId, animalId, face });
+        this.game.send('actPlayTrait', { cardId, animalId, face }, () => this.show());
     }
     faceTargets(cardId, face) {
         return (this.targets[cardId]?.[face] ?? []).map(Number);
@@ -278,7 +278,7 @@ class Development {
             this.bga.statusBar.setTitle(_('You have no animals: choose a card to play'));
         }
         else {
-            this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'), {
+            this.bga.statusBar.addActionButton(_('Pass'), () => this.game.send('actPass', {}, () => this.show()), {
                 color: 'alert',
                 confirm: this.game.hand().length > 0 ? _('Pass and play no more cards this turn?') : undefined,
             });
@@ -334,7 +334,7 @@ class Feeding {
     onAnimalClick(animalId) {
         if (this.mode === 'target' && this.picked !== null) {
             if (this.attackTargets(this.picked).includes(animalId)) {
-                this.bga.actions.performAction('actAttack', { attackerId: this.picked, targetId: animalId });
+                this.game.send('actAttack', { attackerId: this.picked, targetId: animalId }, () => this.reset());
             }
             return;
         }
@@ -351,7 +351,7 @@ class Feeding {
             this.show();
         }
         else if (canFeed) {
-            this.bga.actions.performAction('actTakeFood', { animalId });
+            this.game.send('actTakeFood', { animalId }, () => this.reset());
         }
     }
     show() {
@@ -368,7 +368,7 @@ class Feeding {
         }
         else if (this.mode === 'choose' && picked !== null) {
             marks[picked] = 'attacker';
-            this.bga.statusBar.addActionButton(_('Take food'), () => this.bga.actions.performAction('actTakeFood', { animalId: picked }));
+            this.bga.statusBar.addActionButton(_('Take food'), () => this.game.send('actTakeFood', { animalId: picked }, () => this.reset()));
             this.bga.statusBar.addActionButton(_('Attack'), () => {
                 this.mode = 'target';
                 this.show();
@@ -383,7 +383,7 @@ class Feeding {
                 }
             });
             if (this.options.canPass) {
-                this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'), {
+                this.bga.statusBar.addActionButton(_('Pass'), () => this.game.send('actPass', {}, () => this.reset()), {
                     color: 'alert',
                     confirm: Object.keys(this.options.attacks).length > 0 ? _('Pass without attacking?') : undefined,
                 });
@@ -663,6 +663,16 @@ class Game {
     }
     clearInput() {
         this.setInput(NO_SELECTION, {});
+    }
+    /**
+     * Sends a move. Clears the highlights and buttons at once, so nothing stays clickable while the
+     * server answers and its notifications redraw the table. If the server refuses the move,
+     * onRefused runs so the state can show its choices again.
+     */
+    send(action, args, onRefused) {
+        this.clearInput();
+        this.bga.statusBar.removeActionButtons();
+        this.bga.actions.performAction(action, args).catch(() => onRefused());
     }
     hand() {
         return this.board.hand;

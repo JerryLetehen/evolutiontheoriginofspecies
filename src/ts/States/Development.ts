@@ -49,13 +49,13 @@ export class Development {
         if (cardId === null || !this.placingAnimal) {
             return;
         }
-        this.bga.actions.performAction('actPlayAnimal', { cardId, position });
+        this.game.send('actPlayAnimal', { cardId, position }, () => this.show());
     }
 
     /** With no animals there is only one place, so the card is played at once. */
     private playAsAnimal(cardId: number): void {
         if (this.game.myAnimalCount() === 0) {
-            this.bga.actions.performAction('actPlayAnimal', { cardId, position: 1 });
+            this.game.send('actPlayAnimal', { cardId, position: 1 }, () => this.show());
             return;
         }
         this.placingAnimal = true;
@@ -68,7 +68,7 @@ export class Development {
         if (cardId === null || face === null || !this.faceTargets(cardId, face).includes(animalId)) {
             return;
         }
-        this.bga.actions.performAction('actPlayTrait', { cardId, animalId, face });
+        this.game.send('actPlayTrait', { cardId, animalId, face }, () => this.show());
     }
 
     private faceTargets(cardId: number, face: FaceId): number[] {
@@ -117,7 +117,7 @@ export class Development {
             // No Pass button: a player with no animals must play a card first (open-questions.md, item 38).
             this.bga.statusBar.setTitle(_('You have no animals: choose a card to play'));
         } else {
-            this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'), {
+            this.bga.statusBar.addActionButton(_('Pass'), () => this.game.send('actPass', {}, () => this.show()), {
                 color: 'alert',
                 confirm: this.game.hand().length > 0 ? _('Pass and play no more cards this turn?') : undefined,
             });

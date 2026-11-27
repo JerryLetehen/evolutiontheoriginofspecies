@@ -84,6 +84,17 @@ export class Game {
         this.setInput(NO_SELECTION, {});
     }
 
+    /**
+     * Sends a move. Clears the highlights and buttons at once, so nothing stays clickable while the
+     * server answers and its notifications redraw the table. If the server refuses the move,
+     * onRefused runs so the state can show its choices again.
+     */
+    send(action: string, args: Record<string, unknown>, onRefused: () => void): void {
+        this.clearInput();
+        this.bga.statusBar.removeActionButtons();
+        this.bga.actions.performAction(action, args).catch(() => onRefused());
+    }
+
     hand(): HandCard[] {
         return this.board.hand;
     }

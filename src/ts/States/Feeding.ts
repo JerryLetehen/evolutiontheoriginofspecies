@@ -51,7 +51,7 @@ export class Feeding {
     private onAnimalClick(animalId: number): void {
         if (this.mode === 'target' && this.picked !== null) {
             if (this.attackTargets(this.picked).includes(animalId)) {
-                this.bga.actions.performAction('actAttack', { attackerId: this.picked, targetId: animalId });
+                this.game.send('actAttack', { attackerId: this.picked, targetId: animalId }, () => this.reset());
             }
             return;
         }
@@ -66,7 +66,7 @@ export class Feeding {
             this.mode = 'target';
             this.show();
         } else if (canFeed) {
-            this.bga.actions.performAction('actTakeFood', { animalId });
+            this.game.send('actTakeFood', { animalId }, () => this.reset());
         }
     }
 
@@ -85,7 +85,7 @@ export class Feeding {
         } else if (this.mode === 'choose' && picked !== null) {
             marks[picked] = 'attacker';
             this.bga.statusBar.addActionButton(_('Take food'), () =>
-                this.bga.actions.performAction('actTakeFood', { animalId: picked }));
+                this.game.send('actTakeFood', { animalId: picked }, () => this.reset()));
             this.bga.statusBar.addActionButton(_('Attack'), () => {
                 this.mode = 'target';
                 this.show();
@@ -99,7 +99,7 @@ export class Feeding {
                 }
             });
             if (this.options.canPass) {
-                this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'), {
+                this.bga.statusBar.addActionButton(_('Pass'), () => this.game.send('actPass', {}, () => this.reset()), {
                     color: 'alert',
                     confirm: Object.keys(this.options.attacks).length > 0 ? _('Pass without attacking?') : undefined,
                 });
