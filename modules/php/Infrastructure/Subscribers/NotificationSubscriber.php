@@ -91,7 +91,9 @@ final class NotificationSubscriber implements EventSubscriber
             ),
             'animal_eaten' => $this->notify->all(
                 'animalEaten',
-                clienttranslate('A Carnivorous of ${player_name} eats an animal of ${player_name2}'),
+                $d['fat_gained'] > 0
+                    ? clienttranslate('A Carnivorous of ${player_name} eats an animal of ${player_name2} and stores ${fat_gained} as fat')
+                    : clienttranslate('A Carnivorous of ${player_name} eats an animal of ${player_name2}'),
                 [
                     ...$this->player($d['attacker_owner_id']),
                     'player_name2' => ($this->playerName)($d['victim_owner_id']),
@@ -110,7 +112,9 @@ final class NotificationSubscriber implements EventSubscriber
             ),
             'scavenger_fed' => $this->notify->all(
                 'scavengerFed',
-                clienttranslate('A Scavenger of ${player_name} gets a blue token'),
+                $d['to_fat']
+                    ? clienttranslate('A Scavenger of ${player_name} gets a blue token and stores it as fat')
+                    : clienttranslate('A Scavenger of ${player_name} gets a blue token'),
                 [...$this->player($d['owner_id']), 'animal_id' => $d['animal_id'], 'to_fat' => $d['to_fat']],
             ),
             'animal_died' => $this->notify->all(
