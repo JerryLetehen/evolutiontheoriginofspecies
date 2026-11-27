@@ -16,3 +16,6 @@ img/cards/*
 
 # Python cache from tools/
 __pycache__/
+
+# Rules PDFs from the game authors: private, kept on disk only (not published until the authors approve).
+docs/rules/

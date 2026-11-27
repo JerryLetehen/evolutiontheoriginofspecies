@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Card;
 
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\BurrowingTarget;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\CamouflageTarget;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\HighBodyWeightTarget;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\SwimmingTarget;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\TargetRule;
+
 /**
  * Card and trait data of the base game (docs/spec/03-traits.md, 07-cards.md).
  * Ids never change once the game is live: they are stored in running games.
@@ -14,11 +20,30 @@ final class BaseGame
      * Traits that are switched on in the current slice (docs/spec/12-implementation-plan.md).
      * The last slice lists every trait here and removes the blank filler.
      */
-    public const ENABLED_TRAITS = ['carnivorous', 'poisonous', 'scavenger', 'fat_tissue'];
+    public const ENABLED_TRAITS = [
+        'carnivorous', 'poisonous', 'scavenger', 'fat_tissue',
+        'sharp_vision', 'camouflage', 'swimming', 'high_body_weight', 'burrowing',
+    ];
 
     public static function catalog(): CardCatalog
     {
         return new CardCatalog(self::cards(), self::traits(), self::ENABLED_TRAITS);
+    }
+
+    /**
+     * Who may attack whom. Each rule reads only its own trait; a rule for a trait that is not on the
+     * table simply allows everything, so the list does not depend on which traits are switched on.
+     *
+     * @return list<TargetRule>
+     */
+    public static function targetRules(): array
+    {
+        return [
+            new CamouflageTarget(),
+            new SwimmingTarget(),
+            new HighBodyWeightTarget(),
+            new BurrowingTarget(),
+        ];
     }
 
     /** @return list<TraitDefinition> */

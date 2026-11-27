@@ -195,6 +195,27 @@ Pure yes/no rules, no new player choices:
 
 Each gets scenario tests with every combination.
 
+Status: **built 2026-11-27, waiting for the Studio checklist.**
+
+What slice 4 contains in code (as built):
+
+- Traits switched on: Sharp Vision, Camouflage, Swimming, High Body Weight, Burrowing. Swimming adds 8 cards per set, the others turn on top faces of cards already in the deck.
+- `Domain/Rules/Target/`: one `TargetRule` class per trait (`CamouflageTarget`, `SwimmingTarget`, `HighBodyWeightTarget`, `BurrowingTarget`), listed in `BaseGame::targetRules()`. `AttackRule` asks every rule. Sharp Vision has no class: Camouflage reads it.
+- High Body Weight: +1 food need and +1 point come from its data (food modifier).
+- No client change: the server sends only legal attack targets, so protected animals are never highlighted.
+- Tests: 115 PHPUnit tests (13 target combinations, fed and fat cases for Burrowing).
+
+Studio acceptance checklist (slice 4):
+
+1. Upload `modules/`. Start a new 2-player table. (Use `debug_giveCard` to get the cards you need, for example `camouflage__fat_tissue`, `sharp_vision__fat_tissue`, `swimming`, `high_body_weight__carnivorous`, `burrowing__fat_tissue`.)
+2. Camouflage: a plain Carnivorous cannot pick it as a target. With Sharp Vision on the Carnivorous it can.
+3. Swimming: a land Carnivorous cannot attack a swimmer, a swimming Carnivorous can. A swimming Carnivorous cannot attack a land animal.
+4. High Body Weight: the animal needs one more food (label x/2). Only a Carnivorous with High Body Weight can attack it. A Carnivorous with High Body Weight needs 3 food.
+5. Burrowing: hungry, it can be attacked. Once FED it cannot. Fat alone does not protect it.
+6. A Carnivorous whose only targets are protected gets no Attack button (and the game may pass the player).
+7. Final points: High Body Weight gives 1 + 1 extra.
+8. F5, phone, console: no problems.
+
 ### Slice 5: Defenses and the interrupt state
 
 - `AttackResponse` state and `PendingAttack` saved in a global.

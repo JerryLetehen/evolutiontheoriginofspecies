@@ -6,15 +6,27 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\BaseGame;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\TargetRule;
 
 /**
  * Who may attack whom (docs/spec/03-traits.md, attack pipeline steps 1 and 2).
  * The attacker has an unused Carnivorous and can still take food: not FED, or an empty Fat Tissue.
- * Any other animal is a target, own animals included. Target rules (Camouflage, ...) come in slice 4.
+ * A target is any other animal, own animals included, that every target rule allows
+ * (Camouflage, Swimming, High Body Weight, Burrowing, ...).
  */
 final class AttackRule
 {
     public const CARNIVOROUS = 'carnivorous';
+
+    /** @var list<TargetRule> */
+    private array $targetRules;
+
+    /** @param list<TargetRule>|null $targetRules null = the base game rules */
+    public function __construct(?array $targetRules = null)
+    {
+        $this->targetRules = $targetRules ?? BaseGame::targetRules();
+    }
 
     public function canAttack(Animal $attacker): bool
     {
@@ -31,11 +43,23 @@ final class AttackRule
         }
         $ids = [];
         foreach ($board->animals() as $animal) {
-            if ($animal->id !== $attacker->id) {
+            if ($animal->id !== $attacker->id && $this->targetAllowed($board, $attacker, $animal)) {
                 $ids[] = $animal->id;
             }
         }
 
         return $ids;
+    }
+
+    /** Step 2 of the attack pipeline. Also used later by Mimicry to find a legal new target. */
+    public function targetAllowed(Board $board, Animal $attacker, Animal $target): bool
+    {
+        foreach ($this->targetRules as $rule) {
+            if (!$rule->allows($board, $attacker, $target)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

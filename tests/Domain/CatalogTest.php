@@ -59,7 +59,8 @@ final class CatalogTest extends TestCase
         self::assertSame(4, $deck['scavenger']);
         self::assertSame(4, $deck['hibernation_ability__carnivorous'], 'its bottom (Carnivorous) is enabled');
         self::assertSame(4, $deck['camouflage__fat_tissue'], 'its bottom (Fat Tissue) is enabled');
-        self::assertArrayNotHasKey('swimming', $deck);
+        self::assertSame(8, $deck['swimming']);
+        self::assertArrayNotHasKey('tail_loss', $deck, 'Tail Loss is not enabled yet');
         $real = array_sum($deck) - $deck[CardCatalog::BLANK];
         self::assertSame(84 - $real, $deck[CardCatalog::BLANK], 'blank fills the rest');
     }
