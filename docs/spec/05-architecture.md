@@ -1,6 +1,6 @@
 # 05 - Architecture
 
-Namespace root: `Bga\Games\evolutiontheoriginofspecies` (matches the BGA project name, PSR-4, files under `modules/php/`).
+Namespace root: `Bga\Games\EvolutionTheOriginofSpecies` (matches the BGA project name, PSR-4, files under `modules/php/`).
 
 Flows, class model and pseudocode for every phase: `10-design-and-pseudocode.md`.
 

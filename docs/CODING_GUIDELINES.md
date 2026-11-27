@@ -5,7 +5,7 @@ Applies to all code in this repo. Sources: PSR-1, PSR-4, PSR-12, and the BGA Stu
 ## BGA rules (must follow)
 
 - All code, names and comments are in English.
-- PSR-4 namespaces: `Bga\Games\evolutiontheoriginofspecies\<Folder>`. Folder = namespace. No `require`.
+- PSR-4 namespaces: `Bga\Games\EvolutionTheOriginofSpecies\<Folder>`. Folder = namespace. No `require`.
 - Every PHP file starts with `<?php` and `declare(strict_types=1);`.
 - Do not use undocumented framework functions.
 - Do not override framework functions. Write a wrapper with a different name.

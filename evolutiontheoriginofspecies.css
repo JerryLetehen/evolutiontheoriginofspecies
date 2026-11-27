@@ -1,0 +1,34 @@
+@charset "UTF-8";
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * EvolutionTheOriginofSpecies implementation : © <Your name here> <Your email address here>
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * Source for evolutiontheoriginofspecies.css. Edit this file, then run `npm run build:scss`.
+ * Phone first (docs/spec/11-frontend.md): design for a narrow screen, widen with media queries.
+ */
+/********* Design values *********/
+/********* Slice 0 status panel *********/
+#evo-status {
+  margin: 8px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 6px;
+}
+#evo-status .evo-row {
+  padding: 2px 0;
+}
+#evo-status .evo-label {
+  font-weight: bold;
+  margin-right: 4px;
+}
+
+@media only screen and (min-width: 740px) {
+  #evo-status {
+    max-width: 420px;
+  }
+}

@@ -6,3 +6,10 @@ node_modules/
 # Files stay on disk and still upload to BGA Studio over SFTP.
 img/cards/*
 !img/cards/README.md
+
+# Reference copies of server files (tools/bga-pull --into .bga-ref)
+.bga-ref/
+
+# PHPUnit / Composer
+/vendor/
+/.phpunit.cache/
