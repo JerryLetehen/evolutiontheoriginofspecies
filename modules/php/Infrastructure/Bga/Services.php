@@ -21,6 +21,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RollFoodBank;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RunExtinction;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\StartTurn;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TakeFood;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\UpdateLiveScore;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\UseFat;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\BaseGame;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\CardCatalog;
@@ -36,6 +37,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FoodBankRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\PlacementRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Predation;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Scoring;
+use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Subscribers\LiveScoreSubscriber;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Subscribers\NotificationSubscriber;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Subscribers\StatsSubscriber;
 use Closure;
@@ -78,9 +80,12 @@ final class Services
         $this->catalog = BaseGame::catalog();
         $this->boards = new BgaBoardRepository($bga->globals, $db, $playerOrder, $this->catalog);
         $this->cards = new BgaCardZones($deck);
+        $scoreBoard = new BgaScoreBoard($bga->playerScore, $bga->playerScoreAux);
+        $scoring = new Scoring();
         $events = new BgaEventBus([
             new NotificationSubscriber($bga->notify, $playerName),
             new StatsSubscriber($bga->tableStats, $bga->playerStats),
+            new LiveScoreSubscriber(new UpdateLiveScore($this->boards, $this->cards, $scoreBoard, $scoring)),
         ]);
         $attackRule = new AttackRule();
         $feeding = new FeedingOptions($attackRule);
@@ -103,8 +108,8 @@ final class Services
             $this->boards,
             $this->cards,
             $events,
-            new BgaScoreBoard($bga->playerScore, $bga->playerScoreAux),
-            new Scoring(),
+            $scoreBoard,
+            $scoring,
         );
     }
 }

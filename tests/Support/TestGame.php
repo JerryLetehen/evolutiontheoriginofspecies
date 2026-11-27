@@ -19,6 +19,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RollFoodBank;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RunExtinction;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\StartTurn;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TakeFood;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\UpdateLiveScore;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\UseFat;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\BaseGame;
@@ -58,6 +59,7 @@ final class TestGame
     public readonly RunExtinction $runExtinction;
     public readonly DealCards $dealCards;
     public readonly FinalScore $finalScore;
+    public readonly UpdateLiveScore $liveScore;
 
     /** @param list<int> $dice */
     public function __construct(
@@ -87,6 +89,7 @@ final class TestGame
         $this->runExtinction = new RunExtinction($this->boards, $this->cards, $this->events, new ExtinctionRule());
         $this->dealCards = new DealCards($this->boards, $this->cards, $this->events, new DrawRule());
         $this->finalScore = new FinalScore($this->boards, $this->cards, $this->events, $this->scores, new Scoring());
+        $this->liveScore = new UpdateLiveScore($this->boards, $this->cards, $this->scores, new Scoring());
     }
 
     public function board(): Board

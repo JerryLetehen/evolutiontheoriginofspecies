@@ -470,6 +470,42 @@ class CardArt {
     }
 }
 
+/**
+ * Our part of the BGA player panels (top right on desktop, above the game on phones):
+ * cards in hand, cards in the discard pile, the first player marker.
+ * A player who passed in the current phase gets a grayed panel.
+ * The score on the panel is BGA's own counter, set by the server (live score).
+ */
+class PanelView {
+    constructor(bga, playerIds) {
+        this.bga = bga;
+        this.slots = new Map();
+        playerIds.forEach((id) => {
+            const slot = document.createElement('div');
+            slot.className = 'evo-panel';
+            this.bga.playerPanels.getElement(id).appendChild(slot);
+            this.slots.set(id, slot);
+        });
+    }
+    render(board) {
+        this.slots.forEach((slot, id) => {
+            const first = board.firstPlayerId === id
+                ? `<span class="evo-panel-first" title="${_('First player')}">${_('First player')}</span>`
+                : '';
+            slot.innerHTML = `
+                <span class="evo-panel-item" title="${_('Cards in hand')}">${_('Hand')} <b>${board.handCounts[id] ?? 0}</b></span>
+                <span class="evo-panel-item" title="${_('Cards in the discard pile')}">${_('Discard')} <b>${board.discardCounts[id] ?? 0}</b></span>
+                ${first}`;
+            if (board.passed.includes(id)) {
+                this.bga.gameui.disablePlayerPanel(id);
+            }
+            else {
+                this.bga.gameui.enablePlayerPanel(id);
+            }
+        });
+    }
+}
+
 const NO_SELECTION = {
     cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null, slots: false,
 };
@@ -565,8 +601,8 @@ class TableView {
     player(input, p) {
         const { board } = input;
         const animals = animalsOf(board, p.id);
+        // Hand, discard and first player are in the BGA player panels (PanelView).
         const passed = board.passed.includes(p.id) ? `<span class="evo-passed">${_('Passed')}</span>` : '';
-        const first = board.firstPlayerId === p.id ? `<span class="evo-first">${_('First player')}</span>` : '';
         const me = input.meId === p.id ? ' evo-me' : '';
         const slots = input.selection.slots && input.meId === p.id;
         const body = slots
@@ -578,9 +614,7 @@ class TableView {
             <div class="evo-player${me}" data-player-id="${p.id}">
                 <div class="evo-player-head" style="border-color: #${safeColor(p.color)}">
                     <b style="color: #${safeColor(p.color)}">${escapeHtml(p.name)}</b>
-                    <span>${_('Hand')} ${board.handCounts[p.id] ?? 0}</span>
-                    <span>${_('Discard')} ${board.discardCounts[p.id] ?? 0}</span>
-                    ${first}${passed}
+                    ${passed}
                 </div>
                 <div class="evo-animals">${body}</div>
             </div>`;
@@ -699,6 +733,7 @@ class Game {
         this.cardTypes = gamedatas.cardTypes ?? {};
         this.meId = this.bga.players.isCurrentPlayerSpectator() ? null : this.bga.players.getCurrentPlayerId();
         this.seats = this.seatOrder(gamedatas);
+        this.panels = new PanelView(this.bga, this.seats.map((p) => p.id));
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
         this.view = new TableView(document.getElementById('evo-table'), new CardArt(this.bga.images.getImgUrl()), {
             onCardClick: (cardId) => this.input.onCardClick?.(cardId),
@@ -832,6 +867,7 @@ class Game {
     }
     render() {
         this.view.render({ board: this.board, seats: this.seats, meId: this.meId, selection: this.selection });
+        this.panels.render(this.board);
     }
 }
 

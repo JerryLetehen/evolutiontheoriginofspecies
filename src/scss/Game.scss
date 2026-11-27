@@ -87,8 +87,7 @@ $evo-strip-share: 0.2;
     border-bottom: 3px solid transparent;
 }
 
-.evo-passed,
-.evo-first {
+.evo-passed {
     padding: 0 6px;
     border-radius: $evo-radius;
     font-size: 0.85em;
@@ -108,6 +107,24 @@ $evo-strip-share: 0.2;
 .evo-empty {
     font-style: italic;
     opacity: 0.6;
+}
+
+/********* Our part of the BGA player panels *********/
+
+.evo-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $evo-gap;
+    align-items: center;
+    margin-top: 2px;
+    font-size: 0.9em;
+}
+
+.evo-panel-first {
+    padding: 0 6px;
+    border-radius: $evo-radius;
+    background: rgba(0, 0, 0, 0.1);
+    font-size: 0.85em;
 }
 
 /********* Place markers for a new animal *********/

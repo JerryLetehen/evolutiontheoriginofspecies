@@ -12,6 +12,7 @@ Client code is TypeScript (source in `src/ts`, SCSS in `src/scss`, built files c
 | Playing a card | Click the card in the hand, then click where it goes. Buttons choose the use: "as animal", "as top trait", "as bottom trait". |
 | Reading traits | Under each animal, show only the strip of the chosen trait. Zoom the full card on hover (mouse) or long press (touch). |
 | Orientation | Every player sees every card the same way up. Nothing is turned toward a seat, unlike the real table where each player faces their own cards. Only the face rule turns a card: a trait played from the bottom side is rotated 180 degrees (03-traits.md). That rotation is the same for all viewers. (decided 2026-11-27) |
+| Player panels | BGA's player panels (top right, above the game on phones) show our cards in hand, cards in the discard pile and the first player marker. A player who passed in the current phase has a grayed panel. The panel score is a live score: the points if the game ended now, updated when animals or traits are played or die (decided 2026-11-27). |
 | Phone | Must work well from the start (decided 2026-11-27). Touch first, desktop second. |
 
 ## Phone (BGA facts)
@@ -59,7 +60,7 @@ Consequences for us:
 +--------------------------------------------------+
 ```
 
-BGA already shows player panels (name, score). We add per-player counters there: cards in hand, animals, cards in the discard pile (own only).
+BGA already shows player panels (name, score). We add per-player counters there: cards in hand, cards in the discard pile, the first player marker (`src/ts/ui/PanelView.ts`).
 
 ## Open items
 

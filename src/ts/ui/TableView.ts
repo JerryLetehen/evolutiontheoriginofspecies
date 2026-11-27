@@ -147,8 +147,8 @@ export class TableView {
     private player(input: TableInput, p: PlayerInfo): string {
         const { board } = input;
         const animals = animalsOf(board, p.id);
+        // Hand, discard and first player are in the BGA player panels (PanelView).
         const passed = board.passed.includes(p.id) ? `<span class="evo-passed">${_('Passed')}</span>` : '';
-        const first = board.firstPlayerId === p.id ? `<span class="evo-first">${_('First player')}</span>` : '';
         const me = input.meId === p.id ? ' evo-me' : '';
         const slots = input.selection.slots && input.meId === p.id;
         const body = slots
@@ -160,9 +160,7 @@ export class TableView {
             <div class="evo-player${me}" data-player-id="${p.id}">
                 <div class="evo-player-head" style="border-color: #${safeColor(p.color)}">
                     <b style="color: #${safeColor(p.color)}">${escapeHtml(p.name)}</b>
-                    <span>${_('Hand')} ${board.handCounts[p.id] ?? 0}</span>
-                    <span>${_('Discard')} ${board.discardCounts[p.id] ?? 0}</span>
-                    ${first}${passed}
+                    ${passed}
                 </div>
                 <div class="evo-animals">${body}</div>
             </div>`;

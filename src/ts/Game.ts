@@ -3,6 +3,7 @@ import { AttackResponse } from './States/AttackResponse';
 import { Development } from './States/Development';
 import { Feeding } from './States/Feeding';
 import { CardArt } from './ui/CardArt';
+import { PanelView } from './ui/PanelView';
 import { NO_SELECTION, PlayerInfo, Selection, TableView } from './ui/TableView';
 
 /** Click handlers of the state that is waiting for input. */
@@ -17,6 +18,7 @@ export class Game {
 
     private board!: BoardState;
     private view!: TableView;
+    private panels!: PanelView;
     private cardTypes: { [cardType: string]: CardTypeInfo } = {};
     private seats: PlayerInfo[] = [];
     private meId: number | null = null;
@@ -45,6 +47,7 @@ export class Game {
         this.meId = this.bga.players.isCurrentPlayerSpectator() ? null : this.bga.players.getCurrentPlayerId();
         this.seats = this.seatOrder(gamedatas);
 
+        this.panels = new PanelView(this.bga, this.seats.map((p) => p.id));
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
         this.view = new TableView(
             document.getElementById('evo-table') as HTMLElement,
@@ -210,5 +213,6 @@ export class Game {
 
     private render(): void {
         this.view.render({ board: this.board, seats: this.seats, meId: this.meId, selection: this.selection });
+        this.panels.render(this.board);
     }
 }

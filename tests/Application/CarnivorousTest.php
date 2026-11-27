@@ -289,6 +289,17 @@ final class CarnivorousTest extends TestCase
         self::assertSame(2 + 1 + 1, $game->scores->scores[22][0], 'animal 2, two traits 1 each');
     }
 
+    public function testTheLiveScoreCountsWhatIsOnTheTableNow(): void
+    {
+        $cards = new InMemoryCardZones([]);
+        $cards->discards = [22 => [7]];
+        $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1)], cards: $cards);
+
+        $game->liveScore->run();
+
+        self::assertSame([11 => [4, 0], 22 => [2, 1], 33 => [0, 0]], $game->scores->scores);
+    }
+
     public function testAPlayerWhoLostEveryAnimalAndHasNoCardsDrawsSix(): void
     {
         $cards = InMemoryCardZones::withDeck(20);
