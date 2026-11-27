@@ -24,6 +24,7 @@ The first player moves one seat clockwise at `NewTurn`.
   - Play Parasite on an opponent's animal.
   - Pass.
 - A player with no cards must pass.
+- A player with no animals and at least one card must play a card before they may pass. This differs from the printed rules (open-questions.md, item 38).
 - Pass is final for this phase.
 - The phase ends when all players have passed.
 

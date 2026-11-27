@@ -45,6 +45,11 @@ type EvolutionBga = Bga<EvolutionTheOriginofSpeciesPlayer, EvolutionTheOriginofS
 /*
  * State args (getArgs on the server side).
  */
+interface DevelopmentArgs {
+    /** The player has no animals and must play a card before passing. */
+    mustPlay: boolean;
+}
+
 interface FeedingArgs {
     animalIds: number[];
 }

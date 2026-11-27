@@ -45,6 +45,43 @@ final class TurnFlowTest extends TestCase
         $game->playAnimal->run(11, $game->cards->hand(22)[0]);
     }
 
+    public function testAPlayerWithNoAnimalsMustPlayACardBeforePassing(): void
+    {
+        $game = $this->twoPlayerGame();
+
+        self::assertTrue($game->passDevelopment->mustPlay(11));
+        try {
+            $game->passDevelopment->run(11);
+            self::fail('passing must be refused');
+        } catch (RuleViolation $e) {
+            self::assertSame(RuleViolation::MUST_PLAY_CARD, $e->reason);
+        }
+
+        $game->playAnimal->run(11, $game->cards->hand(11)[0]);
+
+        self::assertFalse($game->passDevelopment->mustPlay(11));
+        $game->passDevelopment->run(11);
+        self::assertTrue($game->board()->hasPassed(11));
+    }
+
+    public function testAPlayerWithNoAnimalsAndNoCardsIsNotForcedToPlay(): void
+    {
+        $game = new TestGame(new Board([11]), new InMemoryCardZones([]));
+
+        self::assertFalse($game->passDevelopment->mustPlay(11));
+    }
+
+    public function testAPlayerWithAnAnimalMayPassWithCardsInHand(): void
+    {
+        $cards = new InMemoryCardZones([]);
+        $cards->hands[11] = [7, 8];
+        $game = new TestGame(new Board([11], animals: [new Animal(5, 11, 1)]), $cards);
+
+        $game->passDevelopment->run(11);
+
+        self::assertTrue($game->board()->hasPassed(11));
+    }
+
     public function testDevelopmentPassesAPlayerWithNoCardsAutomatically(): void
     {
         $cards = new InMemoryCardZones([]);

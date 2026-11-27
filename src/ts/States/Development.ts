@@ -6,6 +6,7 @@ import type { Game } from '../Game';
  */
 export class Development {
     private active = false;
+    private mustPlay = false;
     private selectedCardId: number | null = null;
 
     constructor(
@@ -14,8 +15,9 @@ export class Development {
     ) {
     }
 
-    onEnteringState(_args: unknown, isCurrentPlayerActive: boolean): void {
+    onEnteringState(args: DevelopmentArgs, isCurrentPlayerActive: boolean): void {
         this.active = isCurrentPlayerActive;
+        this.mustPlay = Boolean(args.mustPlay);
         this.selectedCardId = null;
         if (!this.active) {
             return;
@@ -46,6 +48,13 @@ export class Development {
             this.bga.statusBar.addActionButton(_('Play as animal'), () =>
                 this.bga.actions.performAction('actPlayAnimal', { cardId }));
             this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCardClick(cardId), { color: 'secondary' });
+        }
+        if (this.mustPlay) {
+            // No Pass button: a player with no animals must play a card first (open-questions.md, item 38).
+            if (cardId === null) {
+                this.bga.statusBar.setTitle(_('You have no animals: choose a card to play'));
+            }
+            return;
         }
         this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'), {
             color: 'alert',

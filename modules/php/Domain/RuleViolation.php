@@ -15,6 +15,7 @@ final class RuleViolation extends DomainException
     public const CARD_NOT_IN_HAND = 'card_not_in_hand';
     public const ANIMAL_CANNOT_EAT = 'animal_cannot_eat';
     public const MUST_TAKE_FOOD = 'must_take_food';
+    public const MUST_PLAY_CARD = 'must_play_card';
 
     public function __construct(public readonly string $reason)
     {

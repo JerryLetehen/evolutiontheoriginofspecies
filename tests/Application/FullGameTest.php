@@ -65,11 +65,12 @@ final class FullGameTest extends TestCase
     {
         $played = [];
         while (($player = $game->nextActor->run(Phase::Development)) !== null) {
-            if (($played[$player] ?? 0) < 2 && $game->cards->hand($player) !== []) {
+            $wantsToPlay = ($played[$player] ?? 0) < 2 || $game->passDevelopment->mustPlay($player);
+            if ($wantsToPlay && $game->cards->hand($player) !== []) {
                 $game->playAnimal->run($player, $game->cards->hand($player)[0]);
                 $played[$player] = ($played[$player] ?? 0) + 1;
             } else {
-                $game->passPlayer->run($player, Phase::Development);
+                $game->passDevelopment->run($player);
             }
         }
     }
