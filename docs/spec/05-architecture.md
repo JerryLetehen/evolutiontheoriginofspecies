@@ -125,6 +125,22 @@ AttackPipeline::run(attacker, target)
 
 The pipeline gets its rule lists from the `ExtensionRegistry`. It has no `if (trait == ...)`.
 
+## Defense order (configuration)
+
+Defense traits run in a fixed, configurable order, not in `if` chains.
+
+```
+DefenseOrder
+  forced:    [mimicry]            ordered list, runs first, no choice for the owner
+  optional:  [running, tail_loss] the owner picks the order and may skip
+```
+
+- It is data in the extension (`ruleModules()`), read by `AttackPipeline`. Changing the order is a data change, not a code change.
+- An extension adds its own defenses to either list, or inserts them at a position.
+- A `DefenseRule` says if it is forced or optional. The config says where it goes.
+- Today: Mimicry (forced) first. Running and Tail Loss are optional, so the owner picks the order (open-questions.md, items 14 and 32).
+- A test checks that every `DefenseRule` is listed exactly once.
+
 ## Data model (draft)
 
 Use the BGA `Deck` component for cards. Add tables in `dbmodel.sql`.

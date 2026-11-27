@@ -69,11 +69,17 @@ The test must fix every card and die roll so the result is the same each run. Th
 ## Other scenarios to cover
 
 - Running: rolls 1-3 fail, 4-6 survive, and attacker is locked for the turn.
-- Mimicry: redirect to an edible animal. No edible animal means it cannot be used.
+- Mimicry: an attack on the animal is redirected to another of the owner's animals that the attacker can legally eat. The owner picks which. Mimicry is then used up for the turn. A second attack on it the same turn is not redirected.
+- Mimicry with no legal target: the attack stays on the animal and Mimicry is not used up. A later attack the same turn may redirect.
+- Mimicry and Running on one animal: Mimicry first (if unused), then Running.
+- Two animals with Mimicry: the attack on A goes to B, B sends it back to A, A is attacked.
 - Tail Loss: attacker gets 1 blue, defender loses a trait.
 - Symbiosis: protected animal cannot be attacked, and gets food only after the symbiont is FED.
 - Scavenger: only one scavenger gets the blue, starting from the attacker's owner, clockwise.
 - Hibernation: not two turns in a row, not in the last turn.
+- Fat, manual: the player turns fat into blue tokens instead of taking red.
+- Fat, automatic: bank empty, no other action, unfed animal with enough fat: converted, only what is needed.
+- Fat, not enough: the fat cannot make the animal FED, so nothing is converted and the animal dies.
 - Last turn: the deck runs out, one more turn, then scoring.
 - Player with no animals and no hand draws 6.
 - Tie break by discard pile size.

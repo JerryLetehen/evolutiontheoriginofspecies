@@ -27,14 +27,14 @@ UI note: the animal shows the card back. Each trait card is drawn under the anim
 | Trait | Kind | Food mod | Effect |
 |---|---|---|---|
 | Carnivorous | Feeding action | +1 | In your feeding turn, instead of taking a token, attack an animal. Eaten: attacker gets 2 blue. Once per animal per turn. One per player per feeding round. Can attack own animals. Cannot attack if FED with no empty Fat Tissue. |
-| Fat Tissue | Feeding action | 0 | When this animal is FED and would get a token, the token becomes a yellow fat token on this card. Max 1 fat token per Fat Tissue card. Many allowed per animal. In your feeding turn, instead of taking a red token, turn any number of fat tokens of one animal into blue tokens. Not counted as "getting food". |
-| High Body Weight | Passive | +1 | Can only be eaten by a Carnivorous with High Body Weight. Card art and text will come from the owner. Until then the effect is from the rules PDF and first-turn PDF. |
-| Burrowing | Passive | 0 (to confirm) | Russian name "Норное". While this animal is FED, it cannot be attacked. Text from the owner's physical rules. Exact wording, food modifier and bottom trait still to confirm (open-questions.md, item 21). |
+| Fat Tissue | Feeding action | 0 | When this animal is FED and would get a token, the token becomes a yellow fat token on this card. Max 1 fat token per Fat Tissue card. Many allowed per animal. In your feeding turn, instead of taking a red token, turn any number of fat tokens of one animal into blue tokens. Not counted as "getting food". Automatic case: if the player has no other possible action and an unfed animal has enough fat to become FED, the game converts only the fat needed (open-questions.md, item 27). |
+| High Body Weight | Passive | +1 | This animal can only be attacked by a Carnivorous with High Body Weight. |
+| Burrowing | Passive | 0 | This animal can't be attacked by a Carnivorous when it is FED. Russian name "Норное". Bottom trait on the card: Fat Tissue. |
 | Sharp Vision | Passive | 0 | A Carnivorous with this trait can attack an animal with Camouflage. |
 | Camouflage | Passive | 0 | Can only be attacked by a Carnivorous with Sharp Vision. |
 | Swimming | Passive | 0 | Can only be attacked by a Carnivorous with Swimming. A Carnivorous with Swimming can only attack an animal with Swimming. |
 | Running | Defense | 0 | When attacked by a Carnivorous, roll 1 die. On 4, 5, 6 the animal survives. The attacker cannot attack another animal this turn. |
-| Mimicry | Defense | 0 | When attacked by a Carnivorous, the owner may redirect the attack to another animal that the attacker can legally eat. If none exists, cannot be used. |
+| Mimicry | Defense | 0 | When this animal is attacked by a Carnivorous and its Mimicry is not yet used this turn, the owner must redirect the attack to another of their animals that the Carnivorous is able to attack. The owner picks which one. Redirecting uses Mimicry up for the turn. If there is no such animal, the attack stays on this animal and Mimicry is not used up. Mimicry is applied before Running and Tail Loss. The redirect target may have its own Mimicry and redirect the attack back, but each Mimicry works only once per turn, so it cannot loop. Later attacks on it in the same turn are not redirected. Confirmed by the game's author (2026-11-23). See open-questions.md, items 29 and 32. |
 | Tail Loss | Defense | 0 | When attacked by a Carnivorous, discard this card (it may discard itself) or another trait card of this animal. The animal survives. The attacker gets only 1 blue. |
 | Poisonous | Reaction | 0 | The Carnivorous that ate this animal dies in the extinction phase of this turn. |
 | Grazing | Feeding action | 0 | Optional. In each of your feeding turns, the owner may use every Grazing trait on their animals. Each use destroys 1 red token from the food bank. Two animals with Grazing: up to 2 tokens. Can be used together with or instead of taking a token. Needs a token in the bank. The owner decides whether to use it. All red tokens are the same, so there is no target to pick. See open-questions.md, item 30. |
@@ -57,9 +57,9 @@ An attack passes through these steps in order. Each step is its own rule class (
    - High Body Weight: attacker needs it.
    - Burrowing: the target cannot be attacked while it is FED. Hibernation makes an animal FED, so it counts. Mimicry cannot redirect to such an animal.
    - Symbiosis: target is not the protected animal while its symbiont lives.
-3. **Defense** (owner of the target picks the order of defenses):
+3. **Defense** (forced defenses run first, in the configured order. The owner then picks the order of the optional ones. See 05-architecture.md, Defense order):
    - Running: roll. If 4-6, stop. The attack failed.
-   - Mimicry: redirect. Go to step 2 with the new target.
+   - Mimicry: only on the first attack on this animal this turn. The owner must redirect to another own animal that passes step 2. If there is none, nothing happens. Go to step 2 with the new target.
    - Tail Loss: discard a trait. Attack ends. Attacker gets 1 blue.
 4. **Eat**: the target dies. Attacker gets 2 blue. Traits and links go to discard.
 5. **Reactions**: Poisonous marks the attacker. Scavenger gives 1 blue to one scavenger.

@@ -76,7 +76,7 @@ No names, no text, no personal data. Hands are not logged unless an event needs 
 | `player_passed` | phase |
 | `food_bank_rolled` | dice, size |
 | `food_taken` | animal_id, color, source |
-| `fat_stored` / `fat_used` | animal_id, count |
+| `fat_stored` / `fat_used` | animal_id, count, auto (true when the game converted it) |
 | `attack_started` | attacker_id, target_id |
 | `defense_used` | trait_id, result |
 | `animal_eaten` | attacker_id, target_id, blue_gained |

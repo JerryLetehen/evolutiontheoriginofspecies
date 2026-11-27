@@ -1,6 +1,6 @@
 # 07 - Cards and Deck
 
-Source: owner message of 2026-11-21, card images, rules PDF.
+Source: owner message of 2026-11-21, card images (`img/cards/en/`, complete as of 2026-11-23), rules PDF.
 
 ## Deck size
 
@@ -18,7 +18,7 @@ A card has a top trait. Some also have a bottom trait. Card id = `<top>__<bottom
 | Card id | Top | Bottom | Copies | Art file in `img/cards/en/` |
 |---|---|---|---|---|
 | `camouflage__fat_tissue` | Camouflage | Fat Tissue | 4 | yes |
-| `burrowing` | Burrowing | ? | 4 | **missing** |
+| `burrowing__fat_tissue` | Burrowing | Fat Tissue | 4 | yes |
 | `sharp_vision__fat_tissue` | Sharp Vision | Fat Tissue | 4 | yes |
 | `symbiosis` | Symbiosis | - | 4 | yes |
 | `piracy` | Piracy | - | 4 | yes |
@@ -34,19 +34,20 @@ A card has a top trait. Some also have a bottom trait. Card id = `<top>__<bottom
 | `parasite__fat_tissue` | Parasite | Fat Tissue | 4 | yes |
 | `parasite__carnivorous` | Parasite | Carnivorous | 4 | yes |
 | `cooperation__fat_tissue` | Cooperation | Fat Tissue | 4 | yes |
-| `cooperation__carnivorous` | Cooperation | Carnivorous | 4 | **missing** |
-| `high_body_weight__fat_tissue` | High Body Weight | Fat Tissue | 4 | **missing** |
-| `high_body_weight__carnivorous` | High Body Weight | Carnivorous | 4 | **missing** |
+| `cooperation__carnivorous` | Cooperation | Carnivorous | 4 | yes |
+| `high_body_weight__fat_tissue` | High Body Weight | Fat Tissue | 4 | yes |
+| `high_body_weight__carnivorous` | High Body Weight | Carnivorous | 4 | yes |
 | | | **Total** | **84** | |
 
 Check: 13 cards x 4 = 52, Swimming 8, Parasite 8, Cooperation 8, High Body Weight 8. 52 + 8 + 8 + 8 + 8 = 84.
 
-Fat Tissue bottom: 6 designs x 4 = 24 cards. Carnivorous bottom: 6 designs x 4 = 24 cards.
+By bottom trait: Fat Tissue 7 designs x 4 = 28 cards. Carnivorous 6 designs x 4 = 24 cards. No bottom trait: 6 designs x 4 + Swimming 8 = 32 cards. 28 + 24 + 32 = 84.
 
 Notes:
 
 - "Camouflage" and "Grazing" have a Fat Tissue bottom. Confirmed by the owner from the physical cards (item 20).
-- "Burrowing" is the English name I chose for the Russian trait "Норное". Confirm the name and the card text (item 21).
+- All 20 card faces are in `img/cards/en/` (checked 2026-11-23): file names match the text and the bottom color on each card.
+- Burrowing is "Burrowing" on the card, with a Fat Tissue bottom and no food modifier.
 - The card back is `img/cards/card_back.png`. It has no text, so all languages share it. If a language ever needs its own back, put `card_back.png` in that locale folder. The resolver checks the locale folder first, then `img/cards/`.
 
 ## Files

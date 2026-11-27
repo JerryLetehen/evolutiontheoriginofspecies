@@ -65,7 +65,7 @@ Tie break: more cards in the discard pile wins. If still tied, share the win.
 ## Per-player information
 
 - Hand: private.
-- Animals: public, shown back side up. The card behind an animal is hidden from other players. It has no game effect.
+- Animals: public, shown back side up. The front of the card is never shown to anyone, the owner included. It has no game effect.
 - Traits: public, shown front side up with the chosen trait visible.
 - Discard pile: cards lie back side up. Only the owner may look.
 - Own discard pile: private to its owner. BGA shows others only a card count.

@@ -66,7 +66,9 @@ Rules:
 
 - A FED animal gets no more tokens, except into an empty Fat Tissue.
 - If the food bank is empty, a player can still use traits that need no bank food.
+- Fat conversion is manual: the player takes fat tokens from one animal and turns them into blue tokens, instead of taking a red token. Exception, automatic: when a player has no other possible action (food bank empty, no usable trait, no attack) and owns an animal that is not FED but has enough fat to become FED, the game converts that fat for them. It uses only the fat needed. No prompt. The log says the animal ate its fat. See open-questions.md, item 27.
 - Pairwise traits trigger when their conditions are met (see 03-traits.md). Their effects are part of the action that caused them.
+- A player must act while they have a possible action. If the bank has a red token and the player has an unfed animal, they must take food. A player may pass only when all their animals are fed and they choose not to use optional actions. Taking food for an empty Fat Tissue of a FED animal is optional, and so is attacking. A player with no possible action is passed by the game. Edge cases: open-questions.md, item 34.
 - Pass is final for this phase.
 - The phase ends when every player has passed, or when all animals are FED with Fat Tissue full, or the bank is empty and nobody can or wants to use a trait.
 - At the end, remove the leftover red tokens from the bank.
@@ -84,7 +86,7 @@ A fully FED Carnivorous animal with no empty Fat Tissue cannot attack.
 
 ## Phase 4: Extinction
 
-1. Every animal that is not FED dies, even if it holds fat tokens. Fat is never converted here (open-questions.md, item 27). Its traits and links go to its owner's discard pile.
+1. Every animal that is not FED dies, even if it holds fat tokens. Fat is never converted here. It is converted by hand during feeding, or automatically at the end of a player's feeding actions (open-questions.md, item 27). Its traits and links go to its owner's discard pile.
 2. Every animal marked by Poisonous (it ate a poisonous animal this turn) dies.
 
 ## Phase 5: Draw
@@ -112,7 +114,7 @@ IDs 1 and 99 are reserved by BGA.
 | 30 | `RollFoodBank` | GAME | Roll dice, set bank size. |
 | 40 | `Feeding` | ACTIVE_PLAYER | Take food, use trait, or pass. |
 | 41 | `NextFeedingPlayer` | GAME | Next player who has not passed, or go to extinction. |
-| 42 | `AttackResponse` | ACTIVE_PLAYER (defender) | Defender picks Mimicry target or Tail Loss trait. |
+| 42 | `AttackResponse` | ACTIVE_PLAYER (defender) | Defender picks the Mimicry target, uses Running, or picks the Tail Loss trait. |
 | 50 | `Extinction` | GAME | Kill unfed and poisoned. |
 | 60 | `DrawCards` | GAME | Deal cards. |
 | 70 | `CheckEndGame` | GAME | Last turn flag, loop or end. |
@@ -122,7 +124,7 @@ Rules for state classes:
 
 - A state class only checks input, calls a service, and returns the next state. Rules live in the domain layer (05-architecture.md).
 - Every `act*` method checks all input.
-- Every active state has a `zombie()` method: pass.
+- Every active state has a `zombie()` method. In `AttackResponse` it uses no defense. In other states it passes if passing is allowed, otherwise it takes the simplest legal action.
 - `getArgs()` returns what the client needs: legal cards, legal targets, food left.
 
 ### Pass tracking
@@ -140,7 +142,7 @@ Store `passed` per player and per phase in globals. Reset in `NewTurn` (developm
 | Always on, no choice | High Body Weight, Sharp Vision, Camouflage, Swimming, Parasite, Poisonous, Symbiosis protection | Nobody. The rules apply them. |
 | Triggered, no choice | Communication, Cooperation, Scavenger | Nobody. They fire when their condition is met. |
 | Owner chooses in own feeding turn | Carnivorous (target), Fat Tissue (convert), Grazing, Piracy (target), Hibernation | The owner. |
-| Defender chooses when attacked | Running (use or not), Mimicry (new target), Tail Loss (which trait) | The defender, in `AttackResponse`. |
+| Defender chooses when attacked | Running (use or not), Tail Loss (use or not, and which trait), Mimicry (forced redirect, defender picks the new target) | The defender, in `AttackResponse`. |
 
 A trait that needs no decision never creates a state or a prompt.
 
