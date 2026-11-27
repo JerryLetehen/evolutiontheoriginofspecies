@@ -52,13 +52,14 @@ final class Attack
             $result->victimId,
             $result->victimOwnerId,
             $result->blueGained,
+            $result->fatGained,
             $result->blueLost,
         ));
         if ($result->attackerPoisoned) {
             $this->events->publish(new AttackerPoisoned($result->attackerId, $result->attackerOwnerId));
         }
         if ($result->scavengerId !== null) {
-            $this->events->publish(new ScavengerFed($result->scavengerId, (int) $result->scavengerOwnerId));
+            $this->events->publish(new ScavengerFed($result->scavengerId, (int) $result->scavengerOwnerId, $result->scavengerStoredFat));
         }
     }
 }

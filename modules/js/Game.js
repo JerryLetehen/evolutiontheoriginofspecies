@@ -10,7 +10,7 @@ function fromSnapshot(data) {
         foodBank: data.board.foodBank,
         passed: [...data.board.passed],
         lastTurn: data.board.lastTurn,
-        animals: data.board.animals.map((a) => ({ ...a, traits: a.traits.map((t) => ({ ...t })) })),
+        animals: data.board.animals.map((a) => ({ ...a, traits: a.traits.map((t) => ({ ...t, fat: Boolean(t.fat) })) })),
         poisoned: [...(data.board.poisoned ?? [])],
         deckCount: data.deckCount,
         handCounts: { ...data.handCounts },
@@ -39,6 +39,33 @@ function removeAnimal(state, animalId, ownerId) {
         poisoned: state.poisoned.filter((id) => id !== animalId),
         discardCounts: { ...state.discardCounts, [ownerId]: (state.discardCounts[ownerId] ?? 0) + cards },
     };
+}
+function fatTokens(animal) {
+    return animal.traits.filter((t) => t.traitId === 'fat_tissue' && t.fat).length;
+}
+/** Same order as Animal::receive on the server: the first empty Fat Tissue gets the token. */
+function storeFat(animal, count) {
+    let left = count;
+    const traits = animal.traits.map((t) => {
+        if (left > 0 && t.traitId === 'fat_tissue' && !t.fat) {
+            left--;
+            return { ...t, fat: true };
+        }
+        return t;
+    });
+    return { ...animal, traits };
+}
+/** Same order as Animal::useFat on the server: the last filled Fat Tissue first. */
+function useFat(animal, count) {
+    let left = count;
+    const traits = [...animal.traits];
+    for (let i = traits.length - 1; i >= 0 && left > 0; i--) {
+        if (traits[i].traitId === 'fat_tissue' && traits[i].fat) {
+            traits[i] = { ...traits[i], fat: false };
+            left--;
+        }
+    }
+    return { ...animal, traits, blue: animal.blue + count };
 }
 function updateAnimal(state, animalId, change) {
     return { ...state, animals: state.animals.map((a) => (a.id === animalId ? change(a) : a)) };
@@ -88,21 +115,23 @@ function applyEvent(state, event) {
             return updateAnimal(leaveHand(state, event.playerId, event.trait.cardId), event.animalId, (a) => ({ ...a, foodNeed: event.foodNeed, traits: [...a.traits, { ...event.trait }] }));
         case 'foodTaken':
             return {
-                ...updateAnimal(state, event.animalId, (a) => ({ ...a, red: a.red + 1 })),
+                ...updateAnimal(state, event.animalId, (a) => (event.toFat ? storeFat(a, 1) : { ...a, red: a.red + 1 })),
                 foodBank: event.foodBank,
             };
+        case 'fatUsed':
+            return updateAnimal(state, event.animalId, (a) => useFat(a, event.count));
         case 'animalEaten':
-            return updateAnimal(removeAnimal(state, event.victimId, event.victimOwnerId), event.attackerId, (a) => ({
+            return updateAnimal(removeAnimal(state, event.victimId, event.victimOwnerId), event.attackerId, (a) => storeFat({
                 ...a,
                 blue: a.blue + event.blueGained,
                 traits: a.traits.map((t) => (t.traitId === 'carnivorous' ? { ...t, used: true } : t)),
-            }));
+            }, event.fatGained));
         case 'attackerPoisoned':
             return state.poisoned.includes(event.animalId)
                 ? state
                 : { ...state, poisoned: [...state.poisoned, event.animalId] };
         case 'scavengerFed':
-            return updateAnimal(state, event.animalId, (a) => ({ ...a, blue: a.blue + 1 }));
+            return updateAnimal(state, event.animalId, (a) => (event.toFat ? storeFat(a, 1) : { ...a, blue: a.blue + 1 }));
         case 'animalDied':
             return removeAnimal(state, event.animalId, event.ownerId);
         case 'cardsDealt':
@@ -293,17 +322,17 @@ class Development {
 }
 
 /**
- * PHP state: Feeding. Tap a highlighted animal of yours:
- * - hungry animal: it takes a red token,
- * - hungry Carnivorous: choose "Take food" or "Attack", then tap the animal to attack.
+ * PHP state: Feeding. Tap a highlighted animal of yours. If it has one move, it happens at once.
+ * If it has more (take food, store fat, attack, use fat), buttons let you choose.
+ * Attack: then tap the animal to attack.
  */
 class Feeding {
     constructor(game, bga) {
         this.game = game;
         this.bga = bga;
         this.active = false;
-        this.options = { animalIds: [], attacks: {}, canPass: false };
-        /** The Carnivorous picked for an attack, or the animal waiting for "food or attack". */
+        this.options = { animalIds: [], attacks: {}, fat: {}, canPass: false };
+        /** The animal the player tapped. */
         this.picked = null;
         this.mode = 'idle';
     }
@@ -312,6 +341,7 @@ class Feeding {
         this.options = {
             animalIds: (args.animalIds ?? []).map(Number),
             attacks: args.attacks ?? {},
+            fat: args.fat ?? {},
             canPass: Boolean(args.canPass),
         };
         this.reset();
@@ -323,8 +353,36 @@ class Feeding {
     attackTargets(attackerId) {
         return (this.options.attacks[attackerId] ?? []).map(Number);
     }
-    isAttacker(animalId) {
-        return this.attackTargets(animalId).length > 0;
+    maxFat(animalId) {
+        return Number(this.options.fat[animalId] ?? 0);
+    }
+    /** Everything this animal can do now. */
+    choices(animalId) {
+        const out = [];
+        if (this.options.animalIds.includes(animalId)) {
+            out.push({
+                label: this.game.isAnimalFed(animalId) ? _('Store as fat') : _('Take food'),
+                run: () => this.game.send('actTakeFood', { animalId }, () => this.reset()),
+            });
+        }
+        if (this.attackTargets(animalId).length > 0) {
+            out.push({
+                label: _('Attack'),
+                color: 'alert',
+                run: () => {
+                    this.picked = animalId;
+                    this.mode = 'target';
+                    this.show();
+                },
+            });
+        }
+        for (let count = 1; count <= this.maxFat(animalId); count++) {
+            out.push({
+                label: _('Use ${count} fat').replace('${count}', String(count)),
+                run: () => this.game.send('actUseFat', { animalId, count }, () => this.reset()),
+            });
+        }
+        return out;
     }
     reset() {
         this.picked = null;
@@ -338,20 +396,14 @@ class Feeding {
             }
             return;
         }
-        const canFeed = this.options.animalIds.includes(animalId);
-        const canAttack = this.isAttacker(animalId);
-        if (canFeed && canAttack) {
+        const choices = this.choices(animalId);
+        if (choices.length === 1) {
+            choices[0].run();
+        }
+        else if (choices.length > 1) {
             this.picked = animalId;
             this.mode = 'choose';
             this.show();
-        }
-        else if (canAttack) {
-            this.picked = animalId;
-            this.mode = 'target';
-            this.show();
-        }
-        else if (canFeed) {
-            this.game.send('actTakeFood', { animalId }, () => this.reset());
         }
     }
     show() {
@@ -368,24 +420,22 @@ class Feeding {
         }
         else if (this.mode === 'choose' && picked !== null) {
             marks[picked] = 'attacker';
-            this.bga.statusBar.addActionButton(_('Take food'), () => this.game.send('actTakeFood', { animalId: picked }, () => this.reset()));
-            this.bga.statusBar.addActionButton(_('Attack'), () => {
-                this.mode = 'target';
-                this.show();
-            }, { color: 'alert' });
+            this.choices(picked).forEach((c) => this.bga.statusBar.addActionButton(c.label, c.run, { color: c.color ?? 'primary' }));
             this.bga.statusBar.addActionButton(_('Cancel'), () => this.reset(), { color: 'secondary' });
         }
         else {
             this.options.animalIds.forEach((id) => { marks[id] = 'feed'; });
+            Object.keys(this.options.fat).map(Number).forEach((id) => { marks[id] = 'feed'; });
             Object.keys(this.options.attacks).map(Number).forEach((id) => {
-                if (this.isAttacker(id)) {
+                if (this.attackTargets(id).length > 0) {
                     marks[id] = 'attacker';
                 }
             });
             if (this.options.canPass) {
+                const hasMoves = Object.keys(marks).length > 0;
                 this.bga.statusBar.addActionButton(_('Pass'), () => this.game.send('actPass', {}, () => this.reset()), {
                     color: 'alert',
-                    confirm: Object.keys(this.options.attacks).length > 0 ? _('Pass without attacking?') : undefined,
+                    confirm: hasMoves ? _('Pass and make no more moves this phase?') : undefined,
                 });
             }
         }
@@ -573,6 +623,9 @@ class TableView {
         const url = this.art.front(type);
         const face = t.face === 'bottom' ? ' evo-face-bottom' : '';
         const used = t.used ? ' evo-used' : '';
+        const fat = t.traitId === 'fat_tissue' && t.fat
+            ? `<span class="evo-token evo-token-fat" aria-label="${_('Fat')}"></span>`
+            : '';
         const picture = url === null ? '' : `<div class="evo-strip-art${face}" style="background-image: url('${url}')"></div>`;
         const name = traitName(t.traitId);
         const label = SHOW_TRAIT_NAMES || url === null ? `<span class="evo-trait-name">${name}</span>` : '';
@@ -580,6 +633,7 @@ class TableView {
             <div class="evo-trait${used}" data-zoom-type="${type}" data-zoom-face="${t.face}" title="${name}" aria-label="${name}">
                 ${picture}
                 ${label}
+                ${fat}
             </div>`;
     }
     hand(input) {
@@ -681,6 +735,11 @@ class Game {
     myAnimalCount() {
         return this.meId === null ? 0 : this.board.animals.filter((a) => a.ownerId === this.meId).length;
     }
+    /** Is the animal on the table FED right now? */
+    isAnimalFed(animalId) {
+        const a = this.board.animals.find((x) => x.id === animalId);
+        return a !== undefined && a.red + a.blue >= a.foodNeed;
+    }
     /** Static data of the card in my hand with this id. */
     cardInfo(cardId) {
         const card = this.board.hand.find((c) => c.id === cardId);
@@ -716,11 +775,14 @@ class Game {
             playerId: Number(args.player_id),
             animalId: Number(args.animal_id),
             foodNeed: args.food_need,
-            trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false },
+            trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false, fat: false },
         });
     }
     async notif_foodTaken(args) {
-        this.dispatch({ type: 'foodTaken', animalId: Number(args.animal_id), foodBank: args.food_bank });
+        this.dispatch({ type: 'foodTaken', animalId: Number(args.animal_id), foodBank: args.food_bank, toFat: Boolean(args.to_fat) });
+    }
+    async notif_fatUsed(args) {
+        this.dispatch({ type: 'fatUsed', animalId: Number(args.animal_id), count: Number(args.count) });
     }
     async notif_animalEaten(args) {
         this.dispatch({
@@ -729,13 +791,14 @@ class Game {
             victimId: Number(args.victim_id),
             victimOwnerId: Number(args.victim_owner_id),
             blueGained: args.blue_gained,
+            fatGained: args.fat_gained ?? 0,
         });
     }
     async notif_attackerPoisoned(args) {
         this.dispatch({ type: 'attackerPoisoned', animalId: Number(args.animal_id) });
     }
     async notif_scavengerFed(args) {
-        this.dispatch({ type: 'scavengerFed', animalId: Number(args.animal_id) });
+        this.dispatch({ type: 'scavengerFed', animalId: Number(args.animal_id), toFat: Boolean(args.to_fat) });
     }
     async notif_animalDied(args) {
         this.dispatch({ type: 'animalDied', ownerId: Number(args.player_id), animalId: Number(args.animal_id) });

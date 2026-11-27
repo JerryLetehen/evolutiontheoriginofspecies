@@ -18,7 +18,7 @@ use Tests\Support\TestGame;
  * Plays whole games through the use cases, the same way the BGA states call them, with the real
  * deck (enabled cards plus blank filler, shuffled with a fixed seed).
  * Development: play a trait if one fits, else an animal, at most 2 cards per turn.
- * Feeding: attack if possible, else feed the first hungry animal.
+ * Feeding: attack if possible, else feed the first hungry animal, else store fat, else pass.
  */
 final class FullGameTest extends TestCase
 {
@@ -107,10 +107,12 @@ final class FullGameTest extends TestCase
             if ($attacks !== []) {
                 $attacker = array_key_first($attacks);
                 $game->attack->run($player, $attacker, $attacks[$attacker][0]);
+            } elseif ($game->takeFood->hungryOptions($player) !== []) {
+                $game->takeFood->run($player, $game->takeFood->hungryOptions($player)[0]);
             } elseif ($game->takeFood->options($player) !== []) {
-                $game->takeFood->run($player, $game->takeFood->options($player)[0]);
+                $game->takeFood->run($player, $game->takeFood->options($player)[0]);   // store fat
             } else {
-                $game->passPlayer->run($player, Phase::Feeding);
+                $game->passFeeding->run($player);
             }
         }
     }

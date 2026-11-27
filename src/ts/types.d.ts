@@ -17,6 +17,8 @@ interface TraitSnapshot {
     traitId: string;
     face: FaceId;
     used: boolean;
+    /** Fat Tissue only: holds a fat token. */
+    fat: boolean;
 }
 
 interface AnimalSnapshot {
@@ -77,6 +79,8 @@ interface FeedingArgs {
     animalIds: number[];
     /** attacker id => target ids */
     attacks: { [attackerId: number]: number[] };
+    /** animal id => most fat tokens it may use now */
+    fat: { [animalId: number]: number };
     canPass: boolean;
 }
 
@@ -122,6 +126,19 @@ interface TraitPlayedArgs extends PlayerArgs {
 interface FoodTakenArgs extends PlayerArgs {
     animal_id: number;
     food_bank: number;
+    /** The animal was FED, so the token became fat. */
+    to_fat: boolean;
+}
+
+interface FatUsedArgs extends PlayerArgs {
+    animal_id: number;
+    count: number;
+    auto: boolean;
+}
+
+interface ScavengerFedArgs extends PlayerArgs {
+    animal_id: number;
+    to_fat: boolean;
 }
 
 interface AnimalEatenArgs extends PlayerArgs {
@@ -129,6 +146,7 @@ interface AnimalEatenArgs extends PlayerArgs {
     victim_id: number;
     victim_owner_id: number;
     blue_gained: number;
+    fat_gained: number;
     blue_lost: number;
 }
 

@@ -58,15 +58,19 @@ final class CatalogTest extends TestCase
         self::assertSame(4, $deck['poisonous__carnivorous']);
         self::assertSame(4, $deck['scavenger']);
         self::assertSame(4, $deck['hibernation_ability__carnivorous'], 'its bottom (Carnivorous) is enabled');
+        self::assertSame(4, $deck['camouflage__fat_tissue'], 'its bottom (Fat Tissue) is enabled');
         self::assertArrayNotHasKey('swimming', $deck);
-        self::assertSame(84 - 28, $deck[CardCatalog::BLANK]);
+        $real = array_sum($deck) - $deck[CardCatalog::BLANK];
+        self::assertSame(84 - $real, $deck[CardCatalog::BLANK], 'blank fills the rest');
     }
 
     public function testTwoSetsDoubleEveryCard(): void
     {
         $deck = (new DeckBuilder(BaseGame::catalog()))->build(5);
 
+        $oneSet = (new DeckBuilder(BaseGame::catalog()))->build(2);
+
         self::assertSame(8, $deck['scavenger']);
-        self::assertSame(168 - 56, $deck[CardCatalog::BLANK]);
+        self::assertSame(2 * $oneSet[CardCatalog::BLANK], $deck[CardCatalog::BLANK]);
     }
 }

@@ -104,6 +104,12 @@ export class Game {
         return this.meId === null ? 0 : this.board.animals.filter((a) => a.ownerId === this.meId).length;
     }
 
+    /** Is the animal on the table FED right now? */
+    isAnimalFed(animalId: number): boolean {
+        const a = this.board.animals.find((x) => x.id === animalId);
+        return a !== undefined && a.red + a.blue >= a.foodNeed;
+    }
+
     /** Static data of the card in my hand with this id. */
     cardInfo(cardId: number): CardTypeInfo | undefined {
         const card = this.board.hand.find((c) => c.id === cardId);
@@ -146,12 +152,16 @@ export class Game {
             playerId: Number(args.player_id),
             animalId: Number(args.animal_id),
             foodNeed: args.food_need,
-            trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false },
+            trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false, fat: false },
         });
     }
 
     async notif_foodTaken(args: FoodTakenArgs): Promise<void> {
-        this.dispatch({ type: 'foodTaken', animalId: Number(args.animal_id), foodBank: args.food_bank });
+        this.dispatch({ type: 'foodTaken', animalId: Number(args.animal_id), foodBank: args.food_bank, toFat: Boolean(args.to_fat) });
+    }
+
+    async notif_fatUsed(args: FatUsedArgs): Promise<void> {
+        this.dispatch({ type: 'fatUsed', animalId: Number(args.animal_id), count: Number(args.count) });
     }
 
     async notif_animalEaten(args: AnimalEatenArgs): Promise<void> {
@@ -161,6 +171,7 @@ export class Game {
             victimId: Number(args.victim_id),
             victimOwnerId: Number(args.victim_owner_id),
             blueGained: args.blue_gained,
+            fatGained: args.fat_gained ?? 0,
         });
     }
 
@@ -168,8 +179,8 @@ export class Game {
         this.dispatch({ type: 'attackerPoisoned', animalId: Number(args.animal_id) });
     }
 
-    async notif_scavengerFed(args: AnimalIdArgs): Promise<void> {
-        this.dispatch({ type: 'scavengerFed', animalId: Number(args.animal_id) });
+    async notif_scavengerFed(args: ScavengerFedArgs): Promise<void> {
+        this.dispatch({ type: 'scavengerFed', animalId: Number(args.animal_id), toFat: Boolean(args.to_fat) });
     }
 
     async notif_animalDied(args: AnimalDiedArgs): Promise<void> {

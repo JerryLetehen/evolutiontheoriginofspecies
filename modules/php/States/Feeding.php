@@ -7,14 +7,14 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\States;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Phase;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
 
 /**
- * Feeding phase: take one red token for an unfed animal, or attack with a Carnivorous.
- * Taking food is forced while possible, but an attack may replace it (open-questions.md, item 40).
+ * Feeding phase: take one red token, attack with a Carnivorous, or use fat. All three end the turn.
+ * Taking food is forced while an unfed animal can take it, but an attack or using fat may replace it
+ * (open-questions.md, item 40). Passing lets hungry animals eat their fat (item 33).
  * A player without a possible move is passed by NextFeedingPlayer.
  */
 class Feeding extends GameState
@@ -33,12 +33,13 @@ class Feeding extends GameState
 
     public function getArgs(int $activePlayerId): array
     {
-        $food = $this->game->services->takeFood->options($activePlayerId);
+        $services = $this->game->services;
 
         return [
-            'animalIds' => $food,
-            'attacks' => (object) $this->game->services->attack->options($activePlayerId),
-            'canPass' => $food === [],
+            'animalIds' => $services->takeFood->options($activePlayerId),
+            'attacks' => (object) $services->attack->options($activePlayerId),
+            'fat' => (object) $services->useFat->options($activePlayerId),
+            'canPass' => $services->passFeeding->mayPass($activePlayerId),
         ];
     }
 
@@ -69,23 +70,42 @@ class Feeding extends GameState
     }
 
     #[PossibleAction]
-    public function actPass(int $activePlayerId): string
+    public function actUseFat(int $animalId, int $count, int $activePlayerId): string
     {
         try {
-            $this->game->services->takeFood->assertMayPass($activePlayerId);
+            $this->game->services->useFat->run($activePlayerId, $animalId, $count);
         } catch (RuleViolation $e) {
             throw UserMessages::exception($e);
         }
-        $this->game->services->passPlayer->run($activePlayerId, Phase::Feeding);
+        $this->game->giveExtraTime($activePlayerId);
 
         return NextFeedingPlayer::class;
     }
 
-    /** A player who left the game feeds their first hungry animal, or passes. It never attacks. */
+    #[PossibleAction]
+    public function actPass(int $activePlayerId): string
+    {
+        try {
+            $this->game->services->passFeeding->run($activePlayerId);
+        } catch (RuleViolation $e) {
+            throw UserMessages::exception($e);
+        }
+
+        return NextFeedingPlayer::class;
+    }
+
+    /**
+     * A player who left the game passes when allowed (hungry animals then eat their fat),
+     * else feeds their first hungry animal. It never attacks.
+     */
     function zombie(int $playerId): string
     {
-        $options = $this->game->services->takeFood->options($playerId);
+        $services = $this->game->services;
+        if ($services->passFeeding->mayPass($playerId)) {
+            return $this->actPass($playerId);
+        }
+        $hungry = $services->takeFood->hungryOptions($playerId);
 
-        return $options === [] ? $this->actPass($playerId) : $this->actTakeFood($options[0], $playerId);
+        return $this->actTakeFood($hungry[0], $playerId);
     }
 }

@@ -29,6 +29,7 @@ $evo-fed: #2e8b57;
 $evo-select: #f0ad4e;
 $evo-place: #5bc0de;
 $evo-attack: #c9302c;
+$evo-fat-token: #f2c230;
 
 // The visible strip of a trait card: the part with the chosen trait's name.
 $evo-strip-share: 0.2;
@@ -248,7 +249,7 @@ $evo-strip-share: 0.2;
     gap: 2px;
 }
 
-// Tokens have a white ring and a letter-free shape difference (red is round, blue is square),
+// Tokens have a white ring and a shape difference (red is round, blue is square, fat is a diamond),
 // so they do not rely on color alone.
 .evo-token {
     width: 14px;
@@ -264,6 +265,18 @@ $evo-strip-share: 0.2;
     &-blue {
         border-radius: 2px;
         background: $evo-blue;
+    }
+
+    // Fat: yellow diamond, a third shape so tokens never rely on color alone.
+    &-fat {
+        position: absolute;
+        right: 4px;
+        bottom: 2px;
+        width: 12px;
+        height: 12px;
+        transform: rotate(45deg);
+        border-radius: 1px;
+        background: $evo-fat-token;
     }
 }
 

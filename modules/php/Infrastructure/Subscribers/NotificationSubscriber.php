@@ -57,8 +57,22 @@ final class NotificationSubscriber implements EventSubscriber
             ),
             'food_taken' => $this->notify->all(
                 'foodTaken',
-                clienttranslate('${player_name} feeds an animal. ${food_bank} red tokens are left'),
-                [...$this->player($d['player_id']), 'animal_id' => $d['animal_id'], 'food_bank' => $d['food_bank']],
+                $d['to_fat']
+                    ? clienttranslate('${player_name} stores a red token as fat. ${food_bank} red tokens are left')
+                    : clienttranslate('${player_name} feeds an animal. ${food_bank} red tokens are left'),
+                [
+                    ...$this->player($d['player_id']),
+                    'animal_id' => $d['animal_id'],
+                    'food_bank' => $d['food_bank'],
+                    'to_fat' => $d['to_fat'],
+                ],
+            ),
+            'fat_used' => $this->notify->all(
+                'fatUsed',
+                $d['auto']
+                    ? clienttranslate('An animal of ${player_name} eats its fat (${count})')
+                    : clienttranslate('${player_name} uses ${count} fat of an animal'),
+                [...$this->player($d['player_id']), 'animal_id' => $d['animal_id'], 'count' => $d['count'], 'auto' => $d['auto']],
             ),
             'trait_played' => $this->notify->all(
                 'traitPlayed',
@@ -85,6 +99,7 @@ final class NotificationSubscriber implements EventSubscriber
                     'victim_id' => $d['victim_id'],
                     'victim_owner_id' => $d['victim_owner_id'],
                     'blue_gained' => $d['blue_gained'],
+                    'fat_gained' => $d['fat_gained'],
                     'blue_lost' => $d['blue_lost'],
                 ],
             ),
@@ -96,7 +111,7 @@ final class NotificationSubscriber implements EventSubscriber
             'scavenger_fed' => $this->notify->all(
                 'scavengerFed',
                 clienttranslate('A Scavenger of ${player_name} gets a blue token'),
-                [...$this->player($d['owner_id']), 'animal_id' => $d['animal_id']],
+                [...$this->player($d['owner_id']), 'animal_id' => $d['animal_id'], 'to_fat' => $d['to_fat']],
             ),
             'animal_died' => $this->notify->all(
                 'animalDied',

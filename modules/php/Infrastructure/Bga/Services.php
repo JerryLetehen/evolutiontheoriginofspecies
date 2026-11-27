@@ -10,8 +10,10 @@ use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ActionAvailability;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\Attack;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\DealCards;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\FinalScore;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\LeaveFeeding;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\NextActor;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PassDevelopment;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PassFeeding;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PassPlayer;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PlayAnimal;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PlayTrait;
@@ -19,6 +21,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RollFoodBank;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RunExtinction;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\StartTurn;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TakeFood;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\UseFat;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\BaseGame;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\CardCatalog;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
@@ -27,6 +30,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\AttackRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\DevelopmentRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\DrawRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ExtinctionRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FatRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FoodBankRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\PlacementRule;
@@ -54,6 +58,8 @@ final class Services
     public readonly PlayTrait $playTrait;
     public readonly Attack $attack;
     public readonly TakeFood $takeFood;
+    public readonly UseFat $useFat;
+    public readonly PassFeeding $passFeeding;
     public readonly RunExtinction $runExtinction;
     public readonly DealCards $dealCards;
     public readonly FinalScore $finalScore;
@@ -80,7 +86,8 @@ final class Services
         $feeding = new FeedingOptions($attackRule);
 
         $this->startTurn = new StartTurn($this->boards, $events);
-        $this->nextActor = new NextActor($this->boards, $events, new ActionAvailability($this->cards, $feeding));
+        $leaveFeeding = new LeaveFeeding(new FatRule());
+        $this->nextActor = new NextActor($this->boards, $events, new ActionAvailability($this->cards, $feeding), $leaveFeeding);
         $this->passPlayer = new PassPlayer($this->boards, $events);
         $this->passDevelopment = new PassDevelopment($this->boards, $this->cards, new DevelopmentRule(), $this->passPlayer);
         $this->rollFoodBank = new RollFoodBank($this->boards, $events, new BgaDice(), new FoodBankRule());
@@ -88,6 +95,8 @@ final class Services
         $this->playTrait = new PlayTrait($this->boards, $this->cards, $events, $this->catalog, new PlacementRule($this->catalog));
         $this->attack = new Attack($this->boards, $this->cards, $events, $feeding, new Predation($attackRule));
         $this->takeFood = new TakeFood($this->boards, $events, $feeding);
+        $this->useFat = new UseFat($this->boards, $events, $feeding);
+        $this->passFeeding = new PassFeeding($this->boards, $events, $feeding, $leaveFeeding);
         $this->runExtinction = new RunExtinction($this->boards, $this->cards, $events, new ExtinctionRule());
         $this->dealCards = new DealCards($this->boards, $this->cards, $events, new DrawRule());
         $this->finalScore = new FinalScore(

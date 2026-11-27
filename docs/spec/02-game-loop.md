@@ -79,7 +79,7 @@ Rules:
 
 - A FED animal gets no more tokens, except into an empty Fat Tissue.
 - If the food bank is empty, a player can still use traits that need no bank food.
-- Fat conversion is manual: the player takes fat tokens from one animal and turns them into blue tokens, instead of taking a red token. Exception, automatic: when a player has no other possible action (food bank empty, no usable trait, no attack) and owns an animal that is not FED but has enough fat to become FED, the game converts that fat for them. It uses only the fat needed. No prompt. The log says the animal ate its fat. See open-questions.md, item 27.
+- Fat conversion is manual: the player takes fat tokens from one animal and turns them into blue tokens, instead of taking a red token (a closing action; it may replace a forced take). Automatic: when the player leaves the feeding phase (presses Pass, or is passed by the game), every unfed animal of theirs with enough fat to become FED uses just the fat it needs. No prompt. The log says the animal ate its fat. See open-questions.md, items 27 and 33.
 - Pairwise traits trigger when their conditions are met (see 03-traits.md). Their effects are part of the action that caused them.
 - A player must act while they have a possible action. If the bank has a red token and the player has an unfed animal, they must take food. A player may pass only when all their animals are fed and they choose not to use optional actions. Taking food for an empty Fat Tissue of a FED animal is optional, and so is attacking. A player with no possible action is passed by the game. Edge cases: open-questions.md, item 34.
 - Pass is final for this phase.

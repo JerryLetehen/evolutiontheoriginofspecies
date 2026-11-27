@@ -1,15 +1,22 @@
 import type { Game } from '../Game';
 import { AnimalMark } from '../ui/TableView';
 
+/** One thing a player can do with a picked animal. */
+interface Choice {
+    label: string;
+    run: () => void;
+    color?: 'primary' | 'secondary' | 'alert';
+}
+
 /**
- * PHP state: Feeding. Tap a highlighted animal of yours:
- * - hungry animal: it takes a red token,
- * - hungry Carnivorous: choose "Take food" or "Attack", then tap the animal to attack.
+ * PHP state: Feeding. Tap a highlighted animal of yours. If it has one move, it happens at once.
+ * If it has more (take food, store fat, attack, use fat), buttons let you choose.
+ * Attack: then tap the animal to attack.
  */
 export class Feeding {
     private active = false;
-    private options: FeedingArgs = { animalIds: [], attacks: {}, canPass: false };
-    /** The Carnivorous picked for an attack, or the animal waiting for "food or attack". */
+    private options: FeedingArgs = { animalIds: [], attacks: {}, fat: {}, canPass: false };
+    /** The animal the player tapped. */
     private picked: number | null = null;
     private mode: 'idle' | 'choose' | 'target' = 'idle';
 
@@ -24,6 +31,7 @@ export class Feeding {
         this.options = {
             animalIds: (args.animalIds ?? []).map(Number),
             attacks: args.attacks ?? {},
+            fat: args.fat ?? {},
             canPass: Boolean(args.canPass),
         };
         this.reset();
@@ -38,8 +46,37 @@ export class Feeding {
         return (this.options.attacks[attackerId] ?? []).map(Number);
     }
 
-    private isAttacker(animalId: number): boolean {
-        return this.attackTargets(animalId).length > 0;
+    private maxFat(animalId: number): number {
+        return Number(this.options.fat[animalId] ?? 0);
+    }
+
+    /** Everything this animal can do now. */
+    private choices(animalId: number): Choice[] {
+        const out: Choice[] = [];
+        if (this.options.animalIds.includes(animalId)) {
+            out.push({
+                label: this.game.isAnimalFed(animalId) ? _('Store as fat') : _('Take food'),
+                run: () => this.game.send('actTakeFood', { animalId }, () => this.reset()),
+            });
+        }
+        if (this.attackTargets(animalId).length > 0) {
+            out.push({
+                label: _('Attack'),
+                color: 'alert',
+                run: () => {
+                    this.picked = animalId;
+                    this.mode = 'target';
+                    this.show();
+                },
+            });
+        }
+        for (let count = 1; count <= this.maxFat(animalId); count++) {
+            out.push({
+                label: _('Use ${count} fat').replace('${count}', String(count)),
+                run: () => this.game.send('actUseFat', { animalId, count }, () => this.reset()),
+            });
+        }
+        return out;
     }
 
     private reset(): void {
@@ -55,18 +92,13 @@ export class Feeding {
             }
             return;
         }
-        const canFeed = this.options.animalIds.includes(animalId);
-        const canAttack = this.isAttacker(animalId);
-        if (canFeed && canAttack) {
+        const choices = this.choices(animalId);
+        if (choices.length === 1) {
+            choices[0].run();
+        } else if (choices.length > 1) {
             this.picked = animalId;
             this.mode = 'choose';
             this.show();
-        } else if (canAttack) {
-            this.picked = animalId;
-            this.mode = 'target';
-            this.show();
-        } else if (canFeed) {
-            this.game.send('actTakeFood', { animalId }, () => this.reset());
         }
     }
 
@@ -84,24 +116,21 @@ export class Feeding {
             this.bga.statusBar.addActionButton(_('Cancel'), () => this.reset(), { color: 'secondary' });
         } else if (this.mode === 'choose' && picked !== null) {
             marks[picked] = 'attacker';
-            this.bga.statusBar.addActionButton(_('Take food'), () =>
-                this.game.send('actTakeFood', { animalId: picked }, () => this.reset()));
-            this.bga.statusBar.addActionButton(_('Attack'), () => {
-                this.mode = 'target';
-                this.show();
-            }, { color: 'alert' });
+            this.choices(picked).forEach((c) => this.bga.statusBar.addActionButton(c.label, c.run, { color: c.color ?? 'primary' }));
             this.bga.statusBar.addActionButton(_('Cancel'), () => this.reset(), { color: 'secondary' });
         } else {
             this.options.animalIds.forEach((id) => { marks[id] = 'feed'; });
+            Object.keys(this.options.fat).map(Number).forEach((id) => { marks[id] = 'feed'; });
             Object.keys(this.options.attacks).map(Number).forEach((id) => {
-                if (this.isAttacker(id)) {
+                if (this.attackTargets(id).length > 0) {
                     marks[id] = 'attacker';
                 }
             });
             if (this.options.canPass) {
+                const hasMoves = Object.keys(marks).length > 0;
                 this.bga.statusBar.addActionButton(_('Pass'), () => this.game.send('actPass', {}, () => this.reset()), {
                     color: 'alert',
-                    confirm: Object.keys(this.options.attacks).length > 0 ? _('Pass without attacking?') : undefined,
+                    confirm: hasMoves ? _('Pass and make no more moves this phase?') : undefined,
                 });
             }
         }

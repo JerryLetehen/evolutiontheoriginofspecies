@@ -40,7 +40,7 @@ final class BgaBoardRepository implements BoardRepository
     {
         $traits = [];
         $rows = $this->db->rows(
-            'SELECT t.`trait_card_id`, t.`animal_id`, t.`trait_id`, t.`face`, t.`used`, c.`card_type` '
+            'SELECT t.`trait_card_id`, t.`animal_id`, t.`trait_id`, t.`face`, t.`used`, t.`fat`, c.`card_type` '
             . 'FROM `animal_trait` t JOIN `card` c ON c.`card_id` = t.`trait_card_id` '
             . 'ORDER BY t.`trait_card_id`'
         );
@@ -53,6 +53,7 @@ final class BgaBoardRepository implements BoardRepository
                 Face::from((string) $row['face']),
                 $this->catalog->trait($traitId)->foodModifier,
                 (bool) (int) $row['used'],
+                (bool) (int) $row['fat'],
             );
         }
 
@@ -119,12 +120,13 @@ final class BgaBoardRepository implements BoardRepository
             foreach ($animal->traits() as $t) {
                 $this->catalog->trait($t->traitId);
                 $traitValues[] = sprintf(
-                    "(%d, %d, '%s', '%s', %d, 0)",
+                    "(%d, %d, '%s', '%s', %d, %d)",
                     $t->cardId,
                     $animal->id,
                     $t->traitId,
                     $t->face->value,
                     $t->used ? 1 : 0,
+                    $t->fat ? 1 : 0,
                 );
             }
         }

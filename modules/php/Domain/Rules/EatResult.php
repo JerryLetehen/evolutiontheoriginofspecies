@@ -15,10 +15,12 @@ final readonly class EatResult
         public int $victimOwnerId,
         public array $victimCardIds,
         public int $blueGained,
+        public int $fatGained,
         public int $blueLost,
         public bool $attackerPoisoned,
         public ?int $scavengerId,
         public ?int $scavengerOwnerId,
+        public bool $scavengerStoredFat = false,
     ) {
     }
 }

@@ -41,24 +41,28 @@ final class Predation
         $poisonous = $victim->has(self::POISONOUS);
         $board->removeAnimal($targetId);
 
-        // 2 blue tokens. A token the FED attacker cannot take is lost (open-questions.md, item 36).
+        // 2 blue tokens: food first, then fat. A token the attacker cannot take is lost (item 36).
         $gained = 0;
+        $fat = 0;
+        $lost = 0;
         for ($i = 0; $i < self::EATEN_REWARD; $i++) {
-            if (!$attacker->isFed()) {
-                $attacker->addBlue();
-                $gained++;
-            }
+            match ($attacker->receive(red: false)) {
+                'food' => $gained++,
+                'fat' => $fat++,
+                default => $lost++,
+            };
         }
 
         if ($poisonous) {
             $board->poison($attackerId);
         }
 
-        // Scavenger: the first one in order that is not FED gets 1 blue (open-questions.md, item 39).
+        // Scavenger: the first one in order that can still take a token gets 1 blue (items 39, 43).
         $scavenger = null;
+        $scavengerFat = false;
         foreach ($board->animalsClockwiseFrom($attacker->ownerId) as $animal) {
-            if ($animal->has(self::SCAVENGER) && !$animal->isFed()) {
-                $animal->addBlue();
+            if ($animal->has(self::SCAVENGER) && $animal->canReceive()) {
+                $scavengerFat = $animal->receive(red: false) === 'fat';
                 $scavenger = $animal;
                 break;
             }
@@ -71,10 +75,12 @@ final class Predation
             victimOwnerId: $victimOwner,
             victimCardIds: $victimCards,
             blueGained: $gained,
-            blueLost: self::EATEN_REWARD - $gained,
+            fatGained: $fat,
+            blueLost: $lost,
             attackerPoisoned: $poisonous,
             scavengerId: $scavenger?->id,
             scavengerOwnerId: $scavenger?->ownerId,
+            scavengerStoredFat: $scavengerFat,
         );
     }
 }

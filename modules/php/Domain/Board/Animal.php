@@ -9,10 +9,13 @@ use InvalidArgumentException;
 /**
  * An animal on the table. Its id is the id of the card played (back side up) as the animal.
  * Food need = 1 + the food modifiers of its traits (Carnivorous +1, later High Body Weight +1, Parasite +2).
+ * Fat: each Fat Tissue holds at most one fat token. A FED animal stores a new token as fat.
+ * Fat does not count as food (open-questions.md, item 28).
  */
 final class Animal
 {
     public const BASE_FOOD_NEED = 1;
+    public const FAT_TISSUE = 'fat_tissue';
 
     /** @var list<AttachedTrait> in the order they were played */
     private array $traits = [];
@@ -81,6 +84,66 @@ final class Animal
     public function addBlue(): void
     {
         $this->blue++;
+    }
+
+    /** Food still missing to be FED (0 when FED). */
+    public function missingFood(): int
+    {
+        return max(0, $this->foodNeed() - $this->food());
+    }
+
+    public function fatTokens(): int
+    {
+        return count(array_filter($this->traits, static fn (AttachedTrait $t): bool => $t->traitId === self::FAT_TISSUE && $t->fat));
+    }
+
+    public function freeFatSlots(): int
+    {
+        return count(array_filter($this->traits, static fn (AttachedTrait $t): bool => $t->traitId === self::FAT_TISSUE && !$t->fat));
+    }
+
+    /** Can the animal take one more token now: as food, or as fat into an empty Fat Tissue? */
+    public function canReceive(): bool
+    {
+        return !$this->isFed() || $this->freeFatSlots() > 0;
+    }
+
+    /**
+     * Gives one token. Food while not FED, else fat into the first empty Fat Tissue.
+     * Returns 'food', 'fat', or 'lost' when the animal can take nothing.
+     */
+    public function receive(bool $red): string
+    {
+        if (!$this->isFed()) {
+            $red ? $this->red++ : $this->blue++;
+
+            return 'food';
+        }
+        foreach ($this->traits as $trait) {
+            if ($trait->traitId === self::FAT_TISSUE && !$trait->fat) {
+                $trait->fat = true;
+
+                return 'fat';
+            }
+        }
+
+        return 'lost';
+    }
+
+    /** Turns $count fat tokens into blue food tokens (the last filled Fat Tissue first). */
+    public function useFat(int $count): void
+    {
+        if ($count < 1 || $count > $this->fatTokens()) {
+            throw new InvalidArgumentException("Animal {$this->id} cannot use $count fat");
+        }
+        for ($i = count($this->traits) - 1; $i >= 0 && $count > 0; $i--) {
+            $trait = $this->traits[$i];
+            if ($trait->traitId === self::FAT_TISSUE && $trait->fat) {
+                $trait->fat = false;
+                $this->blue++;
+                $count--;
+            }
+        }
     }
 
     /** Draw phase: all food tokens are removed. */

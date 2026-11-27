@@ -10,6 +10,7 @@ export interface TraitState {
     traitId: string;
     face: FaceId;
     used: boolean;
+    fat: boolean;
 }
 
 export interface AnimalState {
@@ -46,10 +47,11 @@ export type BoardEvent =
     | { type: 'foodBankRolled'; size: number }
     | { type: 'animalPlayed'; playerId: number; animalId: number; position: number }
     | { type: 'traitPlayed'; playerId: number; animalId: number; trait: TraitState; foodNeed: number }
-    | { type: 'foodTaken'; animalId: number; foodBank: number }
-    | { type: 'animalEaten'; attackerId: number; victimId: number; victimOwnerId: number; blueGained: number }
+    | { type: 'foodTaken'; animalId: number; foodBank: number; toFat: boolean }
+    | { type: 'animalEaten'; attackerId: number; victimId: number; victimOwnerId: number; blueGained: number; fatGained: number }
     | { type: 'attackerPoisoned'; animalId: number }
-    | { type: 'scavengerFed'; animalId: number }
+    | { type: 'scavengerFed'; animalId: number; toFat: boolean }
+    | { type: 'fatUsed'; animalId: number; count: number }
     | { type: 'animalDied'; ownerId: number; animalId: number }
     | { type: 'cardsDealt'; playerId: number; handCount: number; deckCount: number; cards: HandCard[] }
     | { type: 'lastTurnStarted' };
@@ -61,7 +63,7 @@ export function fromSnapshot(data: EvolutionTheOriginofSpeciesGamedatas): BoardS
         foodBank: data.board.foodBank,
         passed: [...data.board.passed],
         lastTurn: data.board.lastTurn,
-        animals: data.board.animals.map((a) => ({ ...a, traits: a.traits.map((t) => ({ ...t })) })),
+        animals: data.board.animals.map((a) => ({ ...a, traits: a.traits.map((t) => ({ ...t, fat: Boolean(t.fat) })) })),
         poisoned: [...(data.board.poisoned ?? [])],
         deckCount: data.deckCount,
         handCounts: { ...data.handCounts },
@@ -94,6 +96,36 @@ function removeAnimal(state: BoardState, animalId: number, ownerId: number): Boa
         poisoned: state.poisoned.filter((id) => id !== animalId),
         discardCounts: { ...state.discardCounts, [ownerId]: (state.discardCounts[ownerId] ?? 0) + cards },
     };
+}
+
+export function fatTokens(animal: AnimalState): number {
+    return animal.traits.filter((t) => t.traitId === 'fat_tissue' && t.fat).length;
+}
+
+/** Same order as Animal::receive on the server: the first empty Fat Tissue gets the token. */
+function storeFat(animal: AnimalState, count: number): AnimalState {
+    let left = count;
+    const traits = animal.traits.map((t) => {
+        if (left > 0 && t.traitId === 'fat_tissue' && !t.fat) {
+            left--;
+            return { ...t, fat: true };
+        }
+        return t;
+    });
+    return { ...animal, traits };
+}
+
+/** Same order as Animal::useFat on the server: the last filled Fat Tissue first. */
+function useFat(animal: AnimalState, count: number): AnimalState {
+    let left = count;
+    const traits = [...animal.traits];
+    for (let i = traits.length - 1; i >= 0 && left > 0; i--) {
+        if (traits[i].traitId === 'fat_tissue' && traits[i].fat) {
+            traits[i] = { ...traits[i], fat: false };
+            left--;
+        }
+    }
+    return { ...animal, traits, blue: animal.blue + count };
 }
 
 function updateAnimal(state: BoardState, animalId: number, change: (a: AnimalState) => AnimalState): BoardState {
@@ -152,25 +184,27 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
             );
         case 'foodTaken':
             return {
-                ...updateAnimal(state, event.animalId, (a) => ({ ...a, red: a.red + 1 })),
+                ...updateAnimal(state, event.animalId, (a) => (event.toFat ? storeFat(a, 1) : { ...a, red: a.red + 1 })),
                 foodBank: event.foodBank,
             };
+        case 'fatUsed':
+            return updateAnimal(state, event.animalId, (a) => useFat(a, event.count));
         case 'animalEaten':
             return updateAnimal(
                 removeAnimal(state, event.victimId, event.victimOwnerId),
                 event.attackerId,
-                (a) => ({
+                (a) => storeFat({
                     ...a,
                     blue: a.blue + event.blueGained,
                     traits: a.traits.map((t) => (t.traitId === 'carnivorous' ? { ...t, used: true } : t)),
-                }),
+                }, event.fatGained),
             );
         case 'attackerPoisoned':
             return state.poisoned.includes(event.animalId)
                 ? state
                 : { ...state, poisoned: [...state.poisoned, event.animalId] };
         case 'scavengerFed':
-            return updateAnimal(state, event.animalId, (a) => ({ ...a, blue: a.blue + 1 }));
+            return updateAnimal(state, event.animalId, (a) => (event.toFat ? storeFat(a, 1) : { ...a, blue: a.blue + 1 }));
         case 'animalDied':
             return removeAnimal(state, event.animalId, event.ownerId);
         case 'cardsDealt':

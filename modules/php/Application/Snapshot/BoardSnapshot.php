@@ -46,6 +46,7 @@ final class BoardSnapshot
                     'traitId' => $t->traitId,
                     'face' => $t->face->value,
                     'used' => $t->used,
+                    'fat' => $t->fat,
                 ],
                 $a->traits()
             ),

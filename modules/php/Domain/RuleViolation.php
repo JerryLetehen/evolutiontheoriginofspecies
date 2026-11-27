@@ -22,6 +22,7 @@ final class RuleViolation extends DomainException
     public const TRAITS_EXCLUDE_EACH_OTHER = 'traits_exclude_each_other';
     public const ATTACK_NOT_ALLOWED = 'attack_not_allowed';
     public const WRONG_PLACE = 'wrong_place';
+    public const FAT_NOT_ALLOWED = 'fat_not_allowed';
 
     public function __construct(public readonly string $reason)
     {

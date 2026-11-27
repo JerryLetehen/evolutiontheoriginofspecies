@@ -115,11 +115,38 @@ Studio acceptance checklist (slice 1):
 
 ### Slice 2: Fat Tissue
 
+Note: built after slice 3 (owner's choice).
+
 Cards: faces with Fat Tissue (bottom side of several cards). Other faces stay disabled.
 
 - Play a card as a Fat Tissue trait (first test of the top/bottom face and the 180 degree turn).
 - Fat storage in a FED animal. Manual fat conversion (closing action). Automatic conversion at the player's last action.
 - `FoodService` with the fat rules. `NextFeedingPlayer` auto logic gets real use.
+
+Status: **built 2026-11-27, waiting for the Studio checklist.** Built after slice 3, so trait play already existed.
+
+What slice 2 contains in code (as built):
+
+- Fat Tissue switched on (7 card designs have it on the bottom, 28 more real cards per set).
+- `Animal::receive()`: food while not FED, else fat into the first empty Fat Tissue, else lost. Used by taking food, eating and Scavenger. `useFat()` turns fat into blue tokens.
+- Feeding options: take food is also offered for a FED animal with an empty Fat Tissue (optional, items 34 and 36). `UseFat` is a closing action (at most what the animal needs). A FED Carnivorous with an empty Fat Tissue may attack; the reward goes to fat.
+- Leaving feeding (Pass or passed by the game) lets every hungry animal with enough fat eat just what it needs (`LeaveFeeding`, `FatRule`; items 27 and 33). Using fat alone does not keep a player in the phase.
+- Scavenger: a FED Scavenger with an empty Fat Tissue takes the token as fat (item 43, to confirm with the author).
+- Client: yellow diamond fat token on the Fat Tissue strip. Tapping an animal with several moves shows buttons: Take food / Store as fat, Attack, Use N fat.
+- Tests: 96 PHPUnit tests.
+
+Studio acceptance checklist (slice 2):
+
+1. Upload `modules/`, `evolutiontheoriginofspecies.css`. Start a new 2-player table.
+2. Play a card's bottom face as Fat Tissue (for example Camouflage / Fat Tissue): the strip is turned and reads Fat Tissue. A second Fat Tissue on the same animal is allowed.
+3. Feed that animal until it is FED. While the bank has food, it is still highlighted. Tap it: "Store as fat" (one tap does it when it is the only move). A yellow diamond appears on the strip. Pass is offered now (fat is optional).
+4. Next turn: the fat is still there, the food tokens are gone.
+5. Make the animal hungry with fat while the bank has food: tap it, buttons "Take food" and "Use 1 fat". Use fat: the diamond goes, a blue token appears, the bank keeps its tokens.
+6. Empty bank, hungry animal with enough fat: when you pass (or the game passes you), the log says the animal eats its fat and it survives extinction.
+7. Hungry animal with not enough fat (for example a Carnivorous with 1 fat): it keeps its fat and dies.
+8. A FED Carnivorous with an empty Fat Tissue is offered Attack. After eating, the reward shows as fat.
+9. A FED Scavenger with an empty Fat Tissue gets the Scavenger token as fat.
+10. F5 keeps all fat tokens. Phone size: diamonds visible. Console: no errors.
 
 ### Slice 3: Carnivorous and eating
 

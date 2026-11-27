@@ -10,6 +10,7 @@ final readonly class ScavengerFed implements DomainEvent
     public function __construct(
         public int $animalId,
         public int $ownerId,
+        public bool $toFat = false,
     ) {
     }
 
@@ -23,6 +24,7 @@ final readonly class ScavengerFed implements DomainEvent
         return [
             'animal_id' => $this->animalId,
             'owner_id' => $this->ownerId,
+            'to_fat' => $this->toFat,
         ];
     }
 }

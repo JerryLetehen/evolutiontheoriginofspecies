@@ -224,6 +224,16 @@
   border-radius: 2px;
   background: #3b7dd8;
 }
+.evo-token-fat {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  border-radius: 1px;
+  background: #f2c230;
+}
 
 .evo-food-label {
   position: absolute;

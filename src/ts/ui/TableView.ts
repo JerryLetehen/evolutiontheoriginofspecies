@@ -219,6 +219,9 @@ export class TableView {
         const url = this.art.front(type);
         const face = t.face === 'bottom' ? ' evo-face-bottom' : '';
         const used = t.used ? ' evo-used' : '';
+        const fat = t.traitId === 'fat_tissue' && t.fat
+            ? `<span class="evo-token evo-token-fat" aria-label="${_('Fat')}"></span>`
+            : '';
         const picture = url === null ? '' : `<div class="evo-strip-art${face}" style="background-image: url('${url}')"></div>`;
         const name = traitName(t.traitId);
         const label = SHOW_TRAIT_NAMES || url === null ? `<span class="evo-trait-name">${name}</span>` : '';
@@ -226,6 +229,7 @@ export class TableView {
             <div class="evo-trait${used}" data-zoom-type="${type}" data-zoom-face="${t.face}" title="${name}" aria-label="${name}">
                 ${picture}
                 ${label}
+                ${fat}
             </div>`;
     }
 

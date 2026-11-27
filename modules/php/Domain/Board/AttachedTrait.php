@@ -19,6 +19,8 @@ final class AttachedTrait
         public readonly Face $face,
         public readonly int $foodModifier = 0,
         public bool $used = false,
+        /** Fat Tissue only: holds one yellow fat token. Stays between turns. */
+        public bool $fat = false,
     ) {
     }
 }

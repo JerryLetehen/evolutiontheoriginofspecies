@@ -14,7 +14,7 @@ final class BaseGame
      * Traits that are switched on in the current slice (docs/spec/12-implementation-plan.md).
      * The last slice lists every trait here and removes the blank filler.
      */
-    public const ENABLED_TRAITS = ['carnivorous', 'poisonous', 'scavenger'];
+    public const ENABLED_TRAITS = ['carnivorous', 'poisonous', 'scavenger', 'fat_tissue'];
 
     public static function catalog(): CardCatalog
     {
