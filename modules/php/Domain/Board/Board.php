@@ -164,10 +164,14 @@ final class Board
         return count($this->animalsOf($playerId)) + 1;
     }
 
+    /** Removes an animal. The owner's row closes the gap, so places stay 1..n. */
     public function removeAnimal(int $animalId): void
     {
-        $this->animal($animalId);
+        $ownerId = $this->animal($animalId)->ownerId;
         unset($this->animals[$animalId], $this->poisoned[$animalId]);
+        foreach ($this->animalsOf($ownerId) as $index => $animal) {
+            $animal->moveTo($index + 1);
+        }
     }
 
     /** @return list<int> player ids starting with the first player, clockwise */

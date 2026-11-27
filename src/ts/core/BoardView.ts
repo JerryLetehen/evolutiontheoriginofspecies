@@ -90,9 +90,16 @@ function findAnimal(state: BoardState, animalId: number): AnimalState | undefine
 function removeAnimal(state: BoardState, animalId: number, ownerId: number): BoardState {
     const animal = findAnimal(state, animalId);
     const cards = animal ? 1 + animal.traits.length : 1;
+    // Close the gap in the owner's row, like Board::removeAnimal, so places stay 1..n.
+    const rest = state.animals.filter((a) => a.id !== animalId);
+    const rank = new Map(
+        rest.filter((a) => a.ownerId === animal?.ownerId)
+            .sort((x, y) => x.position - y.position)
+            .map((a, i) => [a.id, i + 1]),
+    );
     return {
         ...state,
-        animals: state.animals.filter((a) => a.id !== animalId),
+        animals: rest.map((a) => (rank.has(a.id) ? { ...a, position: rank.get(a.id) as number } : a)),
         poisoned: state.poisoned.filter((id) => id !== animalId),
         discardCounts: { ...state.discardCounts, [ownerId]: (state.discardCounts[ownerId] ?? 0) + cards },
     };
@@ -167,10 +174,13 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
             // The bank is filled when the feeding phase opens, so the pass flags start again.
             return { ...state, foodBank: event.size, passed: [] };
         case 'animalPlayed': {
-            // Same renumbering as Board::addAnimal: the row stays 1..n, with the new animal at its place.
-            const moved = state.animals.map((a) => (
-                a.ownerId === event.playerId && a.position >= event.position ? { ...a, position: a.position + 1 } : a
-            ));
+            // Same renumbering as Board::addAnimal: the row becomes 1..n by order, with a gap at the
+            // new animal's place. Use the rank, not the stored number: a dead animal can leave a gap.
+            const rank = new Map(animalsOf(state, event.playerId).map((a, i) => [a.id, i + 1]));
+            const moved = state.animals.map((a) => {
+                const place = rank.get(a.id);
+                return place === undefined ? a : { ...a, position: place >= event.position ? place + 1 : place };
+            });
             const added: AnimalState = {
                 id: event.animalId, ownerId: event.playerId, position: event.position, red: 0, blue: 0, foodNeed: 1, traits: [],
             };
