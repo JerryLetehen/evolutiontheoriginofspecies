@@ -25,7 +25,6 @@ class NewTurn extends GameState
     function onEnteringState(): string
     {
         $this->game->services->startTurn->run();
-        $this->bga->tableStats->inc('turns_played', 1);
 
         return NextDevelopmentPlayer::class;
     }

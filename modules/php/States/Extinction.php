@@ -8,7 +8,7 @@ use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 
-/** Kills unfed and poisoned animals. Slice 0 stub: there are no animals yet. */
+/** Unfed animals die. In the last turn the game goes straight to scoring (no draw phase). */
 class Extinction extends GameState
 {
     function __construct(
@@ -23,6 +23,8 @@ class Extinction extends GameState
 
     function onEnteringState(): string
     {
-        return DrawCards::class;
+        $lastTurn = $this->game->services->runExtinction->run();
+
+        return $lastTurn ? EndScore::class : DrawCards::class;
     }
 }

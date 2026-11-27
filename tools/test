@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs the PHP tests on PHP 8.4, the version BGA runs. Extra arguments go to PHPUnit.
+#   tools/test
+#   tools/test --filter FullGameTest
+set -e
+cd "$(dirname "$0")/.."
+PHP="${PHP84:-/opt/homebrew/opt/php@8.4/bin/php}"
+if [ ! -x "$PHP" ]; then
+    echo "PHP 8.4 not found at $PHP. Set PHP84=/path/to/php8.4 or run: brew install php@8.4" >&2
+    exit 1
+fi
+exec "$PHP" vendor/bin/phpunit "$@"

@@ -4,15 +4,27 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga;
 
-use Bga\GameFramework\Db\Globals;
-use Bga\GameFramework\Notify;
+use Bga\GameFramework\Bga;
+use Bga\GameFramework\Components\Deck;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ActionAvailability;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\DealCards;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\FinalScore;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\NextActor;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PassPlayer;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PlayAnimal;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RollFoodBank;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RunExtinction;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\StartTurn;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TakeFood;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\DrawRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ExtinctionRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FoodBankRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Scoring;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Subscribers\NotificationSubscriber;
+use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Subscribers\StatsSubscriber;
 use Closure;
 
 /**
@@ -22,29 +34,50 @@ use Closure;
 final class Services
 {
     public readonly BoardRepository $boards;
+    public readonly CardZones $cards;
     public readonly StartTurn $startTurn;
     public readonly NextActor $nextActor;
     public readonly PassPlayer $passPlayer;
     public readonly RollFoodBank $rollFoodBank;
+    public readonly PlayAnimal $playAnimal;
+    public readonly TakeFood $takeFood;
+    public readonly RunExtinction $runExtinction;
+    public readonly DealCards $dealCards;
+    public readonly FinalScore $finalScore;
 
     /**
      * @param Closure(): list<int> $playerOrder player ids, clockwise
      * @param Closure(int): string $playerName
      */
     public function __construct(
-        Globals $globals,
-        Notify $notify,
+        Bga $bga,
+        Deck $deck,
+        Db $db,
         Closure $playerOrder,
         Closure $playerName,
     ) {
-        $this->boards = new BgaBoardRepository($globals, $playerOrder);
+        $this->boards = new BgaBoardRepository($bga->globals, $db, $playerOrder);
+        $this->cards = new BgaCardZones($deck);
         $events = new BgaEventBus([
-            new NotificationSubscriber($notify, $playerName),
+            new NotificationSubscriber($bga->notify, $playerName),
+            new StatsSubscriber($bga->tableStats, $bga->playerStats),
         ]);
+        $feeding = new FeedingOptions();
 
         $this->startTurn = new StartTurn($this->boards, $events);
-        $this->nextActor = new NextActor($this->boards);
+        $this->nextActor = new NextActor($this->boards, $events, new ActionAvailability($this->cards, $feeding));
         $this->passPlayer = new PassPlayer($this->boards, $events);
         $this->rollFoodBank = new RollFoodBank($this->boards, $events, new BgaDice(), new FoodBankRule());
+        $this->playAnimal = new PlayAnimal($this->boards, $this->cards, $events);
+        $this->takeFood = new TakeFood($this->boards, $events, $feeding);
+        $this->runExtinction = new RunExtinction($this->boards, $this->cards, $events, new ExtinctionRule());
+        $this->dealCards = new DealCards($this->boards, $this->cards, $events, new DrawRule());
+        $this->finalScore = new FinalScore(
+            $this->boards,
+            $this->cards,
+            $events,
+            new BgaScoreBoard($bga->playerScore, $bga->playerScoreAux),
+            new Scoring(),
+        );
     }
 }

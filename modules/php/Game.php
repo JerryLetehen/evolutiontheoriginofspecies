@@ -22,6 +22,8 @@ use Bga\GameFramework\UserException;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Snapshot\BoardSnapshot;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\DeckSize;
+use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga\BgaCardZones;
+use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga\Db;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga\Services;
 use Bga\Games\EvolutionTheOriginofSpecies\States\NewTurn;
 
@@ -39,8 +41,12 @@ class Game extends \Bga\GameFramework\Table
         $this->cards = $this->bga->deckFactory->createDeck('card');
 
         $this->services = new Services(
-            $this->bga->globals,
-            $this->bga->notify,
+            $this->bga,
+            $this->cards,
+            new Db(
+                fn (string $sql): array => $this->getObjectListFromDB($sql),
+                fn (string $sql): mixed => $this->DbQuery($sql),
+            ),
             fn (): array => $this->playerIdsClockwise(),
             fn (int $playerId): string => $this->getPlayerNameById($playerId),
         );
@@ -59,13 +65,13 @@ class Game extends \Bga\GameFramework\Table
         return array_map('intval', array_keys($infos));
     }
 
-    /**
-     * Game progression, 0 to 100. Slice 0 has no real measure yet.
-     * Slice 1 will use the share of the deck already dealt (docs/spec/02-game-loop.md).
-     */
+    /** Game progression, 0 to 100: the share of the deck already dealt (docs/spec/02-game-loop.md). */
     public function getGameProgression(): int
     {
-        return 0;
+        $start = DeckSize::forPlayers($this->getPlayersNumber());
+        $left = $this->services->cards->deckCount();
+
+        return max(0, min(100, (int) round(100 * (1 - $left / $start))));
     }
 
     /**
@@ -93,15 +99,19 @@ class Game extends \Bga\GameFramework\Table
 
         $result['hand'] = array_values(array_map(
             static fn (array $card): array => ['id' => (int) $card['id'], 'type' => $card['type']],
-            $this->cards->getCardsInLocation('hand', $currentPlayerId)
+            $this->cards->getCardsInLocation(BgaCardZones::HAND, $currentPlayerId)
         ));
 
+        $zones = $this->services->cards;
         $handCounts = [];
+        $discardCounts = [];
         foreach ($this->playerIdsClockwise() as $playerId) {
-            $handCounts[$playerId] = (int) $this->cards->countCardInLocation('hand', $playerId);
+            $handCounts[$playerId] = $zones->handCount($playerId);
+            $discardCounts[$playerId] = $zones->discardCount($playerId);
         }
         $result['handCounts'] = $handCounts;
-        $result['deckCount'] = (int) $this->cards->countCardInLocation('deck');
+        $result['discardCounts'] = $discardCounts;
+        $result['deckCount'] = $zones->deckCount();
 
         return $result;
     }
@@ -140,15 +150,15 @@ class Game extends \Bga\GameFramework\Table
             0
         );
 
-        // Slice 0 deck: only blank cards. Real cards arrive with their slices (docs/spec/12-implementation-plan.md).
+        // Slice 1 deck: only blank cards. Real cards arrive with their slices (docs/spec/12-implementation-plan.md).
         $playerIds = array_keys($players);
         $this->cards->createCards(
             [['type' => 'blank', 'type_arg' => 0, 'nbr' => DeckSize::forPlayers(count($playerIds))]],
-            'deck'
+            BgaCardZones::DECK
         );
-        $this->cards->shuffle('deck');
+        $this->cards->shuffle(BgaCardZones::DECK);
         foreach ($playerIds as $playerId) {
-            $this->cards->pickCards(6, 'deck', $playerId);
+            $this->cards->pickCards(6, BgaCardZones::DECK, $playerId);
         }
 
         // BGA picks the first player.
@@ -175,6 +185,23 @@ class Game extends \Bga\GameFramework\Table
     {
         $this->gamestate->changeActivePlayer($defenderId);
         $this->gamestate->jumpToState(42); // AttackResponse
+    }
+
+    /**
+     * Removes cards from the deck so the end of the game comes fast. Keeps $keep cards.
+     * The removed cards go to a location no rule reads, so counts stay honest.
+     */
+    public function debug_drainDeck(int $keep = 4): void
+    {
+        $deck = array_values($this->cards->getCardsInLocation(BgaCardZones::DECK));
+        $remove = array_slice($deck, 0, max(0, count($deck) - $keep));
+        if ($remove !== []) {
+            $this->cards->moveCards(array_map(static fn (array $c): int => (int) $c['id'], $remove), 'debug_removed');
+        }
+        // Not an exception: an exception would roll the change back. Debug text is not translated.
+        $this->bga->notify->all('debugMessage', 'Debug: the deck now has ${count} cards. Reload the page.', [
+            'count' => $this->services->cards->deckCount(),
+        ]);
     }
 
     /** Checks that the Deck component keeps our longest card id (32 characters). */

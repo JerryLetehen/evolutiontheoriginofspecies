@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\EvolutionTheOriginofSpecies\Application\Turn;
+
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\AnimalPlayed;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
+
+/** Development: play a card from the hand as a new animal (back side up). */
+final class PlayAnimal
+{
+    public function __construct(
+        private readonly BoardRepository $boards,
+        private readonly CardZones $cards,
+        private readonly EventBus $events,
+    ) {
+    }
+
+    public function run(int $playerId, int $cardId): void
+    {
+        if (!in_array($cardId, $this->cards->hand($playerId), true)) {
+            throw new RuleViolation(RuleViolation::CARD_NOT_IN_HAND);
+        }
+
+        $board = $this->boards->load();
+        $animal = $board->addAnimal($cardId, $playerId);
+        $this->cards->toAnimal($cardId, $playerId);
+        $this->boards->save($board);
+
+        $this->events->publish(new AnimalPlayed($playerId, $animal->id));
+    }
+}

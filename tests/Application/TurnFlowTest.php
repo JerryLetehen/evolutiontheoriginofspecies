@@ -5,69 +5,206 @@ declare(strict_types=1);
 namespace Tests\Application;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Snapshot\BoardSnapshot;
-use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\NextActor;
-use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PassPlayer;
-use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RollFoodBank;
-use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\StartTurn;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Phase;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FoodBankRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\FixedDice;
-use Tests\Support\InMemoryBoardRepository;
-use Tests\Support\RecordingEventBus;
+use Tests\Support\InMemoryCardZones;
+use Tests\Support\TestGame;
 
-/** One whole turn of the slice 0 loop: turn start, development, food bank, feeding. */
+/** Slice 1 rules driven through the use cases, with in-memory fakes. */
 final class TurnFlowTest extends TestCase
 {
-    public function testAWholeTurnWhereEveryonePasses(): void
+    private function twoPlayerGame(int $deck = 20, array $dice = []): TestGame
     {
-        $repo = new InMemoryBoardRepository(new Board([11, 22, 33], firstPlayerId: 22));
-        $bus = new RecordingEventBus();
+        $cards = InMemoryCardZones::withDeck($deck);
+        $cards->dealStart([11, 22], 6);
 
-        (new StartTurn($repo, $bus))->run();
+        return new TestGame(new Board([11, 22], firstPlayerId: 11), $cards, $dice);
+    }
 
-        // Development: 22, 33, 11 act in this order, then nobody is left.
-        $next = new NextActor($repo);
-        $pass = new PassPlayer($repo, $bus);
-        $order = [];
-        while (($player = $next->run()) !== null) {
-            $order[] = $player;
-            $pass->run($player, Phase::Development);
-        }
-        self::assertSame([22, 33, 11], $order);
+    public function testPlayingAnAnimalMovesTheCardFromTheHandToTheTable(): void
+    {
+        $game = $this->twoPlayerGame();
+        $card = $game->cards->hand(11)[0];
 
-        // Food bank: 3 players roll 2 dice, no bonus. The feeding phase starts again with 22.
-        (new RollFoodBank($repo, $bus, new FixedDice([4, 6]), new FoodBankRule()))->run();
-        self::assertSame(10, $repo->load()->foodBank);
-        self::assertSame([], $repo->load()->passedPlayers());
-        self::assertSame(22, $next->run());
+        $game->playAnimal->run(11, $card);
 
-        self::assertSame(
-            ['turn_started', 'player_passed', 'player_passed', 'player_passed', 'food_bank_rolled'],
-            $bus->names()
+        self::assertNotContains($card, $game->cards->hand(11));
+        self::assertTrue($game->board()->hasAnimal($card));
+        self::assertSame(11, $game->board()->animal($card)->ownerId);
+        self::assertSame(['animal_played'], $game->events->names());
+    }
+
+    public function testACardFromAnotherHandCannotBePlayed(): void
+    {
+        $game = $this->twoPlayerGame();
+
+        $this->expectExceptionObject(new RuleViolation(RuleViolation::CARD_NOT_IN_HAND));
+        $game->playAnimal->run(11, $game->cards->hand(22)[0]);
+    }
+
+    public function testDevelopmentPassesAPlayerWithNoCardsAutomatically(): void
+    {
+        $cards = new InMemoryCardZones([]);
+        $cards->hands[22] = [7];
+        $game = new TestGame(new Board([11, 22], firstPlayerId: 11), $cards);
+        $game->startTurn->run();
+
+        self::assertSame(22, $game->nextActor->run(Phase::Development), '11 has no cards and is skipped');
+        self::assertTrue($game->board()->hasPassed(11));
+        self::assertSame(['turn_started', 'player_passed'], $game->events->names());
+        self::assertTrue($game->events->events[1]->data()['auto']);
+    }
+
+    public function testFeedingTakesARedTokenFromTheBank(): void
+    {
+        $game = new TestGame(
+            new Board([11], foodBank: 2, animals: [new Animal(5, 11, 1)]),
+            new InMemoryCardZones([])
         );
+
+        $game->takeFood->run(11, 5);
+
+        self::assertSame(1, $game->board()->foodBank);
+        self::assertSame(1, $game->board()->animal(5)->red());
     }
 
-    public function testSecondTurnMovesTheFirstPlayerClockwise(): void
+    public function testAFedAnimalCannotTakeMoreFood(): void
     {
-        $repo = new InMemoryBoardRepository(new Board([11, 22, 33], firstPlayerId: 22));
-        $start = new StartTurn($repo, new RecordingEventBus());
+        $game = new TestGame(
+            new Board([11], foodBank: 2, animals: [new Animal(5, 11, 1, red: 1)]),
+            new InMemoryCardZones([])
+        );
 
-        $start->run();
-        $start->run();
-
-        self::assertSame(2, $repo->load()->turnNo);
-        self::assertSame(33, $repo->load()->firstPlayerId);
+        $this->expectExceptionObject(new RuleViolation(RuleViolation::ANIMAL_CANNOT_EAT));
+        $game->takeFood->run(11, 5);
     }
 
-    public function testSnapshotShowsWhatTheClientNeeds(): void
+    public function testAPlayerWithAHungryAnimalCannotPassInFeeding(): void
     {
-        $board = new Board([11, 22], firstPlayerId: 11, turnNo: 3, foodBank: 7);
+        $game = new TestGame(
+            new Board([11], foodBank: 1, animals: [new Animal(5, 11, 1)]),
+            new InMemoryCardZones([])
+        );
+
+        $this->expectExceptionObject(new RuleViolation(RuleViolation::MUST_TAKE_FOOD));
+        $game->takeFood->assertMayPass(11);
+    }
+
+    public function testFeedingGoesInRoundsAndSkipsPlayersWhoCannotEat(): void
+    {
+        $game = new TestGame(
+            new Board([11, 22], firstPlayerId: 11, foodBank: 5, animals: [
+                new Animal(1, 11, 1),
+                new Animal(2, 11, 2),
+                new Animal(3, 22, 1),
+            ]),
+            new InMemoryCardZones([])
+        );
+        $board = $game->board();
+        $board->beginPhase();
+        $game->boards->save($board);
+
+        $order = [];
+        while (($player = $game->nextActor->run(Phase::Feeding)) !== null) {
+            $order[] = $player;
+            $game->takeFood->run($player, $game->takeFood->options($player)[0]);
+        }
+
+        self::assertSame([11, 22, 11], $order, 'one token per player per round');
+        self::assertSame(2, $game->board()->foodBank);
+        foreach ($game->board()->animals() as $animal) {
+            self::assertTrue($animal->isFed());
+        }
+    }
+
+    public function testExtinctionKillsUnfedAnimalsAndDiscardsTheirCards(): void
+    {
+        $cards = new InMemoryCardZones([]);
+        $cards->animals = [11 => [1, 2]];
+        $game = new TestGame(
+            new Board([11], foodBank: 3, animals: [new Animal(1, 11, 1, red: 1), new Animal(2, 11, 2)]),
+            $cards
+        );
+
+        $lastTurn = $game->runExtinction->run();
+
+        self::assertFalse($lastTurn);
+        self::assertFalse($game->board()->hasAnimal(2));
+        self::assertTrue($game->board()->hasAnimal(1));
+        self::assertSame(1, $cards->discardCount(11));
+        self::assertSame(0, $game->board()->foodBank, 'leftover food is removed');
+    }
+
+    public function testDealingGoesOneCardAtATimeAndClearsFood(): void
+    {
+        $cards = new InMemoryCardZones([100, 101, 102, 103, 104]);
+        $cards->hands = [11 => [1], 22 => [2]];
+        $game = new TestGame(
+            new Board([11, 22], firstPlayerId: 22, animals: [new Animal(9, 11, 1, red: 1)]),
+            $cards
+        );
+
+        $game->dealCards->run();
+
+        // 22 is first: draws 1 (no animals, has a hand). 11 draws 2 (1 + 1 animal).
+        self::assertSame([2, 100], $cards->hand(22));
+        self::assertSame([1, 101, 102], $cards->hand(11));
+        self::assertSame(0, $game->board()->animal(9)->food());
+        self::assertFalse($game->board()->lastTurn);
+    }
+
+    public function testAnEmptyDeckAfterDealingStartsTheLastTurn(): void
+    {
+        $cards = new InMemoryCardZones([100, 101]);
+        $cards->hands = [11 => [1], 22 => [2]];
+        $game = new TestGame(new Board([11, 22], firstPlayerId: 11, turnNo: 4), $cards);
+
+        $game->dealCards->run();
+
+        self::assertTrue($game->board()->lastTurn);
+        self::assertSame(['cards_dealt', 'cards_dealt', 'last_turn_started'], $game->events->names());
+        self::assertSame(5, $game->events->events[2]->data()['turn_no']);
+    }
+
+    public function testPlayersGetFewerCardsWhenTheDeckRunsOut(): void
+    {
+        $cards = new InMemoryCardZones([100]);
+        $game = new TestGame(new Board([11, 22], firstPlayerId: 11), $cards);
+
+        $game->dealCards->run();
+
+        self::assertSame([100], $cards->hand(11));
+        self::assertSame([], $cards->hand(22));
+    }
+
+    public function testFinalScoreUsesAnimalsAndTheDiscardPileAsTieBreaker(): void
+    {
+        $cards = new InMemoryCardZones([]);
+        $cards->discards = [11 => [7, 8], 22 => [9]];
+        $game = new TestGame(new Board([11, 22], animals: [new Animal(1, 11, 1), new Animal(2, 22, 1)]), $cards);
+
+        $game->finalScore->run();
+
+        self::assertSame([11 => [2, 2], 22 => [2, 1]], $game->scores->scores);
+    }
+
+    public function testSnapshotShowsThePublicBoard(): void
+    {
+        $board = new Board([11, 22], firstPlayerId: 11, turnNo: 3, foodBank: 7, animals: [new Animal(5, 22, 1, red: 1)]);
         $board->pass(22);
 
         self::assertSame(
-            ['turnNo' => 3, 'firstPlayerId' => 11, 'foodBank' => 7, 'passed' => [22]],
+            [
+                'turnNo' => 3,
+                'firstPlayerId' => 11,
+                'foodBank' => 7,
+                'passed' => [22],
+                'lastTurn' => false,
+                'animals' => [['id' => 5, 'ownerId' => 22, 'position' => 1, 'red' => 1, 'blue' => 0, 'foodNeed' => 1]],
+            ],
             BoardSnapshot::of($board)
         );
     }

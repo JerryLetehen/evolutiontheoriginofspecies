@@ -8,17 +8,22 @@ use InvalidArgumentException;
 
 /**
  * The table state in memory. Aggregate root: loaded before an action, saved after it.
- * Slice 0 holds turn order, pass flags and the food bank. Animals come in slice 1.
+ * Holds turn order, pass flags, the food bank, the animals and the last-turn flag.
+ * Cards that are not on the table (deck, hands, discard piles) live in CardZones.
  */
 final class Board
 {
     /** @var array<int, true> player id => passed */
     private array $passed = [];
 
+    /** @var array<int, Animal> animal id => animal */
+    private array $animals = [];
+
     /**
      * @param list<int> $players   player ids, clockwise
      * @param list<int> $passed    player ids that passed in the current phase
      * @param int       $cursor    player who acted last in the current phase (0 = none yet)
+     * @param list<Animal> $animals
      */
     public function __construct(
         private readonly array $players,
@@ -27,6 +32,8 @@ final class Board
         public int $cursor = 0,
         public int $foodBank = 0,
         array $passed = [],
+        array $animals = [],
+        public bool $lastTurn = false,
     ) {
         if ($players === []) {
             throw new InvalidArgumentException('A board needs at least one player');
@@ -39,6 +46,75 @@ final class Board
             $this->assertKnown($playerId);
             $this->passed[$playerId] = true;
         }
+        foreach ($animals as $animal) {
+            $this->assertKnown($animal->ownerId);
+            $this->animals[$animal->id] = $animal;
+        }
+    }
+
+    /** @return list<Animal> all animals, by owner seat then position */
+    public function animals(): array
+    {
+        $out = [];
+        foreach ($this->players as $playerId) {
+            array_push($out, ...$this->animalsOf($playerId));
+        }
+
+        return $out;
+    }
+
+    /** @return list<Animal> the player's animals, in table order */
+    public function animalsOf(int $playerId): array
+    {
+        $own = array_values(array_filter(
+            $this->animals,
+            static fn (Animal $a): bool => $a->ownerId === $playerId
+        ));
+        usort($own, static fn (Animal $a, Animal $b): int => $a->position <=> $b->position);
+
+        return $own;
+    }
+
+    public function hasAnimal(int $animalId): bool
+    {
+        return isset($this->animals[$animalId]);
+    }
+
+    public function animal(int $animalId): Animal
+    {
+        if (!isset($this->animals[$animalId])) {
+            throw new InvalidArgumentException("Unknown animal $animalId");
+        }
+
+        return $this->animals[$animalId];
+    }
+
+    /** Puts a new animal at the end of the owner's row. The card id becomes the animal id. */
+    public function addAnimal(int $cardId, int $ownerId): Animal
+    {
+        $this->assertKnown($ownerId);
+        if (isset($this->animals[$cardId])) {
+            throw new InvalidArgumentException("Animal $cardId already exists");
+        }
+        $positions = array_map(static fn (Animal $a): int => $a->position, $this->animalsOf($ownerId));
+        $animal = new Animal($cardId, $ownerId, $positions === [] ? 1 : max($positions) + 1);
+        $this->animals[$cardId] = $animal;
+
+        return $animal;
+    }
+
+    public function removeAnimal(int $animalId): void
+    {
+        $this->animal($animalId);
+        unset($this->animals[$animalId]);
+    }
+
+    /** @return list<int> player ids starting with the first player, clockwise */
+    public function playersFromFirst(): array
+    {
+        $start = $this->indexOf($this->firstPlayerId);
+
+        return array_merge(array_slice($this->players, $start), array_slice($this->players, 0, $start));
     }
 
     /** @return list<int> */
@@ -53,6 +129,13 @@ final class Board
     }
 
     /** Starts a new turn. The first player moves one seat clockwise after the first turn. */
+    public function __clone()
+    {
+        foreach ($this->animals as $id => $animal) {
+            $this->animals[$id] = clone $animal;
+        }
+    }
+
     public function startTurn(): void
     {
         $this->turnNo++;

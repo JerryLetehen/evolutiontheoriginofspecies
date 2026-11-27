@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text;
+
+use Bga\GameFramework\UserException;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
+
+/**
+ * Turns a domain reason code into a translated error for the player.
+ * One literal clienttranslate() per message, so the translation tool can find it.
+ */
+final class UserMessages
+{
+    public static function exception(RuleViolation $violation): UserException
+    {
+        return new UserException(match ($violation->reason) {
+            RuleViolation::CARD_NOT_IN_HAND => clienttranslate('This card is not in your hand'),
+            RuleViolation::ANIMAL_CANNOT_EAT => clienttranslate('This animal cannot take food now'),
+            RuleViolation::MUST_TAKE_FOOD => clienttranslate('You must take food for a hungry animal'),
+            default => clienttranslate('This move is not allowed'),
+        });
+    }
+}
