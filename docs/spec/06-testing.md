@@ -1,5 +1,16 @@
 # 06 - Testing
 
+## Running the tests
+
+PHPUnit needs Composer (`brew install composer`). Then, in the project root:
+
+```
+composer install
+vendor/bin/phpunit
+```
+
+`vendor/` and `.phpunit.cache/` are ignored by git and SFTP. Tests live in `tests/`. Fakes for the ports (`FixedDice`, `InMemoryBoardRepository`, `RecordingEventBus`) are in `tests/Support/`.
+
 ## Layers
 
 | Layer | Tool | What we test |

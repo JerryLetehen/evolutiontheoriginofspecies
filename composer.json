@@ -1,0 +1,25 @@
+{
+    "name": "jerryletehen/evolutiontheoriginofspecies",
+    "description": "Evolution: The Origin of Species for Board Game Arena",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.4"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13"
+    },
+    "autoload": {
+        "psr-4": {
+            "Bga\\Games\\EvolutionTheOriginofSpecies\\": "modules/php/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}
