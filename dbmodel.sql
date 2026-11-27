@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS `card` (
   `card_location` varchar(16) NOT NULL,
   `card_location_arg` int(11) NOT NULL,
   PRIMARY KEY (`card_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 AUTO_INCREMENT=1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 AUTO_INCREMENT=1;
 
 -- Animals on the table. animal_id is the id of the card played as an animal.
 -- A row is deleted when the animal dies. Its cards move to the owner's discard pile.
@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS `animal` (
   `blue` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`animal_id`),
   KEY `owner_id` (`owner_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Single traits played on one animal. trait_card_id is the id of the card.
 -- face    = 'top' or 'bottom'. The chosen side. The client rotates the card for 'bottom'.
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS `animal_trait` (
   `fat` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`trait_card_id`),
   KEY `animal_id` (`animal_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Pairwise traits (Communication, Cooperation, Symbiosis) played between two animals.
 -- animal_a is the symbiont for Symbiosis.
@@ -56,13 +56,13 @@ CREATE TABLE IF NOT EXISTS `trait_link` (
   PRIMARY KEY (`trait_card_id`),
   KEY `animal_a` (`animal_a`),
   KEY `animal_b` (`animal_b`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Extensions active in this game. Saved at setup so a running game never changes.
 CREATE TABLE IF NOT EXISTS `active_extension` (
   `extension_id` varchar(32) NOT NULL,
   PRIMARY KEY (`extension_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Not created yet: analytics_event (docs/spec/09-analytics.md).
 -- Wait for the answer from BGA (docs/spec/open-questions.md, item 23).

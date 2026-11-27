@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
+
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Phase;
+
+final readonly class PlayerPassed implements DomainEvent
+{
+    public function __construct(
+        public int $playerId,
+        public Phase $phase,
+    ) {
+    }
+
+    public function name(): string
+    {
+        return 'player_passed';
+    }
+
+    public function data(): array
+    {
+        return ['player_id' => $this->playerId, 'phase' => $this->phase->value];
+    }
+}
