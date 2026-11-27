@@ -9,34 +9,227 @@
  *
  * Source for evolutiontheoriginofspecies.css. Edit this file, then run `npm run build:scss`.
  * Phone first (docs/spec/11-frontend.md): design for a narrow screen, widen with media queries.
+ * Hover styles only under .notouch-device, so touch screens never get stuck states.
  */
 
 /********* Design values *********/
 
 $evo-gap: 8px;
-$evo-bg: rgba(255, 255, 255, 0.7);
 $evo-radius: 6px;
+$evo-panel-bg: rgba(255, 255, 255, 0.75);
 
-/********* Slice 0 status panel *********/
+// Card art is 726 x 1063 px.
+$evo-card-ratio: calc(1063 / 726);
+$evo-card-w-phone: 64px;
+$evo-card-w-desktop: 84px;
 
-#evo-status {
-    margin: $evo-gap;
+$evo-red: #d9534f;
+$evo-blue: #3b7dd8;
+$evo-fed: #2e8b57;
+$evo-select: #f0ad4e;
+
+/********* Layout *********/
+
+#evo-table {
+    display: flex;
+    flex-direction: column;
+    gap: $evo-gap;
+    margin: $evo-gap 0;
+}
+
+.evo-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $evo-gap * 2;
+    align-items: center;
     padding: $evo-gap;
-    background: $evo-bg;
+    background: $evo-panel-bg;
+    border-radius: $evo-radius;
+}
+
+.evo-last-turn {
+    padding: 2px 6px;
+    border-radius: $evo-radius;
+    background: $evo-red;
+    color: #fff;
+    font-weight: bold;
+}
+
+.evo-players {
+    display: flex;
+    flex-direction: column;
+    gap: $evo-gap;
+}
+
+.evo-player {
+    padding: $evo-gap;
+    background: $evo-panel-bg;
     border-radius: $evo-radius;
 
-    .evo-row {
-        padding: 2px 0;
-    }
-
-    .evo-label {
-        font-weight: bold;
-        margin-right: 4px;
+    &.evo-me {
+        outline: 2px solid rgba(0, 0, 0, 0.25);
     }
 }
 
+.evo-player-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $evo-gap;
+    align-items: baseline;
+    padding-bottom: 4px;
+    margin-bottom: $evo-gap;
+    border-bottom: 3px solid transparent;
+}
+
+.evo-passed,
+.evo-first {
+    padding: 0 6px;
+    border-radius: $evo-radius;
+    font-size: 0.85em;
+    background: rgba(0, 0, 0, 0.1);
+}
+
+// Animals sit in one row that scrolls sideways on narrow screens.
+.evo-animals {
+    display: flex;
+    gap: $evo-gap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.evo-empty {
+    font-style: italic;
+    opacity: 0.6;
+}
+
+/********* Animal (card back) *********/
+
+.evo-animal {
+    position: relative;
+    flex: 0 0 auto;
+    width: $evo-card-w-phone;
+    height: calc(#{$evo-card-w-phone} * #{$evo-card-ratio});
+    border-radius: $evo-radius;
+    background-image: url('img/cards/card_back.png');
+    background-size: cover;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+
+    &.evo-fed {
+        box-shadow: 0 0 0 3px $evo-fed;
+    }
+
+    &.evo-selectable {
+        cursor: pointer;
+        box-shadow: 0 0 0 3px $evo-select;
+    }
+}
+
+.evo-tokens {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    right: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+
+// Tokens have a white ring and a letter-free shape difference (red is round, blue is square),
+// so they do not rely on color alone.
+.evo-token {
+    width: 14px;
+    height: 14px;
+    border: 2px solid #fff;
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+
+    &-red {
+        border-radius: 50%;
+        background: $evo-red;
+    }
+
+    &-blue {
+        border-radius: 2px;
+        background: $evo-blue;
+    }
+}
+
+.evo-food-label {
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 4px;
+    border-radius: $evo-radius;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 0.8em;
+    white-space: nowrap;
+}
+
+/********* Hand *********/
+
+.evo-hand-area {
+    padding: $evo-gap;
+    background: $evo-panel-bg;
+    border-radius: $evo-radius;
+}
+
+.evo-hand-title {
+    font-weight: bold;
+    margin-bottom: $evo-gap;
+}
+
+.evo-hand {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $evo-gap;
+}
+
+.evo-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: $evo-card-w-phone;
+    height: calc(#{$evo-card-w-phone} * #{$evo-card-ratio});
+    border-radius: $evo-radius;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    text-align: center;
+    font-size: 0.75em;
+
+    &.evo-selectable {
+        cursor: pointer;
+    }
+
+    &.evo-selected {
+        transform: translateY(-6px);
+        box-shadow: 0 0 0 3px $evo-select;
+    }
+}
+
+// Placeholder face for the dev filler card (no art, no traits).
+.evo-card-blank {
+    background: #f3f0e6;
+    border: 2px dashed #b9b19a;
+}
+
+/********* Wider screens *********/
+
 @media only screen and (min-width: 740px) {
-    #evo-status {
-        max-width: 420px;
+    .evo-animal,
+    .evo-card {
+        width: $evo-card-w-desktop;
+        height: calc(#{$evo-card-w-desktop} * #{$evo-card-ratio});
+    }
+
+    .evo-token {
+        width: 16px;
+        height: 16px;
+    }
+}
+
+.notouch-device {
+    .evo-card.evo-selectable:hover,
+    .evo-animal.evo-selectable:hover {
+        filter: brightness(1.08);
     }
 }

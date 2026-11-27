@@ -23,6 +23,7 @@ Digital version of the board game *Evolution: The Origin of Species* (D. Knorre,
 
 ## Tools
 
+- `tools/test`: runs the PHP tests on PHP 8.4.
 - `tools/bga-rm`: deletes stale files on the Studio server. Only files that are already gone from the project, and only after you type yes.
 - `tools/bga-pull`: downloads files from the Studio server with the system `sftp` (the VS Code SFTP extension fails to download on newer Node: "isDate is not a function"). Run `./tools/bga-pull --help`. Download only, never uploads or deletes.
 

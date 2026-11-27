@@ -6,8 +6,10 @@ PHPUnit needs Composer (`brew install composer`). Then, in the project root:
 
 ```
 composer install
-vendor/bin/phpunit
+tools/test
 ```
+
+`tools/test` runs PHPUnit on PHP 8.4 (the BGA version), even when the default `php` is newer. `composer.json` pins the platform to 8.4 so dependencies stay compatible.
 
 `vendor/` and `.phpunit.cache/` are ignored by git and SFTP. Tests live in `tests/`. Fakes for the ports (`FixedDice`, `InMemoryBoardRepository`, `RecordingEventBus`) are in `tests/Support/`.
 

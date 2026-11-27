@@ -73,6 +73,8 @@ Studio acceptance checklist (what the owner runs after uploading):
 
 ### Slice 1: Animals and food
 
+Status: **built 2026-11-27, waiting for the Studio checklist.**
+
 The whole deck is `blank` cards. The only moves are: play a card as an animal, take a red token, pass.
 
 - Setup: deck of 84 (2-4 players) or 168 (5-8), 6 cards each, BGA first player.
@@ -86,6 +88,30 @@ The whole deck is `blank` cards. The only moves are: play a card as an animal, t
 - Stats: `animals_played`, `food_taken`, `turns_played`.
 
 Exit: a full game plays from start to final score, with 2 and with 8 players.
+
+What slice 1 contains in code (as built):
+
+- Domain: `Animal` (food need 1, red and blue both feed), `Board` holds animals and the last-turn flag. Rules: `FeedingOptions`, `ExtinctionRule`, `DrawRule`, `Scoring`. Ports: `CardZones` (deck, hands, discards), `ScoreBoard`. `RuleViolation` carries a reason code, never text.
+- Use cases: `PlayAnimal`, `TakeFood` (forced take, pass check), `NextActor` (auto-pass with no possible move), `RunExtinction`, `DealCards` (one card at a time, clears food, sets the last turn), `FinalScore` (tie breaker = discard pile).
+- BGA: `BgaCardZones` (Deck component), `BgaBoardRepository` reads and writes the `animal` table, `StatsSubscriber`, `UserMessages` (translated errors). The slice 0 two-turn stop is gone. The game ends after the last turn.
+- Client: `TableView` (info bar, player rows, hand), click a card then "Play as animal", tap a highlighted animal to feed it. Red tokens are round, blue are square.
+- Tests: 48 PHPUnit tests, including whole games for 2, 4, 5 and 8 players. Run `tools/test` (PHP 8.4).
+- Debug: `debug_drainDeck(keep)` leaves only a few cards in the deck, to reach the last turn fast.
+
+Studio acceptance checklist (slice 1):
+
+1. Upload `modules/`, `evolutiontheoriginofspecies.css`. Start a new 2-player table (the database changed, so old tables do not count).
+2. Development: click a card, then "Play as animal". The animal appears in your row, your hand count drops by one, the other player sees it.
+3. "Pass" asks for confirmation if you still have cards. After both pass, the food bank is rolled.
+4. Feeding: your hungry animals are highlighted. Tap one: it gets a red token and a green ring. Players take turns, one token each.
+5. A player whose animals are all fed is passed by the game ("has no possible move and passes").
+6. Extinction: animals with no food die and the owner's discard count goes up.
+7. Draw: each player gets 1 + animals cards (6 with no animals and no hand). Food tokens are gone at the start of the next turn.
+8. Debug `debug_drainDeck` with keep 4, then play on. The log says the deck is empty and the next turn is the last one. After that turn the game ends with 2 points per animal. The tie breaker shows the discard pile.
+9. Reload (F5) during development and feeding: animals, tokens, hand and counts come back right.
+10. Phone-size window: rows scroll sideways, cards and animals are easy to tap.
+11. 8-player table: setup works, the deck count starts at 120.
+12. Browser console: no errors.
 
 ### Slice 2: Fat Tissue
 
