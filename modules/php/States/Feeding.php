@@ -13,8 +13,9 @@ use Bga\Games\EvolutionTheOriginofSpecies\Game;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
 
 /**
- * Feeding phase. Slice 1: take one red token for an unfed animal. The take is forced while
- * possible, and a player without a possible move is passed by NextFeedingPlayer.
+ * Feeding phase: take one red token for an unfed animal, or attack with a Carnivorous.
+ * Taking food is forced while possible, but an attack may replace it (open-questions.md, item 40).
+ * A player without a possible move is passed by NextFeedingPlayer.
  */
 class Feeding extends GameState
 {
@@ -25,15 +26,19 @@ class Feeding extends GameState
             $game,
             id: 40,
             type: StateType::ACTIVE_PLAYER,
-            description: clienttranslate('${actplayer} must feed an animal'),
-            descriptionMyTurn: clienttranslate('${you} must choose an animal to feed'),
+            description: clienttranslate('${actplayer} must feed an animal or attack'),
+            descriptionMyTurn: clienttranslate('${you} must feed an animal or attack'),
         );
     }
 
     public function getArgs(int $activePlayerId): array
     {
+        $food = $this->game->services->takeFood->options($activePlayerId);
+
         return [
-            'animalIds' => $this->game->services->takeFood->options($activePlayerId),
+            'animalIds' => $food,
+            'attacks' => (object) $this->game->services->attack->options($activePlayerId),
+            'canPass' => $food === [],
         ];
     }
 
@@ -42,6 +47,19 @@ class Feeding extends GameState
     {
         try {
             $this->game->services->takeFood->run($activePlayerId, $animalId);
+        } catch (RuleViolation $e) {
+            throw UserMessages::exception($e);
+        }
+        $this->game->giveExtraTime($activePlayerId);
+
+        return NextFeedingPlayer::class;
+    }
+
+    #[PossibleAction]
+    public function actAttack(int $attackerId, int $targetId, int $activePlayerId): string
+    {
+        try {
+            $this->game->services->attack->run($activePlayerId, $attackerId, $targetId);
         } catch (RuleViolation $e) {
             throw UserMessages::exception($e);
         }
@@ -63,7 +81,7 @@ class Feeding extends GameState
         return NextFeedingPlayer::class;
     }
 
-    /** A player who left the game feeds their first hungry animal, or passes. */
+    /** A player who left the game feeds their first hungry animal, or passes. It never attacks. */
     function zombie(int $playerId): string
     {
         $options = $this->game->services->takeFood->options($playerId);

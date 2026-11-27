@@ -6,12 +6,15 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga;
 
 use Bga\GameFramework\Db\Globals;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\AttachedTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\CardCatalog;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Closure;
 
 /**
- * Turn data lives in BGA globals, animals in the `animal` table (dbmodel.sql).
+ * Turn data lives in BGA globals, animals in the `animal` table, traits in `animal_trait` (dbmodel.sql).
  * The only class that knows these names. Every value written to SQL is an int.
  */
 final class BgaBoardRepository implements BoardRepository
@@ -22,17 +25,37 @@ final class BgaBoardRepository implements BoardRepository
     private const FOOD_BANK = 'food_bank';
     private const PASSED = 'passed';
     private const LAST_TURN = 'last_turn';
+    private const POISONED = 'poisoned';
 
     /** @param Closure(): list<int> $playerOrder player ids, clockwise */
     public function __construct(
         private readonly Globals $globals,
         private readonly Db $db,
         private readonly Closure $playerOrder,
+        private readonly CardCatalog $catalog,
     ) {
     }
 
     public function load(): Board
     {
+        $traits = [];
+        $rows = $this->db->rows(
+            'SELECT t.`trait_card_id`, t.`animal_id`, t.`trait_id`, t.`face`, t.`used`, c.`card_type` '
+            . 'FROM `animal_trait` t JOIN `card` c ON c.`card_id` = t.`trait_card_id` '
+            . 'ORDER BY t.`trait_card_id`'
+        );
+        foreach ($rows as $row) {
+            $traitId = (string) $row['trait_id'];
+            $traits[(int) $row['animal_id']][] = new AttachedTrait(
+                (int) $row['trait_card_id'],
+                (string) $row['card_type'],
+                $traitId,
+                Face::from((string) $row['face']),
+                $this->catalog->trait($traitId)->foodModifier,
+                (bool) (int) $row['used'],
+            );
+        }
+
         $animals = array_map(
             static fn (array $row): Animal => new Animal(
                 (int) $row['animal_id'],
@@ -40,6 +63,7 @@ final class BgaBoardRepository implements BoardRepository
                 (int) $row['position'],
                 (int) $row['red'],
                 (int) $row['blue'],
+                $traits[(int) $row['animal_id']] ?? [],
             ),
             $this->db->rows('SELECT `animal_id`, `owner_id`, `position`, `red`, `blue` FROM `animal`')
         );
@@ -53,6 +77,7 @@ final class BgaBoardRepository implements BoardRepository
             passed: array_map('intval', (array) $this->globals->get(self::PASSED, [])),
             animals: $animals,
             lastTurn: (bool) $this->globals->get(self::LAST_TURN, false),
+            poisoned: array_map('intval', (array) $this->globals->get(self::POISONED, [])),
         );
     }
 
@@ -64,6 +89,7 @@ final class BgaBoardRepository implements BoardRepository
         $this->globals->set(self::FOOD_BANK, $board->foodBank);
         $this->globals->set(self::PASSED, $board->passedPlayers());
         $this->globals->set(self::LAST_TURN, $board->lastTurn);
+        $this->globals->set(self::POISONED, $board->poisonedAnimals());
 
         // The table is small (one row per animal), so rewriting it is simpler than diffing.
         // BGA runs each action in one transaction, so a failure rolls this back too.
@@ -83,6 +109,29 @@ final class BgaBoardRepository implements BoardRepository
             $this->db->exec(
                 'INSERT INTO `animal` (`animal_id`, `owner_id`, `position`, `red`, `blue`) VALUES '
                 . implode(', ', $values)
+            );
+        }
+
+        // Trait and face ids come from our own catalog (checked against it), never from user text.
+        $this->db->exec('DELETE FROM `animal_trait`');
+        $traitValues = [];
+        foreach ($board->animals() as $animal) {
+            foreach ($animal->traits() as $t) {
+                $this->catalog->trait($t->traitId);
+                $traitValues[] = sprintf(
+                    "(%d, %d, '%s', '%s', %d, 0)",
+                    $t->cardId,
+                    $animal->id,
+                    $t->traitId,
+                    $t->face->value,
+                    $t->used ? 1 : 0,
+                );
+            }
+        }
+        if ($traitValues !== []) {
+            $this->db->exec(
+                'INSERT INTO `animal_trait` (`trait_card_id`, `animal_id`, `trait_id`, `face`, `used`, `fat`) VALUES '
+                . implode(', ', $traitValues)
             );
         }
     }

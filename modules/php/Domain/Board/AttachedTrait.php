@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Board;
+
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
+
+/**
+ * A trait card on an animal. cardType tells the client which art to draw, face which half.
+ * foodModifier is copied from the trait data when the animal is loaded.
+ */
+final class AttachedTrait
+{
+    public function __construct(
+        public readonly int $cardId,
+        public readonly string $cardType,
+        public readonly string $traitId,
+        public readonly Face $face,
+        public readonly int $foodModifier = 0,
+        public bool $used = false,
+    ) {
+    }
+}

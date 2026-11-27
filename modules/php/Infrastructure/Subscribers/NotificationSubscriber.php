@@ -7,6 +7,7 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Subscribers;
 use Bga\GameFramework\Notify;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\DomainEvent;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\EventSubscriber;
+use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\TraitNames;
 use Closure;
 
 /**
@@ -59,9 +60,49 @@ final class NotificationSubscriber implements EventSubscriber
                 clienttranslate('${player_name} feeds an animal. ${food_bank} red tokens are left'),
                 [...$this->player($d['player_id']), 'animal_id' => $d['animal_id'], 'food_bank' => $d['food_bank']],
             ),
+            'trait_played' => $this->notify->all(
+                'traitPlayed',
+                clienttranslate('${player_name} plays ${trait_name} on an animal'),
+                [
+                    ...$this->player($d['player_id']),
+                    'animal_id' => $d['animal_id'],
+                    'card_id' => $d['card_id'],
+                    'card_type' => $d['card_type'],
+                    'trait_id' => $d['trait_id'],
+                    'face' => $d['face'],
+                    'food_need' => $d['food_need'],
+                    'trait_name' => TraitNames::name($d['trait_id']),
+                    'i18n' => ['trait_name'],
+                ],
+            ),
+            'animal_eaten' => $this->notify->all(
+                'animalEaten',
+                clienttranslate('A Carnivorous of ${player_name} eats an animal of ${player_name2}'),
+                [
+                    ...$this->player($d['attacker_owner_id']),
+                    'player_name2' => ($this->playerName)($d['victim_owner_id']),
+                    'attacker_id' => $d['attacker_id'],
+                    'victim_id' => $d['victim_id'],
+                    'victim_owner_id' => $d['victim_owner_id'],
+                    'blue_gained' => $d['blue_gained'],
+                    'blue_lost' => $d['blue_lost'],
+                ],
+            ),
+            'attacker_poisoned' => $this->notify->all(
+                'attackerPoisoned',
+                clienttranslate('The animal was Poisonous. The Carnivorous of ${player_name} will die in the extinction phase'),
+                [...$this->player($d['owner_id']), 'animal_id' => $d['animal_id']],
+            ),
+            'scavenger_fed' => $this->notify->all(
+                'scavengerFed',
+                clienttranslate('A Scavenger of ${player_name} gets a blue token'),
+                [...$this->player($d['owner_id']), 'animal_id' => $d['animal_id']],
+            ),
             'animal_died' => $this->notify->all(
                 'animalDied',
-                clienttranslate('An animal of ${player_name} dies of hunger'),
+                $d['reason'] === 'poisoned'
+                    ? clienttranslate('An animal of ${player_name} dies of poison')
+                    : clienttranslate('An animal of ${player_name} dies of hunger'),
                 [...$this->player($d['owner_id']), 'animal_id' => $d['animal_id'], 'reason' => $d['reason']],
             ),
             'cards_dealt' => $this->cardsDealt($d),
@@ -96,12 +137,7 @@ final class NotificationSubscriber implements EventSubscriber
             'hand_count' => $d['hand_count'],
             'deck_count' => $d['deck_count'],
             '_private' => [
-                $d['player_id'] => [
-                    'cards' => array_map(
-                        static fn (int $id): array => ['id' => $id, 'type' => 'blank'],
-                        $d['card_ids']
-                    ),
-                ],
+                $d['player_id'] => ['cards' => $d['cards']],
             ],
         ]);
     }

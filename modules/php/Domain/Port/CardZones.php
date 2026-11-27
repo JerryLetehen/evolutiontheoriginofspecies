@@ -15,6 +15,12 @@ interface CardZones
 
     public function handCount(int $playerId): int;
 
+    /** The card design id (for example 'poisonous__carnivorous'). */
+    public function cardType(int $cardId): string;
+
+    /** Moves a card from the hand onto an animal, as a trait. */
+    public function toTrait(int $cardId, int $animalId): void;
+
     public function deckCount(): int;
 
     /** Moves the top card of the deck to the player's hand. Returns its id, or null if the deck is empty. */

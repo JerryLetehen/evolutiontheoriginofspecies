@@ -26,8 +26,17 @@ final class StatsSubscriber implements EventSubscriber
             'turn_started' => $this->tableStats->inc('turns_played', 1),
             'animal_played' => $this->playerStats->inc('animals_played', 1, $d['player_id']),
             'food_taken' => $this->playerStats->inc('food_taken', 1, $d['player_id']),
+            'trait_played' => $this->playerStats->inc('traits_played', 1, $d['player_id']),
+            'animal_eaten' => $this->eaten($d),
             'animal_died' => $this->playerStats->inc('animals_lost', 1, $d['owner_id']),
             default => null,
         };
+    }
+
+    /** @param array<string, mixed> $d */
+    private function eaten(array $d): void
+    {
+        $this->playerStats->inc('animals_eaten', 1, $d['attacker_owner_id']);
+        $this->playerStats->inc('animals_lost', 1, $d['victim_owner_id']);
     }
 }

@@ -1,15 +1,22 @@
-import { animalsOf, AnimalState, BoardState, isFed } from '../core/BoardView';
+import { animalsOf, AnimalState, BoardState, isFed, TraitState } from '../core/BoardView';
+import { CardArt } from './CardArt';
+import { traitName } from './TraitNames';
+
+/** How a selectable animal is marked: feed it, put a trait on it, attack with it, or attack it. */
+export type AnimalMark = 'feed' | 'place' | 'attacker' | 'target';
 
 /** What the current state lets the player click. Set by the state classes. */
 export interface Selection {
     /** Hand cards can be picked. */
     cards: boolean;
     selectedCardId: number | null;
-    /** Animals that can be picked. */
-    animalIds: number[];
+    /** Animals that can be picked, and how they look. */
+    animals: { [animalId: number]: AnimalMark };
+    /** An animal that is already picked (for example the attacker). */
+    selectedAnimalId: number | null;
 }
 
-export const NO_SELECTION: Selection = { cards: false, selectedCardId: null, animalIds: [] };
+export const NO_SELECTION: Selection = { cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null };
 
 export interface PlayerInfo {
     id: number;
@@ -45,16 +52,31 @@ function safeColor(color: string): string {
     return /^[0-9a-fA-F]{6}$/.test(color) ? color : '000000';
 }
 
+/** Card types are ids from our own catalog: letters, digits and underscores only. */
+function safeType(type: string): string {
+    return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
+}
+
 /**
  * Draws the whole table into one root element. Phone first (docs/spec/11-frontend.md):
- * rows wrap, every target is a tap target, and nothing needs hover.
+ * rows wrap or scroll, every target is a tap target, and nothing needs hover.
  * One click listener on the root reads data attributes, so re-rendering never loses handlers.
+ * Every player sees every card the same way up (docs/spec/11-frontend.md, Orientation).
  */
 export class TableView {
+    private zoom: HTMLElement;
+
     constructor(
         private readonly root: HTMLElement,
+        private readonly art: CardArt,
         handlers: TableHandlers,
     ) {
+        this.zoom = document.createElement('div');
+        this.zoom.className = 'evo-zoom';
+        this.zoom.hidden = true;
+        document.body.appendChild(this.zoom);
+        this.zoom.addEventListener('click', () => { this.zoom.hidden = true; });
+
         this.root.addEventListener('click', (event) => {
             const target = event.target as HTMLElement;
             const card = target.closest<HTMLElement>('[data-card-id]');
@@ -65,6 +87,12 @@ export class TableView {
             const animal = target.closest<HTMLElement>('[data-animal-id]');
             if (animal && animal.classList.contains('evo-selectable')) {
                 handlers.onAnimalClick(Number(animal.dataset.animalId));
+                return;
+            }
+            // Not a move: tap a trait (or any card) to see it big. Works the same on touch and mouse.
+            const zoomable = target.closest<HTMLElement>('[data-zoom-type]');
+            if (zoomable) {
+                this.showZoom(zoomable.dataset.zoomType ?? 'blank', zoomable.dataset.zoomFace === 'bottom');
             }
         });
     }
@@ -78,6 +106,15 @@ export class TableView {
             </div>
             ${input.meId === null ? '' : this.hand(input)}
         `;
+    }
+
+    private showZoom(type: string, bottom: boolean): void {
+        const url = this.art.front(safeType(type));
+        if (url === null) {
+            return;
+        }
+        this.zoom.innerHTML = `<div class="evo-zoom-card${bottom ? ' evo-face-bottom' : ''}" style="background-image: url('${url}')"></div>`;
+        this.zoom.hidden = false;
     }
 
     private info(board: BoardState): string {
@@ -99,7 +136,7 @@ export class TableView {
         const me = input.meId === p.id ? ' evo-me' : '';
         const body = animals.length === 0
             ? `<div class="evo-empty">${_('No animals')}</div>`
-            : animals.map((a) => this.animal(a, input.selection)).join('');
+            : animals.map((a) => this.animal(a, input)).join('');
         return `
             <div class="evo-player${me}" data-player-id="${p.id}">
                 <div class="evo-player-head" style="border-color: #${safeColor(p.color)}">
@@ -112,24 +149,50 @@ export class TableView {
             </div>`;
     }
 
-    private animal(a: AnimalState, selection: Selection): string {
+    private animal(a: AnimalState, input: TableInput): string {
+        const { selection, board } = input;
         const classes = ['evo-animal'];
         if (isFed(a)) {
             classes.push('evo-fed');
         }
-        if (selection.animalIds.includes(a.id)) {
-            classes.push('evo-selectable');
+        const mark = selection.animals[a.id];
+        if (mark) {
+            classes.push('evo-selectable', `evo-mark-${mark}`);
         }
+        if (selection.selectedAnimalId === a.id) {
+            classes.push('evo-selected');
+        }
+        const poisoned = board.poisoned.includes(a.id)
+            ? `<div class="evo-poisoned" title="${_('Will die of poison')}">☠</div>`
+            : '';
         const tokens = [
             ...Array(a.red).fill('<span class="evo-token evo-token-red" aria-hidden="true"></span>'),
             ...Array(a.blue).fill('<span class="evo-token evo-token-blue" aria-hidden="true"></span>'),
         ].join('');
         const label = `${a.red + a.blue}/${a.foodNeed}`;
         return `
-            <div class="${classes.join(' ')}" data-animal-id="${a.id}" role="button"
-                 aria-label="${_('Animal')} ${label}">
-                <div class="evo-tokens">${tokens}</div>
-                <div class="evo-food-label">${label}</div>
+            <div class="evo-animal-stack">
+                <div class="${classes.join(' ')}" data-animal-id="${a.id}" role="button"
+                     aria-label="${_('Animal')} ${label}">
+                    <div class="evo-tokens">${tokens}</div>
+                    ${poisoned}
+                    <div class="evo-food-label">${label}</div>
+                </div>
+                ${a.traits.map((t) => this.traitStrip(t)).join('')}
+            </div>`;
+    }
+
+    /** The visible strip of a trait card: its chosen trait. A bottom face is the card turned 180 degrees. */
+    private traitStrip(t: TraitState): string {
+        const type = safeType(t.cardType);
+        const url = this.art.front(type);
+        const face = t.face === 'bottom' ? ' evo-face-bottom' : '';
+        const used = t.used ? ' evo-used' : '';
+        const picture = url === null ? '' : `<div class="evo-strip-art${face}" style="background-image: url('${url}')"></div>`;
+        return `
+            <div class="evo-trait${used}" data-zoom-type="${type}" data-zoom-face="${t.face}" title="${traitName(t.traitId)}">
+                ${picture}
+                <span class="evo-trait-name">${traitName(t.traitId)}</span>
             </div>`;
     }
 
@@ -138,16 +201,21 @@ export class TableView {
         const cards = hand.length === 0
             ? `<div class="evo-empty">${_('No cards')}</div>`
             : hand.map((c) => {
-                const classes = ['evo-card', `evo-card-${c.type}`];
+                const type = safeType(c.type);
+                const classes = ['evo-card'];
                 if (input.selection.cards) {
                     classes.push('evo-selectable');
                 }
                 if (input.selection.selectedCardId === c.id) {
                     classes.push('evo-selected');
                 }
-                return `<div class="${classes.join(' ')}" data-card-id="${c.id}" role="button">
-                            <span class="evo-card-label">${_('Blank card')}</span>
-                        </div>`;
+                const url = this.art.front(type);
+                const face = url === null
+                    ? `<span class="evo-card-label">${_('Blank card')}</span>`
+                    : '';
+                const style = url === null ? '' : ` style="background-image: url('${url}')"`;
+                const blank = url === null ? ' evo-card-blank' : '';
+                return `<div class="${classes.join(' ')}${blank}" data-card-id="${c.id}" data-zoom-type="${type}" role="button"${style}>${face}</div>`;
             }).join('');
         return `
             <div class="evo-hand-area">

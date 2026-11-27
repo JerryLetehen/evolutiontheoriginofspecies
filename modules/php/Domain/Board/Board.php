@@ -19,11 +19,15 @@ final class Board
     /** @var array<int, Animal> animal id => animal */
     private array $animals = [];
 
+    /** @var array<int, true> animals that ate a Poisonous animal this turn; they die at extinction */
+    private array $poisoned = [];
+
     /**
      * @param list<int> $players   player ids, clockwise
      * @param list<int> $passed    player ids that passed in the current phase
      * @param int       $cursor    player who acted last in the current phase (0 = none yet)
      * @param list<Animal> $animals
+     * @param list<int>    $poisoned
      */
     public function __construct(
         private readonly array $players,
@@ -34,6 +38,7 @@ final class Board
         array $passed = [],
         array $animals = [],
         public bool $lastTurn = false,
+        array $poisoned = [],
     ) {
         if ($players === []) {
             throw new InvalidArgumentException('A board needs at least one player');
@@ -50,6 +55,44 @@ final class Board
             $this->assertKnown($animal->ownerId);
             $this->animals[$animal->id] = $animal;
         }
+        foreach ($poisoned as $animalId) {
+            $this->poisoned[$animalId] = true;
+        }
+    }
+
+    public function poison(int $animalId): void
+    {
+        $this->animal($animalId);
+        $this->poisoned[$animalId] = true;
+    }
+
+    public function isPoisoned(int $animalId): bool
+    {
+        return isset($this->poisoned[$animalId]);
+    }
+
+    /** @return list<int> */
+    public function poisonedAnimals(): array
+    {
+        return array_keys($this->poisoned);
+    }
+
+    public function clearPoison(): void
+    {
+        $this->poisoned = [];
+    }
+
+    /** @return list<Animal> every animal, starting with the given player's animals, then clockwise */
+    public function animalsClockwiseFrom(int $playerId): array
+    {
+        $start = $this->indexOf($playerId);
+        $order = array_merge(array_slice($this->players, $start), array_slice($this->players, 0, $start));
+        $out = [];
+        foreach ($order as $seat) {
+            array_push($out, ...$this->animalsOf($seat));
+        }
+
+        return $out;
     }
 
     /** @return list<Animal> all animals, by owner seat then position */
@@ -106,7 +149,7 @@ final class Board
     public function removeAnimal(int $animalId): void
     {
         $this->animal($animalId);
-        unset($this->animals[$animalId]);
+        unset($this->animals[$animalId], $this->poisoned[$animalId]);
     }
 
     /** @return list<int> player ids starting with the first player, clockwise */
@@ -138,6 +181,7 @@ final class Board
 
     public function startTurn(): void
     {
+        $this->clearPoison();
         $this->turnNo++;
         if ($this->turnNo > 1) {
             $this->firstPlayerId = $this->playerAfter($this->firstPlayerId);

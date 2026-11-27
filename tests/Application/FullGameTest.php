@@ -6,15 +6,19 @@ namespace Tests\Application;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Phase;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\DeckSize;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\BaseGame;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\DeckBuilder;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\InMemoryCardZones;
 use Tests\Support\TestGame;
 
 /**
- * Plays whole slice 1 games through the use cases, the same way the BGA states call them.
- * Every player plays at most 2 animals per turn, then passes. Food goes to the first hungry animal.
+ * Plays whole games through the use cases, the same way the BGA states call them, with the real
+ * deck (enabled cards plus blank filler, shuffled with a fixed seed).
+ * Development: play a trait if one fits, else an animal, at most 2 cards per turn.
+ * Feeding: attack if possible, else feed the first hungry animal.
  */
 final class FullGameTest extends TestCase
 {
@@ -30,7 +34,7 @@ final class FullGameTest extends TestCase
     public function testAGameRunsFromSetupToFinalScore(int $playerCount): void
     {
         $players = range(101, 100 + $playerCount);
-        $cards = InMemoryCardZones::withDeck(DeckSize::forPlayers($playerCount));
+        $cards = $this->realDeck($playerCount);
         $cards->dealStart($players, 6);
         $game = new TestGame(new Board($players), $cards, array_fill(0, 4 * self::MAX_TURNS, 3));
 
@@ -54,11 +58,26 @@ final class FullGameTest extends TestCase
         $game->finalScore->run();
         self::assertCount($playerCount, $game->scores->scores);
         foreach ($game->scores->scores as $playerId => [$score]) {
-            self::assertSame(2 * count($game->board()->animalsOf($playerId)), $score);
+            self::assertGreaterThanOrEqual(2 * count($game->board()->animalsOf($playerId)), $score);
         }
-        foreach ($game->board()->animals() as $animal) {
-            self::assertSame(0, $animal->blue());
+        self::assertContains('trait_played', $game->events->names());
+        self::assertContains('animal_eaten', $game->events->names());
+    }
+
+    private function realDeck(int $playerCount): InMemoryCardZones
+    {
+        $types = [];
+        foreach ((new DeckBuilder(BaseGame::catalog()))->build($playerCount) as $type => $count) {
+            array_push($types, ...array_fill(0, $count, $type));
         }
+        mt_srand(1234 + $playerCount);
+        shuffle($types);
+        $cards = new InMemoryCardZones(range(1, count($types)));
+        foreach ($types as $i => $type) {
+            $cards->types[$i + 1] = $type;
+        }
+
+        return $cards;
     }
 
     private function development(TestGame $game): void
@@ -66,7 +85,13 @@ final class FullGameTest extends TestCase
         $played = [];
         while (($player = $game->nextActor->run(Phase::Development)) !== null) {
             $wantsToPlay = ($played[$player] ?? 0) < 2 || $game->passDevelopment->mustPlay($player);
-            if ($wantsToPlay && $game->cards->hand($player) !== []) {
+            $traits = $game->playTrait->options($player);
+            if ($wantsToPlay && $traits !== []) {
+                $cardId = array_key_first($traits);
+                $face = array_key_first($traits[$cardId]);
+                $game->playTrait->run($player, $cardId, $traits[$cardId][$face][0], Face::from($face));
+                $played[$player] = ($played[$player] ?? 0) + 1;
+            } elseif ($wantsToPlay && $game->cards->hand($player) !== []) {
                 $game->playAnimal->run($player, $game->cards->hand($player)[0]);
                 $played[$player] = ($played[$player] ?? 0) + 1;
             } else {
@@ -78,7 +103,15 @@ final class FullGameTest extends TestCase
     private function feeding(TestGame $game): void
     {
         while (($player = $game->nextActor->run(Phase::Feeding)) !== null) {
-            $game->takeFood->run($player, $game->takeFood->options($player)[0]);
+            $attacks = $game->attack->options($player);
+            if ($attacks !== []) {
+                $attacker = array_key_first($attacks);
+                $game->attack->run($player, $attacker, $attacks[$attacker][0]);
+            } elseif ($game->takeFood->options($player) !== []) {
+                $game->takeFood->run($player, $game->takeFood->options($player)[0]);
+            } else {
+                $game->passPlayer->run($player, Phase::Feeding);
+            }
         }
     }
 }

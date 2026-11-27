@@ -56,6 +56,7 @@ final class DealCards
 
         foreach ($board->animals() as $animal) {
             $animal->clearFood();
+            $animal->resetUsedTraits();
         }
 
         $lastTurnNow = !$board->lastTurn && $this->cards->deckCount() === 0;
@@ -70,7 +71,7 @@ final class DealCards
             }
             $this->events->publish(new CardsDealt(
                 $playerId,
-                $cardIds,
+                array_map(fn (int $id): array => ['id' => $id, 'type' => $this->cards->cardType($id)], $cardIds),
                 $this->cards->handCount($playerId),
                 $this->cards->deckCount(),
             ));

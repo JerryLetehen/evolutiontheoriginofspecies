@@ -21,7 +21,9 @@ use Bga\GameFramework\Components\Deck;
 use Bga\GameFramework\UserException;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Snapshot\BoardSnapshot;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\DeckBuilder;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\DeckSize;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga\BgaCardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga\Db;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga\Services;
@@ -113,6 +115,19 @@ class Game extends \Bga\GameFramework\Table
         $result['discardCounts'] = $discardCounts;
         $result['deckCount'] = $zones->deckCount();
 
+        // Static card data, so the client draws the right art and buttons without copying rules.
+        $catalog = $this->services->catalog;
+        $cardTypes = [];
+        foreach ($catalog->allCards() as $card) {
+            $cardTypes[$card->id] = [
+                'top' => $card->top,
+                'bottom' => $card->bottom,
+                'topPlayable' => $catalog->playableTrait($card->id, Face::Top) !== null,
+                'bottomPlayable' => $catalog->playableTrait($card->id, Face::Bottom) !== null,
+            ];
+        }
+        $result['cardTypes'] = $cardTypes;
+
         return $result;
     }
 
@@ -150,10 +165,15 @@ class Game extends \Bga\GameFramework\Table
             0
         );
 
-        // Slice 1 deck: only blank cards. Real cards arrive with their slices (docs/spec/12-implementation-plan.md).
+        // Cards with an enabled trait, the rest blank filler (docs/spec/12-implementation-plan.md).
         $playerIds = array_keys($players);
+        $deck = (new DeckBuilder($this->services->catalog))->build(count($playerIds));
         $this->cards->createCards(
-            [['type' => 'blank', 'type_arg' => 0, 'nbr' => DeckSize::forPlayers(count($playerIds))]],
+            array_map(
+                static fn (string $type, int $count): array => ['type' => $type, 'type_arg' => 0, 'nbr' => $count],
+                array_keys($deck),
+                array_values($deck)
+            ),
             BgaCardZones::DECK
         );
         $this->cards->shuffle(BgaCardZones::DECK);
@@ -202,6 +222,22 @@ class Game extends \Bga\GameFramework\Table
         $this->bga->notify->all('debugMessage', 'Debug: the deck now has ${count} cards. Reload the page.', [
             'count' => $this->services->cards->deckCount(),
         ]);
+    }
+
+    /**
+     * Puts a card of the given design into a player's hand, taken from the deck (or the filler if none
+     * is left there). For example: debug_giveCard('poisonous__carnivorous', <your player id>).
+     */
+    public function debug_giveCard(string $cardType, int $playerId): void
+    {
+        $this->services->catalog->card($cardType);
+        $card = array_values($this->cards->getCardsOfTypeInLocation($cardType, null, BgaCardZones::DECK))[0] ?? null;
+        if ($card === null) {
+            $this->cards->createCards([['type' => $cardType, 'type_arg' => 0, 'nbr' => 1]], 'debug_created');
+            $card = array_values($this->cards->getCardsInLocation('debug_created'))[0];
+        }
+        $this->cards->moveCard((int) $card['id'], BgaCardZones::HAND, $playerId);
+        $this->bga->notify->all('debugMessage', 'Debug: card given. Reload the page.', []);
     }
 
     /** Checks that the Deck component keeps our longest card id (32 characters). */

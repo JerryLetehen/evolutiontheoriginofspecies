@@ -7,12 +7,13 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\States;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
 
 /**
- * Development phase. Slice 1: play a card as an animal, or pass.
+ * Development phase: play a card as an animal or as a trait, or pass.
  * A player with no animals must play a card first (open-questions.md, item 38).
  */
 class Development extends GameState
@@ -29,12 +30,37 @@ class Development extends GameState
         );
     }
 
-    /** The hand is private, so the client uses its own hand. mustPlay hides the Pass button. */
+    /**
+     * mustPlay hides the Pass button. Trait targets depend on the hand, so they are private:
+     * only the active player gets them, under _private.
+     */
     public function getArgs(int $activePlayerId): array
     {
         return [
             'mustPlay' => $this->game->services->passDevelopment->mustPlay($activePlayerId),
+            '_private' => [
+                $activePlayerId => [
+                    'traitTargets' => $this->game->services->playTrait->options($activePlayerId),
+                ],
+            ],
         ];
+    }
+
+    #[PossibleAction]
+    public function actPlayTrait(int $cardId, int $animalId, string $face, int $activePlayerId): string
+    {
+        $side = Face::tryFrom($face);
+        if ($side === null) {
+            throw UserMessages::exception(new RuleViolation(RuleViolation::TRAIT_NOT_AVAILABLE));
+        }
+        try {
+            $this->game->services->playTrait->run($activePlayerId, $cardId, $animalId, $side);
+        } catch (RuleViolation $e) {
+            throw UserMessages::exception($e);
+        }
+        $this->game->giveExtraTime($activePlayerId);
+
+        return NextDevelopmentPlayer::class;
     }
 
     #[PossibleAction]

@@ -10,7 +10,8 @@ function fromSnapshot(data) {
         foodBank: data.board.foodBank,
         passed: [...data.board.passed],
         lastTurn: data.board.lastTurn,
-        animals: data.board.animals.map((a) => ({ ...a })),
+        animals: data.board.animals.map((a) => ({ ...a, traits: a.traits.map((t) => ({ ...t })) })),
+        poisoned: [...(data.board.poisoned ?? [])],
         deckCount: data.deckCount,
         handCounts: { ...data.handCounts },
         discardCounts: { ...data.discardCounts },
@@ -25,17 +26,48 @@ function animalsOf(state, playerId) {
         .filter((a) => a.ownerId === playerId)
         .sort((a, b) => a.position - b.position);
 }
+function findAnimal(state, animalId) {
+    return state.animals.find((a) => a.id === animalId);
+}
+/** An animal leaves the table: its card and its trait cards go to the owner's discard pile. */
+function removeAnimal(state, animalId, ownerId) {
+    const animal = findAnimal(state, animalId);
+    const cards = animal ? 1 + animal.traits.length : 1;
+    return {
+        ...state,
+        animals: state.animals.filter((a) => a.id !== animalId),
+        poisoned: state.poisoned.filter((id) => id !== animalId),
+        discardCounts: { ...state.discardCounts, [ownerId]: (state.discardCounts[ownerId] ?? 0) + cards },
+    };
+}
+function updateAnimal(state, animalId, change) {
+    return { ...state, animals: state.animals.map((a) => (a.id === animalId ? change(a) : a)) };
+}
+/** A card leaves the player's hand (only the current player sees which one). */
+function leaveHand(state, playerId, cardId) {
+    return {
+        ...state,
+        handCounts: { ...state.handCounts, [playerId]: Math.max(0, (state.handCounts[playerId] ?? 0) - 1) },
+        hand: state.hand.filter((c) => c.id !== cardId),
+    };
+}
 function applyEvent(state, event) {
     switch (event.type) {
         case 'turnStarted':
-            // The draw phase of the previous turn removed all food tokens.
+            // The draw phase of the previous turn removed all food tokens and turned used traits back.
             return {
                 ...state,
                 turnNo: event.turnNo,
                 firstPlayerId: event.firstPlayerId,
                 foodBank: 0,
                 passed: [],
-                animals: state.animals.map((a) => ({ ...a, red: 0, blue: 0 })),
+                poisoned: [],
+                animals: state.animals.map((a) => ({
+                    ...a,
+                    red: 0,
+                    blue: 0,
+                    traits: a.traits.map((t) => ({ ...t, used: false })),
+                })),
             };
         case 'playerPassed':
             return state.passed.includes(event.playerId)
@@ -47,25 +79,32 @@ function applyEvent(state, event) {
         case 'animalPlayed': {
             const own = animalsOf(state, event.playerId);
             const position = own.length === 0 ? 1 : Math.max(...own.map((a) => a.position)) + 1;
-            return {
-                ...state,
-                animals: [...state.animals, { id: event.animalId, ownerId: event.playerId, position, red: 0, blue: 0, foodNeed: 1 }],
-                handCounts: { ...state.handCounts, [event.playerId]: Math.max(0, (state.handCounts[event.playerId] ?? 0) - 1) },
-                hand: state.hand.filter((c) => c.id !== event.animalId),
+            const added = {
+                id: event.animalId, ownerId: event.playerId, position, red: 0, blue: 0, foodNeed: 1, traits: [],
             };
+            return { ...leaveHand(state, event.playerId, event.animalId), animals: [...state.animals, added] };
         }
+        case 'traitPlayed':
+            return updateAnimal(leaveHand(state, event.playerId, event.trait.cardId), event.animalId, (a) => ({ ...a, foodNeed: event.foodNeed, traits: [...a.traits, { ...event.trait }] }));
         case 'foodTaken':
             return {
-                ...state,
+                ...updateAnimal(state, event.animalId, (a) => ({ ...a, red: a.red + 1 })),
                 foodBank: event.foodBank,
-                animals: state.animals.map((a) => (a.id === event.animalId ? { ...a, red: a.red + 1 } : a)),
             };
+        case 'animalEaten':
+            return updateAnimal(removeAnimal(state, event.victimId, event.victimOwnerId), event.attackerId, (a) => ({
+                ...a,
+                blue: a.blue + event.blueGained,
+                traits: a.traits.map((t) => (t.traitId === 'carnivorous' ? { ...t, used: true } : t)),
+            }));
+        case 'attackerPoisoned':
+            return state.poisoned.includes(event.animalId)
+                ? state
+                : { ...state, poisoned: [...state.poisoned, event.animalId] };
+        case 'scavengerFed':
+            return updateAnimal(state, event.animalId, (a) => ({ ...a, blue: a.blue + 1 }));
         case 'animalDied':
-            return {
-                ...state,
-                animals: state.animals.filter((a) => a.id !== event.animalId),
-                discardCounts: { ...state.discardCounts, [event.ownerId]: (state.discardCounts[event.ownerId] ?? 0) + 1 },
-            };
+            return removeAnimal(state, event.animalId, event.ownerId);
         case 'cardsDealt':
             return {
                 ...state,
@@ -106,8 +145,37 @@ class AttackResponse extends PassOnlyState {
 }
 
 /**
- * PHP state: Development. Click a card in your hand, then choose how to play it.
- * Slice 1 has one choice: as an animal.
+ * Trait names for buttons and labels. One literal _() per name, so the translation tool finds them.
+ * Same list as modules/php/Infrastructure/Text/TraitNames.php.
+ */
+function traitName(traitId) {
+    switch (traitId) {
+        case 'carnivorous': return _('Carnivorous');
+        case 'fat_tissue': return _('Fat Tissue');
+        case 'high_body_weight': return _('High Body Weight');
+        case 'burrowing': return _('Burrowing');
+        case 'sharp_vision': return _('Sharp Vision');
+        case 'camouflage': return _('Camouflage');
+        case 'swimming': return _('Swimming');
+        case 'running': return _('Running');
+        case 'mimicry': return _('Mimicry');
+        case 'tail_loss': return _('Tail Loss');
+        case 'poisonous': return _('Poisonous');
+        case 'grazing': return _('Grazing');
+        case 'piracy': return _('Piracy');
+        case 'scavenger': return _('Scavenger');
+        case 'hibernation_ability': return _('Hibernation Ability');
+        case 'parasite': return _('Parasite');
+        case 'communication': return _('Communication');
+        case 'cooperation': return _('Cooperation');
+        case 'symbiosis': return _('Symbiosis');
+        default: return traitId;
+    }
+}
+
+/**
+ * PHP state: Development. Tap a card in your hand, then choose how to play it:
+ * as an animal, or one of its traits. For a trait, tap the animal it goes on.
  */
 class Development {
     constructor(game, bga) {
@@ -115,82 +183,201 @@ class Development {
         this.bga = bga;
         this.active = false;
         this.mustPlay = false;
+        this.targets = {};
         this.selectedCardId = null;
+        this.placingFace = null;
     }
     onEnteringState(args, isCurrentPlayerActive) {
         this.active = isCurrentPlayerActive;
         this.mustPlay = Boolean(args.mustPlay);
+        this.targets = args._private?.traitTargets ?? {};
         this.selectedCardId = null;
-        if (!this.active) {
-            return;
-        }
-        this.showButtons();
+        this.placingFace = null;
+        this.show();
     }
     onLeavingState() {
         this.active = false;
-        this.selectedCardId = null;
-        this.game.clearSelection();
+        this.game.clearInput();
     }
     onCardClick(cardId) {
+        this.selectedCardId = this.selectedCardId === cardId ? null : cardId;
+        this.placingFace = null;
+        this.show();
+    }
+    onAnimalClick(animalId) {
+        const cardId = this.selectedCardId;
+        const face = this.placingFace;
+        if (cardId === null || face === null || !this.faceTargets(cardId, face).includes(animalId)) {
+            return;
+        }
+        this.bga.actions.performAction('actPlayTrait', { cardId, animalId, face });
+    }
+    faceTargets(cardId, face) {
+        return (this.targets[cardId]?.[face] ?? []).map(Number);
+    }
+    show() {
         if (!this.active) {
             return;
         }
-        this.selectedCardId = this.selectedCardId === cardId ? null : cardId;
-        this.showButtons();
-    }
-    showButtons() {
-        this.game.setSelection({ cards: true, selectedCardId: this.selectedCardId, animalIds: [] });
         this.bga.statusBar.removeActionButtons();
+        const marks = {};
         const cardId = this.selectedCardId;
-        if (cardId !== null) {
+        if (cardId !== null && this.placingFace !== null) {
+            const face = this.placingFace;
+            this.faceTargets(cardId, face).forEach((id) => { marks[id] = 'place'; });
+            this.bga.statusBar.setTitle(_('${you} must choose an animal'));
+            this.bga.statusBar.addActionButton(_('Cancel'), () => {
+                this.placingFace = null;
+                this.show();
+            }, { color: 'secondary' });
+        }
+        else if (cardId !== null) {
             this.bga.statusBar.addActionButton(_('Play as animal'), () => this.bga.actions.performAction('actPlayAnimal', { cardId }));
+            const info = this.game.cardInfo(cardId);
+            ['top', 'bottom'].forEach((face) => {
+                const traitId = info?.[face] ?? null;
+                if (traitId !== null && this.faceTargets(cardId, face).length > 0) {
+                    this.bga.statusBar.addActionButton(_('Play ${trait}').replace('${trait}', traitName(traitId)), () => {
+                        this.placingFace = face;
+                        this.show();
+                    });
+                }
+            });
             this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCardClick(cardId), { color: 'secondary' });
         }
-        if (this.mustPlay) {
+        else if (this.mustPlay) {
             // No Pass button: a player with no animals must play a card first (open-questions.md, item 38).
-            if (cardId === null) {
-                this.bga.statusBar.setTitle(_('You have no animals: choose a card to play'));
-            }
-            return;
+            this.bga.statusBar.setTitle(_('You have no animals: choose a card to play'));
         }
-        this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'), {
-            color: 'alert',
-            confirm: this.game.hand().length > 0 ? _('Pass and play no more cards this turn?') : undefined,
-        });
+        else {
+            this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'), {
+                color: 'alert',
+                confirm: this.game.hand().length > 0 ? _('Pass and play no more cards this turn?') : undefined,
+            });
+        }
+        this.game.setInput({ cards: this.placingFace === null, selectedCardId: cardId, animals: marks, selectedAnimalId: null }, { onCardClick: (id) => this.onCardClick(id), onAnimalClick: (id) => this.onAnimalClick(id) });
     }
 }
 
-/** PHP state: Feeding. Tap one of your highlighted animals to give it a red token. */
+/**
+ * PHP state: Feeding. Tap a highlighted animal of yours:
+ * - hungry animal: it takes a red token,
+ * - hungry Carnivorous: choose "Take food" or "Attack", then tap the animal to attack.
+ */
 class Feeding {
     constructor(game, bga) {
         this.game = game;
         this.bga = bga;
-        this.animalIds = [];
+        this.active = false;
+        this.options = { animalIds: [], attacks: {}, canPass: false };
+        /** The Carnivorous picked for an attack, or the animal waiting for "food or attack". */
+        this.picked = null;
+        this.mode = 'idle';
     }
     onEnteringState(args, isCurrentPlayerActive) {
-        this.animalIds = isCurrentPlayerActive ? args.animalIds.map(Number) : [];
-        if (!isCurrentPlayerActive) {
-            return;
-        }
-        this.game.setSelection({ cards: false, selectedCardId: null, animalIds: this.animalIds });
-        if (this.animalIds.length === 0) {
-            // Not expected in slice 1 (the server passes players without moves), but never leave a player stuck.
-            this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'));
-        }
+        this.active = isCurrentPlayerActive;
+        this.options = {
+            animalIds: (args.animalIds ?? []).map(Number),
+            attacks: args.attacks ?? {},
+            canPass: Boolean(args.canPass),
+        };
+        this.reset();
     }
     onLeavingState() {
-        this.animalIds = [];
-        this.game.clearSelection();
+        this.active = false;
+        this.game.clearInput();
+    }
+    attackTargets(attackerId) {
+        return (this.options.attacks[attackerId] ?? []).map(Number);
+    }
+    isAttacker(animalId) {
+        return this.attackTargets(animalId).length > 0;
+    }
+    reset() {
+        this.picked = null;
+        this.mode = 'idle';
+        this.show();
     }
     onAnimalClick(animalId) {
-        if (!this.animalIds.includes(animalId)) {
+        if (this.mode === 'target' && this.picked !== null) {
+            if (this.attackTargets(this.picked).includes(animalId)) {
+                this.bga.actions.performAction('actAttack', { attackerId: this.picked, targetId: animalId });
+            }
             return;
         }
-        this.bga.actions.performAction('actTakeFood', { animalId });
+        const canFeed = this.options.animalIds.includes(animalId);
+        const canAttack = this.isAttacker(animalId);
+        if (canFeed && canAttack) {
+            this.picked = animalId;
+            this.mode = 'choose';
+            this.show();
+        }
+        else if (canAttack) {
+            this.picked = animalId;
+            this.mode = 'target';
+            this.show();
+        }
+        else if (canFeed) {
+            this.bga.actions.performAction('actTakeFood', { animalId });
+        }
+    }
+    show() {
+        if (!this.active) {
+            return;
+        }
+        this.bga.statusBar.removeActionButtons();
+        const marks = {};
+        const picked = this.picked;
+        if (this.mode === 'target' && picked !== null) {
+            this.attackTargets(picked).forEach((id) => { marks[id] = 'target'; });
+            this.bga.statusBar.setTitle(_('${you} must choose an animal to attack'));
+            this.bga.statusBar.addActionButton(_('Cancel'), () => this.reset(), { color: 'secondary' });
+        }
+        else if (this.mode === 'choose' && picked !== null) {
+            marks[picked] = 'attacker';
+            this.bga.statusBar.addActionButton(_('Take food'), () => this.bga.actions.performAction('actTakeFood', { animalId: picked }));
+            this.bga.statusBar.addActionButton(_('Attack'), () => {
+                this.mode = 'target';
+                this.show();
+            }, { color: 'alert' });
+            this.bga.statusBar.addActionButton(_('Cancel'), () => this.reset(), { color: 'secondary' });
+        }
+        else {
+            this.options.animalIds.forEach((id) => { marks[id] = 'feed'; });
+            Object.keys(this.options.attacks).map(Number).forEach((id) => {
+                if (this.isAttacker(id)) {
+                    marks[id] = 'attacker';
+                }
+            });
+            if (this.options.canPass) {
+                this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'), {
+                    color: 'alert',
+                    confirm: Object.keys(this.options.attacks).length > 0 ? _('Pass without attacking?') : undefined,
+                });
+            }
+        }
+        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: picked }, { onAnimalClick: (id) => this.onAnimalClick(id) });
     }
 }
 
-const NO_SELECTION = { cards: false, selectedCardId: null, animalIds: [] };
+/**
+ * Card art paths. English only for now (docs/spec/08-localization.md). When other languages come,
+ * this is the one place that picks img/cards/<locale>/ and falls back to en/.
+ */
+class CardArt {
+    constructor(imgRoot) {
+        this.imgRoot = imgRoot;
+    }
+    /** URL of a card front, or null for the blank filler card (no art). */
+    front(cardType) {
+        return cardType === 'blank' ? null : `${this.imgRoot}cards/en/${cardType}.png`;
+    }
+    back() {
+        return `${this.imgRoot}cards/card_back.png`;
+    }
+}
+
+const NO_SELECTION = { cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null };
 /** Player names are typed by users, so never put them into HTML unescaped. */
 function escapeHtml(text) {
     return text
@@ -204,14 +391,25 @@ function escapeHtml(text) {
 function safeColor(color) {
     return /^[0-9a-fA-F]{6}$/.test(color) ? color : '000000';
 }
+/** Card types are ids from our own catalog: letters, digits and underscores only. */
+function safeType(type) {
+    return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
+}
 /**
  * Draws the whole table into one root element. Phone first (docs/spec/11-frontend.md):
- * rows wrap, every target is a tap target, and nothing needs hover.
+ * rows wrap or scroll, every target is a tap target, and nothing needs hover.
  * One click listener on the root reads data attributes, so re-rendering never loses handlers.
+ * Every player sees every card the same way up (docs/spec/11-frontend.md, Orientation).
  */
 class TableView {
-    constructor(root, handlers) {
+    constructor(root, art, handlers) {
         this.root = root;
+        this.art = art;
+        this.zoom = document.createElement('div');
+        this.zoom.className = 'evo-zoom';
+        this.zoom.hidden = true;
+        document.body.appendChild(this.zoom);
+        this.zoom.addEventListener('click', () => { this.zoom.hidden = true; });
         this.root.addEventListener('click', (event) => {
             const target = event.target;
             const card = target.closest('[data-card-id]');
@@ -222,6 +420,12 @@ class TableView {
             const animal = target.closest('[data-animal-id]');
             if (animal && animal.classList.contains('evo-selectable')) {
                 handlers.onAnimalClick(Number(animal.dataset.animalId));
+                return;
+            }
+            // Not a move: tap a trait (or any card) to see it big. Works the same on touch and mouse.
+            const zoomable = target.closest('[data-zoom-type]');
+            if (zoomable) {
+                this.showZoom(zoomable.dataset.zoomType ?? 'blank', zoomable.dataset.zoomFace === 'bottom');
             }
         });
     }
@@ -234,6 +438,14 @@ class TableView {
             </div>
             ${input.meId === null ? '' : this.hand(input)}
         `;
+    }
+    showZoom(type, bottom) {
+        const url = this.art.front(safeType(type));
+        if (url === null) {
+            return;
+        }
+        this.zoom.innerHTML = `<div class="evo-zoom-card${bottom ? ' evo-face-bottom' : ''}" style="background-image: url('${url}')"></div>`;
+        this.zoom.hidden = false;
     }
     info(board) {
         const lastTurn = board.lastTurn ? `<span class="evo-last-turn">${_('Last turn')}</span>` : '';
@@ -253,7 +465,7 @@ class TableView {
         const me = input.meId === p.id ? ' evo-me' : '';
         const body = animals.length === 0
             ? `<div class="evo-empty">${_('No animals')}</div>`
-            : animals.map((a) => this.animal(a, input.selection)).join('');
+            : animals.map((a) => this.animal(a, input)).join('');
         return `
             <div class="evo-player${me}" data-player-id="${p.id}">
                 <div class="evo-player-head" style="border-color: #${safeColor(p.color)}">
@@ -265,24 +477,49 @@ class TableView {
                 <div class="evo-animals">${body}</div>
             </div>`;
     }
-    animal(a, selection) {
+    animal(a, input) {
+        const { selection, board } = input;
         const classes = ['evo-animal'];
         if (isFed(a)) {
             classes.push('evo-fed');
         }
-        if (selection.animalIds.includes(a.id)) {
-            classes.push('evo-selectable');
+        const mark = selection.animals[a.id];
+        if (mark) {
+            classes.push('evo-selectable', `evo-mark-${mark}`);
         }
+        if (selection.selectedAnimalId === a.id) {
+            classes.push('evo-selected');
+        }
+        const poisoned = board.poisoned.includes(a.id)
+            ? `<div class="evo-poisoned" title="${_('Will die of poison')}">☠</div>`
+            : '';
         const tokens = [
             ...Array(a.red).fill('<span class="evo-token evo-token-red" aria-hidden="true"></span>'),
             ...Array(a.blue).fill('<span class="evo-token evo-token-blue" aria-hidden="true"></span>'),
         ].join('');
         const label = `${a.red + a.blue}/${a.foodNeed}`;
         return `
-            <div class="${classes.join(' ')}" data-animal-id="${a.id}" role="button"
-                 aria-label="${_('Animal')} ${label}">
-                <div class="evo-tokens">${tokens}</div>
-                <div class="evo-food-label">${label}</div>
+            <div class="evo-animal-stack">
+                <div class="${classes.join(' ')}" data-animal-id="${a.id}" role="button"
+                     aria-label="${_('Animal')} ${label}">
+                    <div class="evo-tokens">${tokens}</div>
+                    ${poisoned}
+                    <div class="evo-food-label">${label}</div>
+                </div>
+                ${a.traits.map((t) => this.traitStrip(t)).join('')}
+            </div>`;
+    }
+    /** The visible strip of a trait card: its chosen trait. A bottom face is the card turned 180 degrees. */
+    traitStrip(t) {
+        const type = safeType(t.cardType);
+        const url = this.art.front(type);
+        const face = t.face === 'bottom' ? ' evo-face-bottom' : '';
+        const used = t.used ? ' evo-used' : '';
+        const picture = url === null ? '' : `<div class="evo-strip-art${face}" style="background-image: url('${url}')"></div>`;
+        return `
+            <div class="evo-trait${used}" data-zoom-type="${type}" data-zoom-face="${t.face}" title="${traitName(t.traitId)}">
+                ${picture}
+                <span class="evo-trait-name">${traitName(t.traitId)}</span>
             </div>`;
     }
     hand(input) {
@@ -290,16 +527,21 @@ class TableView {
         const cards = hand.length === 0
             ? `<div class="evo-empty">${_('No cards')}</div>`
             : hand.map((c) => {
-                const classes = ['evo-card', `evo-card-${c.type}`];
+                const type = safeType(c.type);
+                const classes = ['evo-card'];
                 if (input.selection.cards) {
                     classes.push('evo-selectable');
                 }
                 if (input.selection.selectedCardId === c.id) {
                     classes.push('evo-selected');
                 }
-                return `<div class="${classes.join(' ')}" data-card-id="${c.id}" role="button">
-                            <span class="evo-card-label">${_('Blank card')}</span>
-                        </div>`;
+                const url = this.art.front(type);
+                const face = url === null
+                    ? `<span class="evo-card-label">${_('Blank card')}</span>`
+                    : '';
+                const style = url === null ? '' : ` style="background-image: url('${url}')"`;
+                const blank = url === null ? ' evo-card-blank' : '';
+                return `<div class="${classes.join(' ')}${blank}" data-card-id="${c.id}" data-zoom-type="${type}" role="button"${style}>${face}</div>`;
             }).join('');
         return `
             <div class="evo-hand-area">
@@ -311,15 +553,15 @@ class TableView {
 
 class Game {
     constructor(bga) {
+        this.cardTypes = {};
         this.seats = [];
         this.meId = null;
         this.selection = NO_SELECTION;
+        this.input = {};
         this.bga = bga;
         // One state class per PHP state that needs client code. The name is the PHP class name.
-        this.development = new Development(this, bga);
-        this.feeding = new Feeding(this, bga);
-        this.bga.states.register('Development', this.development);
-        this.bga.states.register('Feeding', this.feeding);
+        this.bga.states.register('Development', new Development(this, bga));
+        this.bga.states.register('Feeding', new Feeding(this, bga));
         this.bga.states.register('AttackResponse', new AttackResponse(this, bga));
         // Uncomment to log every state change in the browser console. Remove before production.
         // this.bga.states.logger = console.log;
@@ -330,12 +572,13 @@ class Game {
      */
     setup(gamedatas) {
         this.board = fromSnapshot(gamedatas);
+        this.cardTypes = gamedatas.cardTypes ?? {};
         this.meId = this.bga.players.isCurrentPlayerSpectator() ? null : this.bga.players.getCurrentPlayerId();
         this.seats = this.seatOrder(gamedatas);
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
-        this.view = new TableView(document.getElementById('evo-table'), {
-            onCardClick: (cardId) => this.development.onCardClick(cardId),
-            onAnimalClick: (animalId) => this.feeding.onAnimalClick(animalId),
+        this.view = new TableView(document.getElementById('evo-table'), new CardArt(this.bga.images.getImgUrl()), {
+            onCardClick: (cardId) => this.input.onCardClick?.(cardId),
+            onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
         });
         this.render();
         this.setupNotifications();
@@ -352,15 +595,21 @@ class Game {
     }
     ///////////////////////////////////////////////////
     //// Used by the state classes
-    setSelection(selection) {
+    setInput(selection, input) {
         this.selection = selection;
+        this.input = input;
         this.render();
     }
-    clearSelection() {
-        this.setSelection(NO_SELECTION);
+    clearInput() {
+        this.setInput(NO_SELECTION, {});
     }
     hand() {
         return this.board.hand;
+    }
+    /** Static data of the card in my hand with this id. */
+    cardInfo(cardId) {
+        const card = this.board.hand.find((c) => c.id === cardId);
+        return card ? this.cardTypes[card.type] : undefined;
     }
     ///////////////////////////////////////////////////
     //// Notifications. Each notif_<name> matches a bga->notify->all('<name>') call on the server.
@@ -381,8 +630,32 @@ class Game {
     async notif_animalPlayed(args) {
         this.dispatch({ type: 'animalPlayed', playerId: Number(args.player_id), animalId: Number(args.animal_id) });
     }
+    async notif_traitPlayed(args) {
+        this.dispatch({
+            type: 'traitPlayed',
+            playerId: Number(args.player_id),
+            animalId: Number(args.animal_id),
+            foodNeed: args.food_need,
+            trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false },
+        });
+    }
     async notif_foodTaken(args) {
         this.dispatch({ type: 'foodTaken', animalId: Number(args.animal_id), foodBank: args.food_bank });
+    }
+    async notif_animalEaten(args) {
+        this.dispatch({
+            type: 'animalEaten',
+            attackerId: Number(args.attacker_id),
+            victimId: Number(args.victim_id),
+            victimOwnerId: Number(args.victim_owner_id),
+            blueGained: args.blue_gained,
+        });
+    }
+    async notif_attackerPoisoned(args) {
+        this.dispatch({ type: 'attackerPoisoned', animalId: Number(args.animal_id) });
+    }
+    async notif_scavengerFed(args) {
+        this.dispatch({ type: 'scavengerFed', animalId: Number(args.animal_id) });
     }
     async notif_animalDied(args) {
         this.dispatch({ type: 'animalDied', ownerId: Number(args.player_id), animalId: Number(args.animal_id) });

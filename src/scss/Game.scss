@@ -27,6 +27,11 @@ $evo-red: #d9534f;
 $evo-blue: #3b7dd8;
 $evo-fed: #2e8b57;
 $evo-select: #f0ad4e;
+$evo-place: #5bc0de;
+$evo-attack: #c9302c;
+
+// The visible strip of a trait card: the part with the chosen trait's name.
+$evo-strip-share: 0.2;
 
 /********* Layout *********/
 
@@ -102,7 +107,14 @@ $evo-select: #f0ad4e;
     opacity: 0.6;
 }
 
-/********* Animal (card back) *********/
+/********* Animal (card back) and its traits *********/
+
+.evo-animal-stack {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 2px;
+}
 
 .evo-animal {
     position: relative;
@@ -122,6 +134,88 @@ $evo-select: #f0ad4e;
         cursor: pointer;
         box-shadow: 0 0 0 3px $evo-select;
     }
+
+    &.evo-mark-place {
+        box-shadow: 0 0 0 3px $evo-place;
+    }
+
+    &.evo-mark-target {
+        box-shadow: 0 0 0 3px $evo-attack;
+    }
+
+    &.evo-mark-attacker {
+        box-shadow: 0 0 0 3px $evo-select, 0 0 0 6px $evo-attack;
+    }
+
+    &.evo-selected {
+        transform: translateY(-4px);
+    }
+}
+
+.evo-poisoned {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.6em;
+    color: #fff;
+    text-shadow: 0 0 4px #000;
+}
+
+// Only the top strip of the card shows, like a card tucked under the animal.
+// The bottom face is the same picture turned 180 degrees, so its trait name reads at the top.
+.evo-trait {
+    position: relative;
+    width: $evo-card-w-phone;
+    height: calc(#{$evo-card-w-phone} * #{$evo-card-ratio} * #{$evo-strip-share});
+    overflow: hidden;
+    border-radius: 4px;
+    background: #eef3e5;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    cursor: zoom-in;
+
+    &.evo-used .evo-strip-art {
+        filter: grayscale(0.8) brightness(0.8);
+    }
+
+    &.evo-used::after {
+        content: '↻';
+        position: absolute;
+        right: 2px;
+        top: 0;
+        font-weight: bold;
+        color: #fff;
+        text-shadow: 0 0 3px #000;
+    }
+}
+
+.evo-strip-art {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(100% / #{$evo-strip-share});
+    background-size: cover;
+
+    &.evo-face-bottom {
+        transform: rotate(180deg);
+    }
+}
+
+// The name is drawn as text too, so it stays readable at small sizes and for screen readers.
+.evo-trait-name {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 0 2px;
+    background: rgba(255, 255, 255, 0.8);
+    font-size: 0.65em;
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .evo-tokens {
@@ -206,10 +300,43 @@ $evo-select: #f0ad4e;
     }
 }
 
+.evo-card {
+    background-size: cover;
+}
+
 // Placeholder face for the dev filler card (no art, no traits).
 .evo-card-blank {
     background: #f3f0e6;
     border: 2px dashed #b9b19a;
+}
+
+/********* Zoomed card (tap any trait or card) *********/
+
+.evo-zoom {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.6);
+    cursor: zoom-out;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.evo-zoom-card {
+    width: min(80vw, 360px);
+    aspect-ratio: 726 / 1063;
+    border-radius: 12px;
+    background-size: cover;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+
+    &.evo-face-bottom {
+        transform: rotate(180deg);
+    }
 }
 
 /********* Wider screens *********/
@@ -219,6 +346,11 @@ $evo-select: #f0ad4e;
     .evo-card {
         width: $evo-card-w-desktop;
         height: calc(#{$evo-card-w-desktop} * #{$evo-card-ratio});
+    }
+
+    .evo-trait {
+        width: $evo-card-w-desktop;
+        height: calc(#{$evo-card-w-desktop} * #{$evo-card-ratio} * #{$evo-strip-share});
     }
 
     .evo-token {

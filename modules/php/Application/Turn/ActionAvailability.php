@@ -22,7 +22,7 @@ final class ActionAvailability
     {
         return match ($phase) {
             Phase::Development => $this->cards->handCount($playerId) > 0,
-            Phase::Feeding => $this->feeding->takeFood($board, $playerId) !== [],
+            Phase::Feeding => $this->feeding->hasAnyAction($board, $playerId),
         };
     }
 }

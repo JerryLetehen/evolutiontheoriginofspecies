@@ -22,6 +22,12 @@ final class InMemoryCardZones implements CardZones
     /** @var array<int, list<int>> owner id => card ids */
     public array $discards = [];
 
+    /** @var array<int, list<int>> animal id => trait card ids */
+    public array $traits = [];
+
+    /** @var array<int, string> card id => type. Missing cards are 'blank'. */
+    public array $types = [];
+
     /** @param list<int> $deck */
     public function __construct(array $deck = [])
     {
@@ -52,6 +58,26 @@ final class InMemoryCardZones implements CardZones
     public function handCount(int $playerId): int
     {
         return count($this->hand($playerId));
+    }
+
+    public function cardType(int $cardId): string
+    {
+        return $this->types[$cardId] ?? 'blank';
+    }
+
+    public function toTrait(int $cardId, int $animalId): void
+    {
+        foreach ($this->hands as $player => $hand) {
+            $index = array_search($cardId, $hand, true);
+            if ($index !== false) {
+                array_splice($hand, $index, 1);
+                $this->hands[$player] = $hand;
+                $this->traits[$animalId][] = $cardId;
+
+                return;
+            }
+        }
+        throw new LogicException("Card $cardId is in no hand");
     }
 
     public function deckCount(): int
@@ -87,6 +113,9 @@ final class InMemoryCardZones implements CardZones
         foreach ($cardIds as $cardId) {
             foreach ($this->animals as $owner => $cards) {
                 $this->animals[$owner] = array_values(array_diff($cards, [$cardId]));
+            }
+            foreach ($this->traits as $animal => $cards) {
+                $this->traits[$animal] = array_values(array_diff($cards, [$cardId]));
             }
             $this->discards[$ownerId][] = $cardId;
         }

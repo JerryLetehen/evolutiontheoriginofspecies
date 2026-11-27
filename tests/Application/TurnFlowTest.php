@@ -240,7 +240,8 @@ final class TurnFlowTest extends TestCase
                 'foodBank' => 7,
                 'passed' => [22],
                 'lastTurn' => false,
-                'animals' => [['id' => 5, 'ownerId' => 22, 'position' => 1, 'red' => 1, 'blue' => 0, 'foodNeed' => 1]],
+                'animals' => [['id' => 5, 'ownerId' => 22, 'position' => 1, 'red' => 1, 'blue' => 0, 'foodNeed' => 1, 'traits' => []]],
+                'poisoned' => [],
             ],
             BoardSnapshot::of($board)
         );

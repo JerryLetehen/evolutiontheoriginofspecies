@@ -10,7 +10,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ExtinctionRule;
 
-/** Extinction: unfed animals die. Their cards go to the owner's discard pile. */
+/** Extinction: unfed and poisoned animals die. Their cards (animal and traits) go to the owner's discard pile. */
 final class RunExtinction
 {
     public function __construct(
@@ -27,10 +27,12 @@ final class RunExtinction
         $board = $this->boards->load();
         $died = [];
         foreach ($this->rule->doomed($board) as $animal) {
+            $reason = $this->rule->reason($board, $animal);
             $board->removeAnimal($animal->id);
-            $this->cards->discard([$animal->id], $animal->ownerId);
-            $died[] = new AnimalDied($animal->ownerId, $animal->id, 'starved');
+            $this->cards->discard($animal->cardIds(), $animal->ownerId);
+            $died[] = new AnimalDied($animal->ownerId, $animal->id, $reason);
         }
+        $board->clearPoison();
         $board->foodBank = 0;   // leftover red tokens are removed at the end of feeding
         $this->boards->save($board);
 

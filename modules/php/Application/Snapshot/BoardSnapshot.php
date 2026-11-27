@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\EvolutionTheOriginofSpecies\Application\Snapshot;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\AttachedTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 
 /**
@@ -24,10 +25,11 @@ final class BoardSnapshot
             'passed' => $board->passedPlayers(),
             'lastTurn' => $board->lastTurn,
             'animals' => array_map(self::animal(...), $board->animals()),
+            'poisoned' => $board->poisonedAnimals(),
         ];
     }
 
-    /** @return array<string, int> */
+    /** @return array<string, mixed> */
     private static function animal(Animal $a): array
     {
         return [
@@ -37,6 +39,16 @@ final class BoardSnapshot
             'red' => $a->red(),
             'blue' => $a->blue(),
             'foodNeed' => $a->foodNeed(),
+            'traits' => array_map(
+                static fn (AttachedTrait $t): array => [
+                    'cardId' => $t->cardId,
+                    'cardType' => $t->cardType,
+                    'traitId' => $t->traitId,
+                    'face' => $t->face->value,
+                    'used' => $t->used,
+                ],
+                $a->traits()
+            ),
         ];
     }
 }

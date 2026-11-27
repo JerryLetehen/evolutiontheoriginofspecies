@@ -19,6 +19,11 @@ final class UserMessages
             RuleViolation::CARD_NOT_IN_HAND => clienttranslate('This card is not in your hand'),
             RuleViolation::ANIMAL_CANNOT_EAT => clienttranslate('This animal cannot take food now'),
             RuleViolation::MUST_TAKE_FOOD => clienttranslate('You must take food for a hungry animal'),
+            RuleViolation::TRAIT_NOT_AVAILABLE => clienttranslate('This side of the card cannot be played yet'),
+            RuleViolation::WRONG_ANIMAL => clienttranslate('This trait cannot be played on that animal'),
+            RuleViolation::TRAIT_ALREADY_THERE => clienttranslate('The animal already has this trait'),
+            RuleViolation::TRAITS_EXCLUDE_EACH_OTHER => clienttranslate('Scavenger and Carnivorous cannot be on the same animal'),
+            RuleViolation::ATTACK_NOT_ALLOWED => clienttranslate('This attack is not allowed'),
             RuleViolation::MUST_PLAY_CARD => clienttranslate('You have no animals, so you must play a card before you pass'),
             default => clienttranslate('This move is not allowed'),
         });

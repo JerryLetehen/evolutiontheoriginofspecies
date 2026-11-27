@@ -9,13 +9,14 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 
 /**
  * Cards in the BGA Deck component (table `card`).
- * Locations: deck, hand (arg = player), animal (arg = owner), discard (arg = owner).
+ * Locations: deck, hand (arg = player), animal (arg = owner), trait (arg = animal id), discard (arg = owner).
  */
 final class BgaCardZones implements CardZones
 {
     public const DECK = 'deck';
     public const HAND = 'hand';
     public const ANIMAL = 'animal';
+    public const TRAIT = 'trait';
     public const DISCARD = 'discard';
 
     public function __construct(
@@ -34,6 +35,18 @@ final class BgaCardZones implements CardZones
     public function handCount(int $playerId): int
     {
         return (int) $this->deck->countCardInLocation(self::HAND, $playerId);
+    }
+
+    public function cardType(int $cardId): string
+    {
+        $card = $this->deck->getCard($cardId);
+
+        return $card === null ? '' : (string) $card['type'];
+    }
+
+    public function toTrait(int $cardId, int $animalId): void
+    {
+        $this->deck->moveCard($cardId, self::TRAIT, $animalId);
     }
 
     public function deckCount(): int

@@ -9,6 +9,16 @@
 interface EvolutionTheOriginofSpeciesPlayer extends Player {
 }
 
+type FaceId = 'top' | 'bottom';
+
+interface TraitSnapshot {
+    cardId: number;
+    cardType: string;
+    traitId: string;
+    face: FaceId;
+    used: boolean;
+}
+
 interface AnimalSnapshot {
     id: number;
     ownerId: number;
@@ -16,6 +26,7 @@ interface AnimalSnapshot {
     red: number;
     blue: number;
     foodNeed: number;
+    traits: TraitSnapshot[];
 }
 
 interface BoardSnapshot {
@@ -25,11 +36,20 @@ interface BoardSnapshot {
     passed: number[];
     lastTurn: boolean;
     animals: AnimalSnapshot[];
+    poisoned: number[];
 }
 
 interface HandCard {
     id: number;
     type: string;
+}
+
+/** Static card data from the server catalog. null trait = that side is empty. */
+interface CardTypeInfo {
+    top: string | null;
+    bottom: string | null;
+    topPlayable: boolean;
+    bottomPlayable: boolean;
 }
 
 interface EvolutionTheOriginofSpeciesGamedatas extends Gamedatas<EvolutionTheOriginofSpeciesPlayer> {
@@ -38,6 +58,7 @@ interface EvolutionTheOriginofSpeciesGamedatas extends Gamedatas<EvolutionTheOri
     handCounts: { [playerId: number]: number };
     discardCounts: { [playerId: number]: number };
     deckCount: number;
+    cardTypes: { [cardType: string]: CardTypeInfo };
 }
 
 type EvolutionBga = Bga<EvolutionTheOriginofSpeciesPlayer, EvolutionTheOriginofSpeciesGamedatas>;
@@ -48,10 +69,15 @@ type EvolutionBga = Bga<EvolutionTheOriginofSpeciesPlayer, EvolutionTheOriginofS
 interface DevelopmentArgs {
     /** The player has no animals and must play a card before passing. */
     mustPlay: boolean;
+    /** Only for the active player: card id => face => animal ids it may go on. */
+    _private?: { traitTargets: { [cardId: number]: { [face: string]: number[] } } };
 }
 
 interface FeedingArgs {
     animalIds: number[];
+    /** attacker id => target ids */
+    attacks: { [attackerId: number]: number[] };
+    canPass: boolean;
 }
 
 /*
@@ -82,9 +108,30 @@ interface AnimalPlayedArgs extends PlayerArgs {
     animal_id: number;
 }
 
+interface TraitPlayedArgs extends PlayerArgs {
+    animal_id: number;
+    card_id: number;
+    card_type: string;
+    trait_id: string;
+    face: FaceId;
+    food_need: number;
+}
+
 interface FoodTakenArgs extends PlayerArgs {
     animal_id: number;
     food_bank: number;
+}
+
+interface AnimalEatenArgs extends PlayerArgs {
+    attacker_id: number;
+    victim_id: number;
+    victim_owner_id: number;
+    blue_gained: number;
+    blue_lost: number;
+}
+
+interface AnimalIdArgs extends PlayerArgs {
+    animal_id: number;
 }
 
 interface AnimalDiedArgs extends PlayerArgs {

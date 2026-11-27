@@ -129,6 +129,34 @@ Cards: faces with Fat Tissue (bottom side of several cards). Other faces stay di
 - Stats: `animals_eaten`, `animals_lost`.
 - Studio check moved here from slice 1: a player who loses every animal and has no cards in hand draws 6 cards in the draw phase.
 
+Status: **built 2026-11-27, waiting for the Studio checklist.** Slice 2 was skipped, so slice 3 also brings what slice 2 would have started: playing a card as a trait, the face choice and the 180 degree turn.
+
+What slice 3 contains in code (as built):
+
+- Card data: `Domain/Card/BaseGame` (all 20 designs, 84 cards, all 19 traits), `CardCatalog` (enabled traits: Carnivorous, Poisonous, Scavenger), `DeckBuilder` (cards with an enabled face, blank filler to 84 or 168).
+- Traits on animals: `AttachedTrait`, food need = 1 + modifiers, `PlacementRule` (own animal, no duplicates, Scavenger and Carnivorous exclude each other), `PlayTrait` use case.
+- Attacks: `AttackRule` (unused Carnivorous, attacker not FED, any other animal), `Predation` (2 blue tokens, extra token lost when FED, Poisonous mark, first hungry Scavenger in order gets 1 blue), `Attack` use case. Attack may replace the forced take (item 40). Carnivorous is reset in the draw phase.
+- Extinction also kills poisoned animals. Animal and trait cards go to the owner's discard pile.
+- Scoring: 2 per animal, 1 + food modifier per trait.
+- Client: real card art in the hand, trait strips under animals (bottom face turned 180 degrees), tap any trait or card to zoom, Play as animal / Play <trait> then tap the animal, feeding with Take food / Attack then tap the target.
+- Debug: `debug_giveCard(cardType, playerId)`.
+- Tests: 78 PHPUnit tests, full games now play with the real deck, traits and attacks.
+
+Studio acceptance checklist (slice 3):
+
+1. Upload `modules/`, `evolutiontheoriginofspecies.css`. Start a new 2-player table.
+2. The hand shows card pictures for real cards and the dashed blank card for filler. Tap a card when it is not your turn: it opens big. Tap again to close.
+3. Development: tap a Carnivorous card (for example Poisonous / Carnivorous). Buttons: Play as animal, Play Poisonous, Play Carnivorous. Choose Play Carnivorous, then tap your animal. The trait strip appears under the animal, the card is turned (the Carnivorous name reads the right way up), the food label shows 0/2.
+4. Try to put a second Carnivorous on the same animal, and a Scavenger on a Carnivorous: the buttons do not offer those animals.
+5. Feeding: a hungry Carnivorous has a red outer ring. Tap it: Take food / Attack. Attack, then tap an enemy animal. The enemy animal and its traits leave, the enemy discard count goes up by 1 + traits, the attacker gets 2 blue (square) tokens and its Carnivorous strip shows used.
+6. Attack a Poisonous animal: the attacker shows a skull. It dies in the extinction phase even though it is fed (log: dies of poison).
+7. Scavenger: with a hungry Scavenger on the table, an eaten animal gives it 1 blue token. A fed Scavenger is skipped for the next one.
+8. Pass is offered only when no food can be taken. With only an attack left it asks "Pass without attacking?".
+9. Moved from slice 1: a player who loses every animal and has no cards draws 6. Use `debug_giveCard` to set it up if needed.
+10. End: points are 2 per animal + 1 per trait + 1 for each Carnivorous.
+11. F5 during development and feeding: traits, used marks, skulls and tokens come back right.
+12. Phone size: trait strips readable, tap to zoom works. Browser console: no errors.
+
 ### Slice 4: Target rules
 
 Pure yes/no rules, no new player choices:

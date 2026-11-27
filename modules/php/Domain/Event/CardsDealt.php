@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
 /**
- * A player drew cards in the draw phase. card_ids are private to that player:
+ * A player drew cards in the draw phase. The cards (ids and types) are private to that player:
  * subscribers must only show the count to the others.
  */
 final readonly class CardsDealt implements DomainEvent
 {
-    /** @param list<int> $cardIds */
+    /** @param list<array{id: int, type: string}> $cards */
     public function __construct(
         public int $playerId,
-        public array $cardIds,
+        public array $cards,
         public int $handCount,
         public int $deckCount,
     ) {
@@ -28,8 +28,8 @@ final readonly class CardsDealt implements DomainEvent
     {
         return [
             'player_id' => $this->playerId,
-            'card_ids' => $this->cardIds,
-            'count' => count($this->cardIds),
+            'cards' => $this->cards,
+            'count' => count($this->cards),
             'hand_count' => $this->handCount,
             'deck_count' => $this->deckCount,
         ];

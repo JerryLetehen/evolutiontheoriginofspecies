@@ -2,28 +2,32 @@ import { applyEvent, BoardEvent, BoardState, fromSnapshot } from './core/BoardVi
 import { AttackResponse } from './States/AttackResponse';
 import { Development } from './States/Development';
 import { Feeding } from './States/Feeding';
+import { CardArt } from './ui/CardArt';
 import { NO_SELECTION, PlayerInfo, Selection, TableView } from './ui/TableView';
+
+/** Click handlers of the state that is waiting for input. */
+interface StateInput {
+    onCardClick?(cardId: number): void;
+    onAnimalClick?(animalId: number): void;
+}
 
 export class Game {
     public bga: EvolutionBga;
 
     private board!: BoardState;
     private view!: TableView;
+    private cardTypes: { [cardType: string]: CardTypeInfo } = {};
     private seats: PlayerInfo[] = [];
     private meId: number | null = null;
     private selection: Selection = NO_SELECTION;
-
-    private readonly development: Development;
-    private readonly feeding: Feeding;
+    private input: StateInput = {};
 
     constructor(bga: EvolutionBga) {
         this.bga = bga;
 
         // One state class per PHP state that needs client code. The name is the PHP class name.
-        this.development = new Development(this, bga);
-        this.feeding = new Feeding(this, bga);
-        this.bga.states.register('Development', this.development);
-        this.bga.states.register('Feeding', this.feeding);
+        this.bga.states.register('Development', new Development(this, bga));
+        this.bga.states.register('Feeding', new Feeding(this, bga));
         this.bga.states.register('AttackResponse', new AttackResponse(this, bga));
 
         // Uncomment to log every state change in the browser console. Remove before production.
@@ -36,14 +40,19 @@ export class Game {
      */
     setup(gamedatas: EvolutionTheOriginofSpeciesGamedatas): void {
         this.board = fromSnapshot(gamedatas);
+        this.cardTypes = gamedatas.cardTypes ?? {};
         this.meId = this.bga.players.isCurrentPlayerSpectator() ? null : this.bga.players.getCurrentPlayerId();
         this.seats = this.seatOrder(gamedatas);
 
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
-        this.view = new TableView(document.getElementById('evo-table') as HTMLElement, {
-            onCardClick: (cardId) => this.development.onCardClick(cardId),
-            onAnimalClick: (animalId) => this.feeding.onAnimalClick(animalId),
-        });
+        this.view = new TableView(
+            document.getElementById('evo-table') as HTMLElement,
+            new CardArt(this.bga.images.getImgUrl()),
+            {
+                onCardClick: (cardId) => this.input.onCardClick?.(cardId),
+                onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
+            },
+        );
         this.render();
 
         this.setupNotifications();
@@ -63,17 +72,24 @@ export class Game {
     ///////////////////////////////////////////////////
     //// Used by the state classes
 
-    setSelection(selection: Selection): void {
+    setInput(selection: Selection, input: StateInput): void {
         this.selection = selection;
+        this.input = input;
         this.render();
     }
 
-    clearSelection(): void {
-        this.setSelection(NO_SELECTION);
+    clearInput(): void {
+        this.setInput(NO_SELECTION, {});
     }
 
     hand(): HandCard[] {
         return this.board.hand;
+    }
+
+    /** Static data of the card in my hand with this id. */
+    cardInfo(cardId: number): CardTypeInfo | undefined {
+        const card = this.board.hand.find((c) => c.id === cardId);
+        return card ? this.cardTypes[card.type] : undefined;
     }
 
     ///////////////////////////////////////////////////
@@ -101,8 +117,36 @@ export class Game {
         this.dispatch({ type: 'animalPlayed', playerId: Number(args.player_id), animalId: Number(args.animal_id) });
     }
 
+    async notif_traitPlayed(args: TraitPlayedArgs): Promise<void> {
+        this.dispatch({
+            type: 'traitPlayed',
+            playerId: Number(args.player_id),
+            animalId: Number(args.animal_id),
+            foodNeed: args.food_need,
+            trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false },
+        });
+    }
+
     async notif_foodTaken(args: FoodTakenArgs): Promise<void> {
         this.dispatch({ type: 'foodTaken', animalId: Number(args.animal_id), foodBank: args.food_bank });
+    }
+
+    async notif_animalEaten(args: AnimalEatenArgs): Promise<void> {
+        this.dispatch({
+            type: 'animalEaten',
+            attackerId: Number(args.attacker_id),
+            victimId: Number(args.victim_id),
+            victimOwnerId: Number(args.victim_owner_id),
+            blueGained: args.blue_gained,
+        });
+    }
+
+    async notif_attackerPoisoned(args: AnimalIdArgs): Promise<void> {
+        this.dispatch({ type: 'attackerPoisoned', animalId: Number(args.animal_id) });
+    }
+
+    async notif_scavengerFed(args: AnimalIdArgs): Promise<void> {
+        this.dispatch({ type: 'scavengerFed', animalId: Number(args.animal_id) });
     }
 
     async notif_animalDied(args: AnimalDiedArgs): Promise<void> {

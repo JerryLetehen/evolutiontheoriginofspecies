@@ -84,7 +84,14 @@
   opacity: 0.6;
 }
 
-/********* Animal (card back) *********/
+/********* Animal (card back) and its traits *********/
+.evo-animal-stack {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .evo-animal {
   position: relative;
   flex: 0 0 auto;
@@ -101,6 +108,78 @@
 .evo-animal.evo-selectable {
   cursor: pointer;
   box-shadow: 0 0 0 3px #f0ad4e;
+}
+.evo-animal.evo-mark-place {
+  box-shadow: 0 0 0 3px #5bc0de;
+}
+.evo-animal.evo-mark-target {
+  box-shadow: 0 0 0 3px #c9302c;
+}
+.evo-animal.evo-mark-attacker {
+  box-shadow: 0 0 0 3px #f0ad4e, 0 0 0 6px #c9302c;
+}
+.evo-animal.evo-selected {
+  transform: translateY(-4px);
+}
+
+.evo-poisoned {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 1.6em;
+  color: #fff;
+  text-shadow: 0 0 4px #000;
+}
+
+.evo-trait {
+  position: relative;
+  width: 64px;
+  height: calc(64px * 1.4641873278 * 0.2);
+  overflow: hidden;
+  border-radius: 4px;
+  background: #eef3e5;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  cursor: zoom-in;
+}
+.evo-trait.evo-used .evo-strip-art {
+  filter: grayscale(0.8) brightness(0.8);
+}
+.evo-trait.evo-used::after {
+  content: "↻";
+  position: absolute;
+  right: 2px;
+  top: 0;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 0 0 3px #000;
+}
+
+.evo-strip-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100% / 0.2);
+  background-size: cover;
+}
+.evo-strip-art.evo-face-bottom {
+  transform: rotate(180deg);
+}
+
+.evo-trait-name {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 0 2px;
+  background: rgba(255, 255, 255, 0.8);
+  font-size: 0.65em;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .evo-tokens {
@@ -178,9 +257,39 @@
   box-shadow: 0 0 0 3px #f0ad4e;
 }
 
+.evo-card {
+  background-size: cover;
+}
+
 .evo-card-blank {
   background: #f3f0e6;
   border: 2px dashed #b9b19a;
+}
+
+/********* Zoomed card (tap any trait or card) *********/
+.evo-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  cursor: zoom-out;
+}
+.evo-zoom[hidden] {
+  display: none;
+}
+
+.evo-zoom-card {
+  width: min(80vw, 360px);
+  aspect-ratio: 726/1063;
+  border-radius: 12px;
+  background-size: cover;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+.evo-zoom-card.evo-face-bottom {
+  transform: rotate(180deg);
 }
 
 /********* Wider screens *********/
@@ -189,6 +298,10 @@
   .evo-card {
     width: 84px;
     height: calc(84px * 1.4641873278);
+  }
+  .evo-trait {
+    width: 84px;
+    height: calc(84px * 1.4641873278 * 0.2);
   }
   .evo-token {
     width: 16px;
