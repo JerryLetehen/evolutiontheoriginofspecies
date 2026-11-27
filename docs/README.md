@@ -15,8 +15,11 @@ Digital version of the board game *Evolution: The Origin of Species* (D. Knorre,
 | 7 | [spec/07-cards.md](spec/07-cards.md) | Deck list, copies, card ids, art files |
 | 8 | [spec/08-localization.md](spec/08-localization.md) | Texts and card faces per language |
 | 9 | [spec/09-analytics.md](spec/09-analytics.md) | Domain events, stats, analytics sink |
-| 10 | [spec/open-questions.md](spec/open-questions.md) | Decisions we still owe |
-| 11 | [CODING_GUIDELINES.md](CODING_GUIDELINES.md) | PHP and SOLID rules for all code |
+| 10 | [spec/10-design-and-pseudocode.md](spec/10-design-and-pseudocode.md) | Flows, class model, pseudocode, build order |
+| 11 | [spec/11-frontend.md](spec/11-frontend.md) | Screen layout, input, phone rules |
+| 12 | [spec/12-implementation-plan.md](spec/12-implementation-plan.md) | Build in slices, one trait at a time |
+| 13 | [spec/open-questions.md](spec/open-questions.md) | Decisions we still owe |
+| 14 | [CODING_GUIDELINES.md](CODING_GUIDELINES.md) | PHP and SOLID rules for all code |
 
 ## Sources
 

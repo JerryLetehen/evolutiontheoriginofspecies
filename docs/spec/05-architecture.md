@@ -2,6 +2,8 @@
 
 Namespace root: `Bga\Games\evolutiontheoriginofspecies` (matches the BGA project name, PSR-4, files under `modules/php/`).
 
+Flows, class model and pseudocode for every phase: `10-design-and-pseudocode.md`.
+
 ## Layers
 
 ```
@@ -202,5 +204,5 @@ Private data (hand) goes only to its owner via private notifications.
 |---|---|
 | `gameinfos.jsonc` | Players 2-8. Game languages (see 08-localization.md). |
 | `gameoptions.jsonc` | One option for extensions (see 04-extensions.md). |
-| `stats.jsonc` | `animals_eaten`, `animals_lost`, `food_eaten`, `cards_played`, `traits_played`. |
+| `stats.jsonc` | `animals_played`, `traits_played`, `animals_eaten`, `animals_lost`, `food_taken`, `turns_played` (see 09-analytics.md). |
 | `dbmodel.sql` | Tables above. |

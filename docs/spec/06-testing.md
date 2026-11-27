@@ -76,7 +76,12 @@ The test must fix every card and die roll so the result is the same each run. Th
 - Tail Loss: attacker gets 1 blue, defender loses a trait.
 - Symbiosis: protected animal cannot be attacked, and gets food only after the symbiont is FED.
 - Scavenger: only one scavenger gets the blue, starting from the attacker's owner, clockwise.
-- Hibernation: not two turns in a row, not in the last turn.
+- Hibernation: not two turns in a row, not in the last turn. Does not end the turn.
+- Piracy: used with taking a red token, or with an attack. Fat conversion is not allowed in the same turn. After Piracy with no take-food or attack possible, the turn ends. The game takes a red token from the victim first.
+- Grazing: does not end the turn. Cannot replace taking food while an unfed animal can take food.
+- Symbiosis with Cooperation on the same pair: the symbiont gets a token and is FED, then the protected animal gets its blue. If the symbiont is not FED, that blue is lost.
+- Parasite points go to the owner of the animal that carries it.
+- Last turn: scoring comes right after extinction, with no draw phase.
 - Fat, manual: the player turns fat into blue tokens instead of taking red.
 - Fat, automatic: bank empty, no other action, unfed animal with enough fat: converted, only what is needed.
 - Fat, not enough: the fat cannot make the animal FED, so nothing is converted and the animal dies.

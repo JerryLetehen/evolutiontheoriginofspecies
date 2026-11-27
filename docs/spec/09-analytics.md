@@ -91,6 +91,8 @@ Names stay stable. A rename needs a new `schema_version`.
 
 ## Stats (BGA) from the same events
 
+Defined in `stats.jsonc`. Ids: `animals_played` 10, `traits_played` 11, `animals_eaten` 12, `animals_lost` 13, `food_taken` 14 (player), `turns_played` 20 (table). Ids never change.
+
 `stats.jsonc` entries (player stats unless noted):
 
 | Stat | Source event |

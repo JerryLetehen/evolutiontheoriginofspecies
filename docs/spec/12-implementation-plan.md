@@ -1,0 +1,152 @@
+# 12 - Implementation Plan (vertical slices)
+
+Idea (owner, 2026-11-27): build the game in small steps. Each step is a playable game on BGA Studio. Start with almost nothing, then add one trait at a time and test it.
+
+This replaces the build order in 10-design-and-pseudocode.md, section 10. The design in 10 does not change. We build it in slices.
+
+## Why slices
+
+- Every slice goes through the whole stack: domain, use cases, BGA states, database, client, notifications. Wiring problems show up in the first slice, not at the end.
+- We can play each slice in Studio with 2 players and with 8.
+- A bug in a trait is easy to find. Only that trait changed.
+- The risks in 10 (state wiring, interrupt state, Deck component) get tested early.
+
+## How we gate content
+
+Two switches, both in data, not in rule code:
+
+1. **Enabled traits.** The base game lists every trait. A slice turns on a few. A card face with a trait that is not enabled cannot be played. The server rejects it and the client hides the button. Cards that have at least one enabled face go into the deck.
+2. **Dev filler card.** While some cards are missing, the deck is filled to the real size (84 or 168) with a `blank` card that has no traits. A blank card can only be played as an animal.
+
+Guards:
+
+- `blank` exists only in dev builds. A test fails if a release build has a `blank` card in the deck, or if the deck size is not 84 or 168.
+- The list of enabled traits is one constant in `BaseGame`. The last slice sets it to all traits and removes the filler.
+
+## Rules for every slice (definition of done)
+
+1. The spec (02, 03, 10) says what the slice does. Update it first if not.
+2. Scenario tests for each rule sentence of the new trait (06-testing.md). Domain tests run without BGA.
+3. Every state change publishes a `DomainEvent`. Stats update if the slice touches one.
+4. All new text uses `clienttranslate()` / `_()`.
+5. Works on a phone-size window (11-frontend.md).
+6. Played in Studio: 2 players, and 8 players for slices that change the loop.
+7. Zombie player (leaves or times out) does not stall the game.
+8. Committed and tagged (`slice-0`, `slice-1`, ...).
+
+## Slices
+
+### Slice 0: Walking skeleton
+
+Goal: prove the plumbing, with no game rules.
+
+- Project builds. TypeScript and SCSS build to `modules/js/Game.js` and the CSS file. Config files load in Studio (`Reload game informations` shows no errors).
+- State classes exist as stubs. A new table starts and reaches a screen with an empty board.
+- `Game.php` wiring: `Container`, `BoardRepository`, `CardZones`, `EventBus` with the notification subscriber.
+- `getAllDatas()` returns an empty snapshot. Client builds `BoardView` from it.
+- Debug function that loads a test board (Studio only).
+
+Proves: how services reach state classes, the Deck component with string card ids, notifications, active player change.
+
+### Slice 1: Animals and food
+
+The whole deck is `blank` cards. The only moves are: play a card as an animal, take a red token, pass.
+
+- Setup: deck of 84 (2-4 players) or 168 (5-8), 6 cards each, BGA first player.
+- Development phase: play animal or pass. A player with no cards passes.
+- Food bank: dice by player count (data table from 02-game-loop.md).
+- Feeding phase: take a red token for an unfed animal. Forced take. Pass only when allowed. Auto-pass when no action.
+- Extinction: unfed animals die, cards go to the owner's discard pile.
+- Draw: `1 + animals`, or 6 if no animals and no hand. Last-turn flag when the deck is empty.
+- End: score is 2 per surviving animal. Tie break by discard pile size.
+- Client: hand, own area, opponents, food bank, tokens on animals, buttons from `getArgs()`.
+- Stats: `animals_played`, `food_taken`, `turns_played`.
+
+Exit: a full game plays from start to final score, with 2 and with 8 players.
+
+### Slice 2: Fat Tissue
+
+Cards: faces with Fat Tissue (bottom side of several cards). Other faces stay disabled.
+
+- Play a card as a Fat Tissue trait (first test of the top/bottom face and the 180 degree turn).
+- Fat storage in a FED animal. Manual fat conversion (closing action). Automatic conversion at the player's last action.
+- `FoodService` with the fat rules. `NextFeedingPlayer` auto logic gets real use.
+
+### Slice 3: Carnivorous and eating
+
+- Carnivorous (+1 food need). Attack as a closing action. Eat: 2 blue tokens. Dead animal's cards to discard.
+- Attacker rules, target not self. No defenses yet, so no `AttackResponse` state.
+- Poisonous (mark at eat, dies at extinction) and Scavenger (blue token to one scavenger, placement rule).
+- Stats: `animals_eaten`, `animals_lost`.
+
+### Slice 4: Target rules
+
+Pure yes/no rules, no new player choices:
+
+- Sharp Vision and Camouflage.
+- Swimming.
+- High Body Weight (+1 food need and a target rule).
+- Burrowing (needs `isFed`, so Hibernation FED later also counts).
+
+Each gets scenario tests with every combination.
+
+### Slice 5: Defenses and the interrupt state
+
+- `AttackResponse` state and `PendingAttack` saved in a global.
+- Running (dice and choice to use it).
+- Tail Loss (choice of the trait to discard).
+- Mimicry (forced redirect, defender picks the target, once per turn).
+- `DefenseOrder` configuration and the "every defense listed once" test.
+- Zombie defender: no defense is used.
+
+This is the hardest slice. Prototype `AttackResponse` early in Studio (even with one fake defense) while doing slice 3.
+
+### Slice 6: Pairwise traits
+
+- Play a trait between two animals (the first UI that picks two targets). Link drawn between the animals.
+- Communication, Cooperation (with the chain and loop guard), Symbiosis (gate and attack protection, symbiont order).
+- `FoodReceivedRule` and `FoodGateRule` hooks get used. Scenario tests with a ring of 3 animals and the Symbiosis plus Cooperation timing case.
+
+### Slice 7: Free feeding actions
+
+- Grazing (free, destroys a token).
+- Piracy (free, must close with take food or attack, `piracy` turn flag).
+- Hibernation (free, FED this turn, not two turns in a row, not in the last turn).
+
+### Slice 8: Full base game
+
+- Parasite (opponent's animal, +2 food need, points to the carrier's owner).
+- Remaining cards. Turn all traits on. Remove the `blank` filler. The deck-size guard test must pass.
+- Full scoring and tie break. Game progression number.
+- Play-test full games with 2, 3, 4, 5 and 8 players.
+
+### Slice 9: Release preparation
+
+- Localization check: no hard-coded text. English card art resolver with fallback.
+- Analytics subscriber and event list (09), if BGA allows storage (open-questions.md, item 23).
+- Color-blind support for tokens. Animations. Final `game_interface_width.min`.
+- BGA review checklist, alpha publication.
+
+## Order and dependencies
+
+```mermaid
+flowchart LR
+  S0[0 Skeleton] --> S1[1 Animals and food]
+  S1 --> S2[2 Fat Tissue]
+  S1 --> S3[3 Carnivorous]
+  S3 --> S4[4 Target rules]
+  S3 --> S5[5 Defenses]
+  S2 --> S6[6 Pairwise]
+  S5 --> S7[7 Free actions]
+  S6 --> S7
+  S4 --> S8[8 Full base game]
+  S7 --> S8
+  S8 --> S9[9 Release prep]
+```
+
+Slices 2 and 3 do not depend on each other. We can do them in either order. Slice 5 needs slice 3.
+
+## Open items for the plan
+
+- The extension system exists from slice 0, but the first real extension waits for the owner's list (open-questions.md, item 16).
+- Slices 2 to 7 use the card art that is already in `img/cards/en/`. Slice 1 needs a placeholder face for the `blank` card.

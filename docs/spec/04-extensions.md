@@ -65,7 +65,9 @@ A rule module is a small class for one hook. Hooks the engine offers:
 | `TargetRule` | Target check |
 | `DefenseRule` | Defense step. Placed by the `DefenseOrder` configuration (05-architecture.md) |
 | `AfterEatRule` | After an animal is eaten |
-| `FeedingActionRule` | Feeding actions that are not "take a token" |
+| `FeedingAction` | Feeding actions (free or closing). Take food is one of them |
+| `FoodGateRule` | Can this animal receive this token now? (Symbiosis) |
+| `FoodReceivedRule` | Reactions after a token is received (Communication, Cooperation) |
 | `FoodNeedRule` | Food need of an animal |
 | `ExtinctionRule` | Extinction phase |
 | `ScoreRule` | End scoring |

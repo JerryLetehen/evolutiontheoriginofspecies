@@ -8,8 +8,8 @@ NewTurn
   -> RollFoodBank
   -> Feeding       (rounds, clockwise from first player)
   -> Extinction
-  -> DrawCards
-  -> CheckEndGame  -> NewTurn | EndScore
+  -> DrawCards     -> NewTurn
+  (in the last turn, Extinction goes to EndScore and skips DrawCards)
 ```
 
 The first player moves one seat clockwise at `NewTurn`.
@@ -58,9 +58,21 @@ Players act in rounds, clockwise from the first player. Each round, each player 
 
 Actions:
 
+Closing actions (they end your turn):
+
 1. Take one red token from the food bank and put it on one of your animals that is not FED.
-2. Use a trait that has a feeding action (Carnivorous, Piracy, Grazing, Hibernation, Fat Tissue conversion). Some are used together with, or instead of, taking a token. See 03-traits.md.
-3. Pass.
+2. Attack with a Carnivorous (instead of taking a token).
+3. Convert fat tokens of one animal into blue tokens (instead of taking a token).
+
+Free actions (your turn goes on, then you do a closing action or pass):
+
+- Grazing: destroy one red token from the bank.
+- Piracy: take a token from another unfed animal. Use it together with taking a red token or with an attack. A turn with Piracy cannot close with fat conversion. If neither take food nor attack is possible after Piracy, the turn ends.
+- Hibernation: the animal counts as FED.
+
+4. Pass (only when you have no forced action, see below).
+
+Decided in open-questions.md, item 35.
 
 Rules:
 
@@ -104,20 +116,21 @@ A fully FED Carnivorous animal with no empty Fat Tissue cannot attack.
 
 ## BGA state machine (proposed)
 
+Diagram and pseudocode for every state: 10-design-and-pseudocode.md.
+
 IDs 1 and 99 are reserved by BGA.
 
 | ID | State class | Type | Job |
 |---|---|---|---|
-| 10 | `NewTurn` | GAME | Rotate first player. Reset pass flags. Reset used traits. |
+| 10 | `NewTurn` | GAME | Rotate first player. Reset pass flags and poison marks. |
 | 20 | `Development` | ACTIVE_PLAYER | Play card or pass. |
 | 21 | `NextDevelopmentPlayer` | GAME | Next player who has not passed, or go to food bank. |
 | 30 | `RollFoodBank` | GAME | Roll dice, set bank size. |
 | 40 | `Feeding` | ACTIVE_PLAYER | Take food, use trait, or pass. |
 | 41 | `NextFeedingPlayer` | GAME | Next player who has not passed, or go to extinction. |
 | 42 | `AttackResponse` | ACTIVE_PLAYER (defender) | Defender picks the Mimicry target, uses Running, or picks the Tail Loss trait. |
-| 50 | `Extinction` | GAME | Kill unfed and poisoned. |
-| 60 | `DrawCards` | GAME | Deal cards. |
-| 70 | `CheckEndGame` | GAME | Last turn flag, loop or end. |
+| 50 | `Extinction` | GAME | Kill unfed and poisoned. Go to `EndScore` in the last turn, else `DrawCards`. |
+| 60 | `DrawCards` | GAME | Deal cards. Clear food tokens and used marks. Set the last-turn flag if the deck is empty. |
 | 98 | `EndScore` | GAME | Count VP, then go to 99. |
 
 Rules for state classes:
