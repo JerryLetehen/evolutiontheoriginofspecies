@@ -220,6 +220,8 @@ This is the hardest slice. Prototype `AttackResponse` early in Studio (even with
 
 ### Slice 8: Full base game
 
+- Zombie upgrade to level 1/2 for every state (see Zombie mode).
+
 - Parasite (opponent's animal, +2 food need, points to the carrier's owner).
 - Remaining cards. Turn all traits on. Remove the `blank` filler. The deck-size guard test must pass.
 - Full scoring and tie break. Game progression number.
@@ -231,6 +233,24 @@ This is the hardest slice. Prototype `AttackResponse` early in Studio (even with
 - Analytics subscriber and event list (09), if BGA allows storage (open-questions.md, item 23).
 - Color-blind support for tokens. Animations. Final `game_interface_width.min`.
 - BGA review checklist, alpha publication.
+
+## Zombie mode (a player who left)
+
+BGA calls `zombie()` of the current state for a player who quit or ran out of time. BGA asks for level 1 (a random legal move) or level 2 (the move with the best immediate gain), and the level is set in the Game Metadata Manager. Test it with the arrow button in the Studio debug menu, or by quitting a Friendly table as one player.
+
+What we have today (level 0, "pass unless a move is required"):
+
+| State | Zombie does |
+|---|---|
+| Development | Passes. If it has no animals and must play, plays its first card as an animal at place 1. |
+| Feeding | Passes when allowed (hungry animals eat their fat). Else takes food for its first hungry animal. Never attacks. |
+| AttackResponse | Uses no defense (open-questions.md, item 15). |
+
+Plan:
+
+- Every slice keeps a working zombie (definition of done, rule 7).
+- Upgrade to level 1 or 2 once the moves are complete (slice 8), so the bot is written once for all traits. Target: level 2 where it is cheap (feed hungry animals first, attack when it can eat, play traits that add points), random among the rest.
+- Slice 9 sets the zombie level in the Game Metadata Manager.
 
 ## Order and dependencies
 
