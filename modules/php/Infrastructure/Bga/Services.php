@@ -8,7 +8,9 @@ use Bga\GameFramework\Bga;
 use Bga\GameFramework\Components\Deck;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ActionAvailability;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\Attack;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\AttackFlow;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\DealCards;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\Defend;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\FinalScore;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\LeaveFeeding;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\NextActor;
@@ -28,6 +30,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\CardCatalog;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\AttackRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\AttackResolver;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\DevelopmentRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\DrawRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ExtinctionRule;
@@ -59,6 +62,7 @@ final class Services
     public readonly PlayAnimal $playAnimal;
     public readonly PlayTrait $playTrait;
     public readonly Attack $attack;
+    public readonly Defend $defend;
     public readonly TakeFood $takeFood;
     public readonly UseFat $useFat;
     public readonly PassFeeding $passFeeding;
@@ -89,16 +93,24 @@ final class Services
         ]);
         $attackRule = new AttackRule();
         $feeding = new FeedingOptions($attackRule);
+        $dice = new BgaDice();
+        $resolver = new AttackResolver(
+            new Predation($attackRule),
+            BaseGame::defenseRules($attackRule, $dice),
+            BaseGame::defenseOrder(),
+        );
+        $attackFlow = new AttackFlow($this->boards, $this->cards, $events, $resolver);
 
         $this->startTurn = new StartTurn($this->boards, $events);
         $leaveFeeding = new LeaveFeeding(new FatRule());
         $this->nextActor = new NextActor($this->boards, $events, new ActionAvailability($this->cards, $feeding), $leaveFeeding);
         $this->passPlayer = new PassPlayer($this->boards, $events);
         $this->passDevelopment = new PassDevelopment($this->boards, $this->cards, new DevelopmentRule(), $this->passPlayer);
-        $this->rollFoodBank = new RollFoodBank($this->boards, $events, new BgaDice(), new FoodBankRule());
+        $this->rollFoodBank = new RollFoodBank($this->boards, $events, $dice, new FoodBankRule());
         $this->playAnimal = new PlayAnimal($this->boards, $this->cards, $events);
         $this->playTrait = new PlayTrait($this->boards, $this->cards, $events, $this->catalog, new PlacementRule($this->catalog));
-        $this->attack = new Attack($this->boards, $this->cards, $events, $feeding, new Predation($attackRule));
+        $this->attack = new Attack($this->boards, $events, $feeding, $resolver, $attackFlow);
+        $this->defend = new Defend($this->boards, $resolver, $attackFlow);
         $this->takeFood = new TakeFood($this->boards, $events, $feeding);
         $this->useFat = new UseFat($this->boards, $events, $feeding);
         $this->passFeeding = new PassFeeding($this->boards, $events, $feeding, $leaveFeeding);

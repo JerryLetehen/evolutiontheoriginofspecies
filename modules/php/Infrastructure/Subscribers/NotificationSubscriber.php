@@ -89,6 +89,18 @@ final class NotificationSubscriber implements EventSubscriber
                     'i18n' => ['trait_name'],
                 ],
             ),
+            'attack_started' => $this->notify->all(
+                'attackStarted',
+                clienttranslate('A Carnivorous of ${player_name} attacks an animal of ${player_name2}'),
+                [
+                    ...$this->player($d['attacker_owner_id']),
+                    'player_name2' => ($this->playerName)($d['target_owner_id']),
+                    'attacker_id' => $d['attacker_id'],
+                    'target_id' => $d['target_id'],
+                    'target_owner_id' => $d['target_owner_id'],
+                ],
+            ),
+            'defense_used' => $this->defenseUsed($d),
             'animal_eaten' => $this->notify->all(
                 'animalEaten',
                 $d['fat_gained'] > 0
@@ -158,6 +170,46 @@ final class NotificationSubscriber implements EventSubscriber
             '_private' => [
                 $d['player_id'] => ['cards' => $d['cards']],
             ],
+        ]);
+    }
+
+    /**
+     * One line per defense. The text depends on the outcome, never on the trait: the trait name is an argument.
+     *
+     * @param array<string, mixed> $d
+     */
+    private function defenseUsed(array $d): void
+    {
+        $message = match ($d['result']) {
+            'escaped' => $d['roll'] > 0
+                ? clienttranslate('${trait_name}: an animal of ${player_name} rolls ${roll} and escapes')
+                : clienttranslate('${trait_name}: an animal of ${player_name} escapes'),
+            'failed' => $d['roll'] > 0
+                ? clienttranslate('${trait_name}: an animal of ${player_name} rolls ${roll} and does not escape')
+                : clienttranslate('${trait_name}: it does not help the animal of ${player_name}'),
+            'redirected' => clienttranslate('${trait_name}: ${player_name} sends the attack to another animal'),
+            'trait_dropped' => clienttranslate('${trait_name}: an animal of ${player_name} drops ${dropped_name} and survives'),
+            default => clienttranslate('${trait_name}: an animal of ${player_name} defends itself'),
+        };
+
+        $this->notify->all('defenseUsed', $message, [
+            ...$this->player($d['owner_id']),
+            'trait_id' => $d['trait_id'],
+            'trait_name' => TraitNames::name($d['trait_id']),
+            'dropped_name' => $d['dropped_trait_id'] === '' ? '' : TraitNames::name($d['dropped_trait_id']),
+            'i18n' => ['trait_name', 'dropped_name'],
+            'result' => $d['result'],
+            'roll' => $d['roll'],
+            'card_id' => $d['card_id'],
+            'card_used' => $d['card_used'],
+            'animal_id' => $d['animal_id'],
+            'food_need' => $d['food_need'],
+            'new_target_id' => $d['new_target_id'],
+            'dropped_card_id' => $d['dropped_card_id'],
+            'attacker_id' => $d['attacker_id'],
+            'blue_gained' => $d['blue_gained'],
+            'fat_gained' => $d['fat_gained'],
+            'blue_lost' => $d['blue_lost'],
         ]);
     }
 

@@ -48,6 +48,11 @@ export type BoardEvent =
     | { type: 'animalPlayed'; playerId: number; animalId: number; position: number }
     | { type: 'traitPlayed'; playerId: number; animalId: number; trait: TraitState; foodNeed: number }
     | { type: 'foodTaken'; animalId: number; foodBank: number; toFat: boolean }
+    | { type: 'attackStarted'; attackerId: number }
+    | {
+        type: 'defenseUsed'; animalId: number; ownerId: number; cardId: number; cardUsed: boolean;
+        droppedCardId: number; foodNeed: number; attackerId: number; blueGained: number; fatGained: number;
+    }
     | { type: 'animalEaten'; attackerId: number; victimId: number; victimOwnerId: number; blueGained: number; fatGained: number }
     | { type: 'attackerPoisoned'; animalId: number }
     | { type: 'scavengerFed'; animalId: number; toFat: boolean }
@@ -199,6 +204,30 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
             };
         case 'fatUsed':
             return updateAnimal(state, event.animalId, (a) => useFat(a, event.count));
+        case 'attackStarted':
+            // The attack uses the Carnivorous for the turn, whatever the result.
+            return updateAnimal(state, event.attackerId, (a) => ({
+                ...a,
+                traits: a.traits.map((t) => (t.traitId === 'carnivorous' ? { ...t, used: true } : t)),
+            }));
+        case 'defenseUsed': {
+            // Generic: turn the defense card, drop a card, feed the attacker. No trait names here.
+            const dropped = event.droppedCardId > 0;
+            const defended = updateAnimal(state, event.animalId, (a) => ({
+                ...a,
+                foodNeed: event.foodNeed,
+                traits: a.traits
+                    .filter((t) => t.cardId !== event.droppedCardId)
+                    .map((t) => (t.cardId === event.cardId && event.cardUsed ? { ...t, used: true } : t)),
+            }));
+            const withDiscard = dropped
+                ? {
+                    ...defended,
+                    discardCounts: { ...defended.discardCounts, [event.ownerId]: (defended.discardCounts[event.ownerId] ?? 0) + 1 },
+                }
+                : defended;
+            return updateAnimal(withDiscard, event.attackerId, (a) => storeFat({ ...a, blue: a.blue + event.blueGained }, event.fatGained));
+        }
         case 'animalEaten':
             return updateAnimal(
                 removeAnimal(state, event.victimId, event.victimOwnerId),

@@ -6,7 +6,9 @@ namespace Tests\Support;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ActionAvailability;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\Attack;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\AttackFlow;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\DealCards;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\Defend;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\FinalScore;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\LeaveFeeding;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\NextActor;
@@ -25,6 +27,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\BaseGame;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\CardCatalog;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\AttackRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\AttackResolver;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\DevelopmentRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\DrawRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ExtinctionRule;
@@ -53,6 +56,7 @@ final class TestGame
     public readonly PlayAnimal $playAnimal;
     public readonly PlayTrait $playTrait;
     public readonly Attack $attack;
+    public readonly Defend $defend;
     public readonly TakeFood $takeFood;
     public readonly UseFat $useFat;
     public readonly PassFeeding $passFeeding;
@@ -61,11 +65,15 @@ final class TestGame
     public readonly FinalScore $finalScore;
     public readonly UpdateLiveScore $liveScore;
 
-    /** @param list<int> $dice */
+    /**
+     * @param list<int> $dice        food bank rolls
+     * @param list<int> $defenseDice Running rolls
+     */
     public function __construct(
         Board $board,
         public readonly InMemoryCardZones $cards,
         array $dice = [],
+        array $defenseDice = [],
     ) {
         $this->boards = new InMemoryBoardRepository($board);
         $this->events = new RecordingEventBus();
@@ -73,6 +81,12 @@ final class TestGame
         $this->catalog = BaseGame::catalog();
         $attackRule = new AttackRule();
         $feeding = new FeedingOptions($attackRule);
+        $resolver = new AttackResolver(
+            new Predation($attackRule),
+            BaseGame::defenseRules($attackRule, new FixedDice($defenseDice)),
+            BaseGame::defenseOrder(),
+        );
+        $attackFlow = new AttackFlow($this->boards, $this->cards, $this->events, $resolver);
 
         $this->startTurn = new StartTurn($this->boards, $this->events);
         $leaveFeeding = new LeaveFeeding(new FatRule());
@@ -82,7 +96,8 @@ final class TestGame
         $this->rollFoodBank = new RollFoodBank($this->boards, $this->events, new FixedDice($dice), new FoodBankRule());
         $this->playAnimal = new PlayAnimal($this->boards, $this->cards, $this->events);
         $this->playTrait = new PlayTrait($this->boards, $this->cards, $this->events, $this->catalog, new PlacementRule($this->catalog));
-        $this->attack = new Attack($this->boards, $this->cards, $this->events, $feeding, new Predation($attackRule));
+        $this->attack = new Attack($this->boards, $this->events, $feeding, $resolver, $attackFlow);
+        $this->defend = new Defend($this->boards, $resolver, $attackFlow);
         $this->takeFood = new TakeFood($this->boards, $this->events, $feeding);
         $this->useFat = new UseFat($this->boards, $this->events, $feeding);
         $this->passFeeding = new PassFeeding($this->boards, $this->events, $feeding, $leaveFeeding);

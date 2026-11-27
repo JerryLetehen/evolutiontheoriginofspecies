@@ -124,7 +124,7 @@ final class CarnivorousTest extends TestCase
         self::assertTrue($board->animal(1)->isFed());
         self::assertTrue($board->animal(1)->trait('carnivorous')->used);
         self::assertSame(2, $cards->discardCount(22), 'animal card and its trait card');
-        self::assertSame(['animal_eaten'], $game->events->names());
+        self::assertSame(['attack_started', 'animal_eaten'], $game->events->names());
     }
 
     public function testABlueTokenTheFedAttackerCannotTakeIsLost(): void
@@ -136,7 +136,7 @@ final class CarnivorousTest extends TestCase
         $game->attack->run(11, 1, 2);
 
         self::assertSame(1, $game->board()->animal(1)->blue());
-        self::assertSame(1, $game->events->events[0]->data()['blue_lost']);
+        self::assertSame(1, $game->events->events[1]->data()['blue_lost']);
     }
 
     public function testAFedCarnivorousCannotAttack(): void
@@ -223,7 +223,7 @@ final class CarnivorousTest extends TestCase
 
         self::assertFalse($game->board()->hasAnimal(1));
         self::assertSame(2, $cards->discardCount(11), 'carnivore card and its Carnivorous card');
-        self::assertSame('poisoned', $game->events->events[2]->data()['reason']);
+        self::assertSame('poisoned', $game->events->events[3]->data()['reason']);
         self::assertSame([], $game->board()->poisonedAnimals());
     }
 
@@ -243,7 +243,7 @@ final class CarnivorousTest extends TestCase
         // Order: attacker's owner (22), then 33, then 11. 33's scavenger comes first.
         self::assertSame(1, $game->board()->animal(4)->blue());
         self::assertSame(0, $game->board()->animal(3)->blue());
-        self::assertSame(['animal_eaten', 'scavenger_fed'], $game->events->names());
+        self::assertSame(['attack_started', 'animal_eaten', 'scavenger_fed'], $game->events->names());
     }
 
     public function testAFedScavengerIsSkipped(): void
@@ -271,7 +271,7 @@ final class CarnivorousTest extends TestCase
 
         $game->attack->run(22, 1, 2);
 
-        self::assertSame(['animal_eaten'], $game->events->names());
+        self::assertSame(['attack_started', 'animal_eaten'], $game->events->names());
     }
 
     // ---- scoring and draw

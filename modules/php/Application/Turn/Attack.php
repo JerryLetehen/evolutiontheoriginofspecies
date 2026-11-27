@@ -4,28 +4,26 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Application\Turn;
 
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\AnimalEaten;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\AttackerPoisoned;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\ScavengerFed;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\AttackStarted;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\AttackResolver;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Predation;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
 /**
  * Feeding: attack with a Carnivorous instead of taking a token (a closing action).
- * The eaten animal and its trait cards go to its owner's discard pile.
+ * The target's defenses run next. If the defender must choose, the attack waits (AttackResponse).
+ * An eaten animal and its trait cards go to its owner's discard pile.
  */
 final class Attack
 {
     public function __construct(
         private readonly BoardRepository $boards,
-        private readonly CardZones $cards,
         private readonly EventBus $events,
         private readonly FeedingOptions $options,
-        private readonly Predation $predation,
+        private readonly AttackResolver $resolver,
+        private readonly AttackFlow $flow,
     ) {
     }
 
@@ -35,31 +33,23 @@ final class Attack
         return $this->options->attacks($this->boards->load(), $playerId);
     }
 
-    public function run(int $playerId, int $attackerId, int $targetId): void
+    /** Returns the defender's player id if they must answer, null when the attack is over. */
+    public function run(int $playerId, int $attackerId, int $targetId): ?int
     {
         $board = $this->boards->load();
         if (!$board->hasAnimal($attackerId) || $board->animal($attackerId)->ownerId !== $playerId) {
             throw new RuleViolation(RuleViolation::ATTACK_NOT_ALLOWED);
         }
 
-        $result = $this->predation->eat($board, $attackerId, $targetId);
-        $this->cards->discard($result->victimCardIds, $result->victimOwnerId);
+        $this->resolver->begin($board, $attackerId, $targetId);
         $this->boards->save($board);
-
-        $this->events->publish(new AnimalEaten(
-            $result->attackerId,
-            $result->attackerOwnerId,
-            $result->victimId,
-            $result->victimOwnerId,
-            $result->blueGained,
-            $result->fatGained,
-            $result->blueLost,
+        $this->events->publish(new AttackStarted(
+            $attackerId,
+            $playerId,
+            $targetId,
+            $board->animal($targetId)->ownerId,
         ));
-        if ($result->attackerPoisoned) {
-            $this->events->publish(new AttackerPoisoned($result->attackerId, $result->attackerOwnerId));
-        }
-        if ($result->scavengerId !== null) {
-            $this->events->publish(new ScavengerFed($result->scavengerId, (int) $result->scavengerOwnerId, $result->scavengerStoredFat));
-        }
+
+        return $this->flow->proceed($board);
     }
 }

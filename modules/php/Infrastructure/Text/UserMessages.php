@@ -26,6 +26,10 @@ final class UserMessages
             RuleViolation::FAT_NOT_ALLOWED => clienttranslate('This animal cannot use that much fat'),
             RuleViolation::WRONG_PLACE => clienttranslate('An animal cannot go there'),
             RuleViolation::ATTACK_NOT_ALLOWED => clienttranslate('This attack is not allowed'),
+            RuleViolation::NO_ATTACK => clienttranslate('There is no attack to answer'),
+            RuleViolation::NOT_DEFENDER => clienttranslate('Only the owner of the attacked animal can answer'),
+            RuleViolation::DEFENSE_NOT_ALLOWED => clienttranslate('This defense cannot be used now'),
+            RuleViolation::DEFENSE_REQUIRED => clienttranslate('This defense is forced: you must use it'),
             RuleViolation::MUST_PLAY_CARD => clienttranslate('You have no animals, so you must play a card before you pass'),
             default => clienttranslate('This move is not allowed'),
         });

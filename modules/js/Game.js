@@ -130,6 +130,30 @@ function applyEvent(state, event) {
             };
         case 'fatUsed':
             return updateAnimal(state, event.animalId, (a) => useFat(a, event.count));
+        case 'attackStarted':
+            // The attack uses the Carnivorous for the turn, whatever the result.
+            return updateAnimal(state, event.attackerId, (a) => ({
+                ...a,
+                traits: a.traits.map((t) => (t.traitId === 'carnivorous' ? { ...t, used: true } : t)),
+            }));
+        case 'defenseUsed': {
+            // Generic: turn the defense card, drop a card, feed the attacker. No trait names here.
+            const dropped = event.droppedCardId > 0;
+            const defended = updateAnimal(state, event.animalId, (a) => ({
+                ...a,
+                foodNeed: event.foodNeed,
+                traits: a.traits
+                    .filter((t) => t.cardId !== event.droppedCardId)
+                    .map((t) => (t.cardId === event.cardId && event.cardUsed ? { ...t, used: true } : t)),
+            }));
+            const withDiscard = dropped
+                ? {
+                    ...defended,
+                    discardCounts: { ...defended.discardCounts, [event.ownerId]: (defended.discardCounts[event.ownerId] ?? 0) + 1 },
+                }
+                : defended;
+            return updateAnimal(withDiscard, event.attackerId, (a) => storeFat({ ...a, blue: a.blue + event.blueGained }, event.fatGained));
+        }
         case 'animalEaten':
             return updateAnimal(removeAnimal(state, event.victimId, event.victimOwnerId), event.attackerId, (a) => storeFat({
                 ...a,
@@ -153,33 +177,6 @@ function applyEvent(state, event) {
             };
         case 'lastTurnStarted':
             return { ...state, lastTurn: true };
-    }
-}
-
-/**
- * Slice 0 state: the only move is one pass-like action. The status bar title comes from the PHP
- * state description. Later slices replace this with real state classes (play card, feeding, ...).
- */
-class PassOnlyState {
-    constructor(game, bga) {
-        this.game = game;
-        this.bga = bga;
-    }
-    onEnteringState(args, isCurrentPlayerActive) {
-        if (!isCurrentPlayerActive) {
-            return;
-        }
-        this.bga.statusBar.addActionButton(this.label(), () => this.bga.actions.performAction(this.action()));
-    }
-}
-
-/** PHP state: AttackResponse. Stub: the defender can only decline. */
-class AttackResponse extends PassOnlyState {
-    action() {
-        return 'actDecline';
-    }
-    label() {
-        return _('Use no defense');
     }
 }
 
@@ -209,6 +206,101 @@ function traitName(traitId) {
         case 'cooperation': return _('Cooperation');
         case 'symbiosis': return _('Symbiosis');
         default: return traitId;
+    }
+}
+
+/**
+ * PHP state: AttackResponse. The owner of the attacked animal answers.
+ * The input comes from the defense kind, not from the trait: 'none' is a button, 'animal' is a tap on
+ * a highlighted animal, 'trait' is a tap on a highlighted trait of the attacked animal.
+ * One defense with a pick: the picks show at once. Several defenses: a button each, then the pick.
+ */
+class AttackResponse {
+    constructor(game, bga) {
+        this.game = game;
+        this.bga = bga;
+        this.active = false;
+        this.options = { attackerId: 0, targetId: 0, canDecline: false, defenses: [] };
+        /** The defense whose pick is shown, or null for the button list. */
+        this.picking = null;
+    }
+    onEnteringState(args, isCurrentPlayerActive) {
+        this.active = isCurrentPlayerActive;
+        this.options = {
+            attackerId: Number(args.attackerId),
+            targetId: Number(args.targetId),
+            canDecline: Boolean(args.canDecline),
+            defenses: (args.defenses ?? []).map((d) => ({ ...d, cardId: Number(d.cardId), choices: d.choices.map(Number) })),
+        };
+        this.reset();
+    }
+    onLeavingState() {
+        this.active = false;
+        this.game.clearInput();
+    }
+    reset() {
+        const { defenses } = this.options;
+        this.picking = defenses.length === 1 && defenses[0].kind !== 'none' ? defenses[0] : null;
+        this.show();
+    }
+    defend(defense, choice) {
+        this.game.send('actDefend', { traitId: defense.traitId, choice }, () => this.reset());
+    }
+    show() {
+        if (!this.active) {
+            return;
+        }
+        this.bga.statusBar.removeActionButtons();
+        const marks = { [this.options.attackerId]: 'attacker' };
+        let traits = [];
+        const picking = this.picking;
+        if (picking !== null) {
+            const name = traitName(picking.traitId);
+            if (picking.kind === 'animal') {
+                picking.choices.forEach((id) => { marks[id] = 'place'; });
+                this.bga.statusBar.setTitle(_('${you} must choose the animal the attack goes to (${trait})').replace('${trait}', name));
+            }
+            else {
+                traits = picking.choices;
+                this.bga.statusBar.setTitle(_('${you} must choose a trait to drop (${trait})').replace('${trait}', name));
+            }
+            if (this.options.defenses.length > 1) {
+                this.bga.statusBar.addActionButton(_('Cancel'), () => { this.picking = null; this.show(); }, { color: 'secondary' });
+            }
+        }
+        else {
+            this.bga.statusBar.setTitle(_('${you} must answer the attack'));
+            this.options.defenses.forEach((d) => {
+                const label = _('Use ${trait}').replace('${trait}', traitName(d.traitId));
+                this.bga.statusBar.addActionButton(label, () => {
+                    if (d.kind === 'none') {
+                        this.defend(d, d.choices[0]);
+                    }
+                    else {
+                        this.picking = d;
+                        this.show();
+                    }
+                });
+            });
+        }
+        if (this.options.canDecline) {
+            this.bga.statusBar.addActionButton(_('Use no defense'), () => this.game.send('actDecline', {}, () => this.reset()), {
+                color: 'alert',
+                confirm: _('Your animal will be eaten. Use no defense?'),
+            });
+        }
+        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.targetId, slots: false, traits }, {
+            onAnimalClick: (id) => {
+                if (picking?.kind === 'animal' && picking.choices.includes(id)) {
+                    this.defend(picking, id);
+                }
+            },
+            onTraitClick: (cardId) => {
+                if (picking?.kind === 'trait' && picking.choices.includes(cardId)) {
+                    this.defend(picking, cardId);
+                }
+            },
+        });
     }
 }
 
@@ -553,6 +645,11 @@ class TableView {
                 handlers.onSlotClick(Number(slot.dataset.slot));
                 return;
             }
+            const trait = target.closest('[data-trait-card-id]');
+            if (trait && trait.classList.contains('evo-selectable')) {
+                handlers.onTraitClick(Number(trait.dataset.traitCardId));
+                return;
+            }
             const card = target.closest('[data-card-id]');
             if (card && card.classList.contains('evo-selectable')) {
                 handlers.onCardClick(Number(card.dataset.cardId));
@@ -652,7 +749,7 @@ class TableView {
         // Traits sit above the animal, the newest on top (owner decision, 2026-11-27).
         return `
             <div class="evo-animal-stack">
-                ${[...a.traits].reverse().map((t) => this.traitStrip(t)).join('')}
+                ${[...a.traits].reverse().map((t) => this.traitStrip(t, selection.traits ?? [])).join('')}
                 <div class="${classes.join(' ')}" data-animal-id="${a.id}" role="button"
                      aria-label="${_('Animal')} ${label}">
                     <div class="evo-tokens">${tokens}</div>
@@ -662,11 +759,12 @@ class TableView {
             </div>`;
     }
     /** The visible strip of a trait card: its chosen trait. A bottom face is the card turned 180 degrees. */
-    traitStrip(t) {
+    traitStrip(t, selectable) {
         const type = safeType(t.cardType);
         const url = this.art.front(type);
         const face = t.face === 'bottom' ? ' evo-face-bottom' : '';
         const used = t.used ? ' evo-used' : '';
+        const pick = selectable.includes(t.cardId) ? ' evo-selectable' : '';
         const fat = t.traitId === 'fat_tissue' && t.fat
             ? `<span class="evo-token evo-token-fat" aria-label="${_('Fat')}"></span>`
             : '';
@@ -674,7 +772,7 @@ class TableView {
         const name = traitName(t.traitId);
         const label = SHOW_TRAIT_NAMES || url === null ? `<span class="evo-trait-name">${name}</span>` : '';
         return `
-            <div class="evo-trait${used}" data-zoom-type="${type}" data-zoom-face="${t.face}" title="${name}" aria-label="${name}">
+            <div class="evo-trait${used}${pick}" data-trait-card-id="${t.cardId}" data-zoom-type="${type}" data-zoom-face="${t.face}" title="${name}" aria-label="${name}">
                 ${picture}
                 ${label}
                 ${fat}
@@ -739,6 +837,7 @@ class Game {
             onCardClick: (cardId) => this.input.onCardClick?.(cardId),
             onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
             onSlotClick: (position) => this.input.onSlotClick?.(position),
+            onTraitClick: (cardId) => this.input.onTraitClick?.(cardId),
         });
         this.render();
         this.setupNotifications();
@@ -828,6 +927,23 @@ class Game {
     }
     async notif_fatUsed(args) {
         this.dispatch({ type: 'fatUsed', animalId: Number(args.animal_id), count: Number(args.count) });
+    }
+    async notif_attackStarted(args) {
+        this.dispatch({ type: 'attackStarted', attackerId: Number(args.attacker_id) });
+    }
+    async notif_defenseUsed(args) {
+        this.dispatch({
+            type: 'defenseUsed',
+            animalId: Number(args.animal_id),
+            ownerId: Number(args.player_id),
+            cardId: Number(args.card_id),
+            cardUsed: Boolean(args.card_used),
+            droppedCardId: Number(args.dropped_card_id),
+            foodNeed: Number(args.food_need),
+            attackerId: Number(args.attacker_id),
+            blueGained: Number(args.blue_gained),
+            fatGained: Number(args.fat_gained),
+        });
     }
     async notif_animalEaten(args) {
         this.dispatch({

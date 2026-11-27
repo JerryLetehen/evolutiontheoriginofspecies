@@ -16,6 +16,8 @@ export interface Selection {
     selectedAnimalId: number | null;
     /** Show the free places in my row (before, between and after my animals) for a new animal. */
     slots: boolean;
+    /** Trait cards on the table that can be picked (Tail Loss). */
+    traits?: number[];
 }
 
 export const NO_SELECTION: Selection = {
@@ -40,6 +42,7 @@ export interface TableHandlers {
     onCardClick(cardId: number): void;
     onAnimalClick(animalId: number): void;
     onSlotClick(position: number): void;
+    onTraitClick(cardId: number): void;
 }
 
 /** Player names are typed by users, so never put them into HTML unescaped. */
@@ -93,6 +96,11 @@ export class TableView {
             const slot = target.closest<HTMLElement>('[data-slot]');
             if (slot) {
                 handlers.onSlotClick(Number(slot.dataset.slot));
+                return;
+            }
+            const trait = target.closest<HTMLElement>('[data-trait-card-id]');
+            if (trait && trait.classList.contains('evo-selectable')) {
+                handlers.onTraitClick(Number(trait.dataset.traitCardId));
                 return;
             }
             const card = target.closest<HTMLElement>('[data-card-id]');
@@ -201,7 +209,7 @@ export class TableView {
         // Traits sit above the animal, the newest on top (owner decision, 2026-11-27).
         return `
             <div class="evo-animal-stack">
-                ${[...a.traits].reverse().map((t) => this.traitStrip(t)).join('')}
+                ${[...a.traits].reverse().map((t) => this.traitStrip(t, selection.traits ?? [])).join('')}
                 <div class="${classes.join(' ')}" data-animal-id="${a.id}" role="button"
                      aria-label="${_('Animal')} ${label}">
                     <div class="evo-tokens">${tokens}</div>
@@ -212,11 +220,12 @@ export class TableView {
     }
 
     /** The visible strip of a trait card: its chosen trait. A bottom face is the card turned 180 degrees. */
-    private traitStrip(t: TraitState): string {
+    private traitStrip(t: TraitState, selectable: number[]): string {
         const type = safeType(t.cardType);
         const url = this.art.front(type);
         const face = t.face === 'bottom' ? ' evo-face-bottom' : '';
         const used = t.used ? ' evo-used' : '';
+        const pick = selectable.includes(t.cardId) ? ' evo-selectable' : '';
         const fat = t.traitId === 'fat_tissue' && t.fat
             ? `<span class="evo-token evo-token-fat" aria-label="${_('Fat')}"></span>`
             : '';
@@ -224,7 +233,7 @@ export class TableView {
         const name = traitName(t.traitId);
         const label = SHOW_TRAIT_NAMES || url === null ? `<span class="evo-trait-name">${name}</span>` : '';
         return `
-            <div class="evo-trait${used}" data-zoom-type="${type}" data-zoom-face="${t.face}" title="${name}" aria-label="${name}">
+            <div class="evo-trait${used}${pick}" data-trait-card-id="${t.cardId}" data-zoom-type="${type}" data-zoom-face="${t.face}" title="${name}" aria-label="${name}">
                 ${picture}
                 ${label}
                 ${fat}

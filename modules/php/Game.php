@@ -200,13 +200,6 @@ class Game extends \Bga\GameFramework\Table
         $this->gamestate->jumpToState($state);
     }
 
-    /** Hands the turn to another player in AttackResponse. Proves that the active player can change. */
-    public function debug_enterAttackResponse(int $defenderId): void
-    {
-        $this->gamestate->changeActivePlayer($defenderId);
-        $this->gamestate->jumpToState(42); // AttackResponse
-    }
-
     /**
      * Removes cards from the deck so the end of the game comes fast. Keeps $keep cards.
      * The removed cards go to a location no rule reads, so counts stay honest.

@@ -84,6 +84,25 @@ interface FeedingArgs {
     canPass: boolean;
 }
 
+/** One defense the defender can use now (AttackResponse). */
+interface DefenseArgs {
+    traitId: string;
+    /** The defense trait card on the attacked animal. */
+    cardId: number;
+    /** Forced (Mimicry): it must be used, no decline. */
+    forced: boolean;
+    /** none: just use it. animal: pick an animal id. trait: pick a trait card id of the attacked animal. */
+    kind: 'none' | 'animal' | 'trait';
+    choices: number[];
+}
+
+interface AttackResponseArgs {
+    attackerId: number;
+    targetId: number;
+    canDecline: boolean;
+    defenses: DefenseArgs[];
+}
+
 /*
  * Notification arguments (bga->notify->all on the server side).
  */
@@ -145,6 +164,30 @@ interface AnimalEatenArgs extends PlayerArgs {
     attacker_id: number;
     victim_id: number;
     victim_owner_id: number;
+    blue_gained: number;
+    fat_gained: number;
+    blue_lost: number;
+}
+
+interface AttackStartedArgs extends PlayerArgs {
+    attacker_id: number;
+    target_id: number;
+    target_owner_id: number;
+}
+
+interface DefenseUsedArgs extends PlayerArgs {
+    trait_id: string;
+    result: 'escaped' | 'failed' | 'redirected' | 'trait_dropped';
+    roll: number;
+    card_id: number;
+    /** The defense card stays on the animal, turned (used this turn). */
+    card_used: boolean;
+    animal_id: number;
+    food_need: number;
+    new_target_id: number;
+    /** 0 if none. */
+    dropped_card_id: number;
+    attacker_id: number;
     blue_gained: number;
     fat_gained: number;
     blue_lost: number;

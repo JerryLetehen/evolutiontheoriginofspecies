@@ -11,6 +11,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\CardCatalog;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\PendingAttack;
 use Closure;
 
 /**
@@ -26,6 +27,7 @@ final class BgaBoardRepository implements BoardRepository
     private const PASSED = 'passed';
     private const LAST_TURN = 'last_turn';
     private const POISONED = 'poisoned';
+    private const ATTACK = 'attack_context';
 
     /** @param Closure(): list<int> $playerOrder player ids, clockwise */
     public function __construct(
@@ -79,7 +81,15 @@ final class BgaBoardRepository implements BoardRepository
             animals: $animals,
             lastTurn: (bool) $this->globals->get(self::LAST_TURN, false),
             poisoned: array_map('intval', (array) $this->globals->get(self::POISONED, [])),
+            attack: $this->attack(),
         );
+    }
+
+    private function attack(): ?PendingAttack
+    {
+        $data = $this->globals->get(self::ATTACK);
+
+        return is_array($data) ? PendingAttack::fromArray($data) : null;
     }
 
     public function save(Board $board): void
@@ -91,6 +101,11 @@ final class BgaBoardRepository implements BoardRepository
         $this->globals->set(self::PASSED, $board->passedPlayers());
         $this->globals->set(self::LAST_TURN, $board->lastTurn);
         $this->globals->set(self::POISONED, $board->poisonedAnimals());
+        if ($board->attack === null) {
+            $this->globals->delete(self::ATTACK);
+        } else {
+            $this->globals->set(self::ATTACK, $board->attack->toArray());
+        }
 
         // The table is small (one row per animal), so rewriting it is simpler than diffing.
         // BGA runs each action in one transaction, so a failure rolls this back too.

@@ -77,8 +77,8 @@ No names, no text, no personal data. Hands are not logged unless an event needs 
 | `food_bank_rolled` | dice, size |
 | `food_taken` | animal_id, color, source |
 | `fat_stored` / `fat_used` | animal_id, count, auto (true when the game converted it) |
-| `attack_started` | attacker_id, target_id |
-| `defense_used` | trait_id, result |
+| `attack_started` | attacker_id, attacker_owner_id, target_id, target_owner_id |
+| `defense_used` | trait_id, card_id, animal_id, owner_id, attacker_id, result (`escaped`, `failed`, `redirected`, `trait_dropped`), roll, new_target_id, dropped_card_id, dropped_trait_id, blue_gained, fat_gained, blue_lost |
 | `animal_eaten` | attacker_id, target_id, blue_gained |
 | `animal_died` | animal_id, reason (`starved`, `poisoned`, `eaten`) |
 | `trait_used` | trait_id, animal_id |

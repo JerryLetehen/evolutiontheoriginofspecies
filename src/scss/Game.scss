@@ -225,6 +225,12 @@ $evo-strip-share: 0.2;
         color: #fff;
         text-shadow: 0 0 3px #000;
     }
+
+    // Tail Loss: pick the trait to drop.
+    &.evo-selectable {
+        cursor: pointer;
+        box-shadow: 0 0 0 3px $evo-attack;
+    }
 }
 
 .evo-strip-art {

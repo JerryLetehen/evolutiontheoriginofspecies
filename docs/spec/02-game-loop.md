@@ -138,7 +138,7 @@ Rules for state classes:
 
 - A state class only checks input, calls a service, and returns the next state. Rules live in the domain layer (05-architecture.md).
 - Every `act*` method checks all input.
-- Every active state has a `zombie()` method. In `AttackResponse` it uses no defense. In other states it passes if passing is allowed, otherwise it takes the simplest legal action.
+- Every active state has a `zombie()` method. In `AttackResponse` it uses no optional defense, and a forced Mimicry goes to the first legal animal (open-questions.md, item 45). In other states it passes if passing is allowed, otherwise it takes the simplest legal action.
 - `getArgs()` returns what the client needs: legal cards, legal targets, food left.
 
 ### Pass tracking

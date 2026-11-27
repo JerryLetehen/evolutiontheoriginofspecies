@@ -169,7 +169,7 @@ final class FatTissueTest extends TestCase
         $after = $game->board()->animal(1);
         self::assertSame(0, $after->blue());
         self::assertSame(1, $after->fatTokens());
-        $data = $game->events->events[0]->data();
+        $data = $game->events->events[1]->data();
         self::assertSame([0, 1, 1], [$data['blue_gained'], $data['fat_gained'], $data['blue_lost']]);
     }
 
@@ -193,7 +193,7 @@ final class FatTissueTest extends TestCase
         $game->attack->run(11, 1, 2);
 
         self::assertSame(1, $game->board()->animal(3)->fatTokens());
-        self::assertTrue($game->events->events[1]->data()['to_fat']);
+        self::assertTrue($game->events->events[2]->data()['to_fat']);
     }
 
     public function testFoodIsForcedOnlyWhileAnUnfedAnimalCanTakeIt(): void

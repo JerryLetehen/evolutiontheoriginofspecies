@@ -11,6 +11,7 @@ interface StateInput {
     onCardClick?(cardId: number): void;
     onAnimalClick?(animalId: number): void;
     onSlotClick?(position: number): void;
+    onTraitClick?(cardId: number): void;
 }
 
 export class Game {
@@ -56,6 +57,7 @@ export class Game {
                 onCardClick: (cardId) => this.input.onCardClick?.(cardId),
                 onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
                 onSlotClick: (position) => this.input.onSlotClick?.(position),
+                onTraitClick: (cardId) => this.input.onTraitClick?.(cardId),
             },
         );
         this.render();
@@ -165,6 +167,25 @@ export class Game {
 
     async notif_fatUsed(args: FatUsedArgs): Promise<void> {
         this.dispatch({ type: 'fatUsed', animalId: Number(args.animal_id), count: Number(args.count) });
+    }
+
+    async notif_attackStarted(args: AttackStartedArgs): Promise<void> {
+        this.dispatch({ type: 'attackStarted', attackerId: Number(args.attacker_id) });
+    }
+
+    async notif_defenseUsed(args: DefenseUsedArgs): Promise<void> {
+        this.dispatch({
+            type: 'defenseUsed',
+            animalId: Number(args.animal_id),
+            ownerId: Number(args.player_id),
+            cardId: Number(args.card_id),
+            cardUsed: Boolean(args.card_used),
+            droppedCardId: Number(args.dropped_card_id),
+            foodNeed: Number(args.food_need),
+            attackerId: Number(args.attacker_id),
+            blueGained: Number(args.blue_gained),
+            fatGained: Number(args.fat_gained),
+        });
     }
 
     async notif_animalEaten(args: AnimalEatenArgs): Promise<void> {

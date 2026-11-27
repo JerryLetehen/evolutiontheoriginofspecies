@@ -48,6 +48,7 @@ Status: **Open** or **Decided**. A decided item wins over every other source. Ad
 | 42 | Must a pairwise trait (Communication, Cooperation, Symbiosis) join two neighbor animals, or any two of the player's animals? The owner places animals next to each other to prepare pairs, which suggests neighbors. The rules PDF does not say. | Open | Default for slice 6: any two of the player's animals. Ask the author together with item 41. |
 | 43 | Scavenger with Fat Tissue: a FED Scavenger with an empty Fat Tissue, when another animal is eaten. Does it get the blue token into its fat? | Open | Owner's working rule (2026-11-27): yes, any Scavenger that can still take a token (not FED, or free fat) counts, in the usual order. Confirm with the game's author. |
 | 44 | Scavenger and Swimming: does a swimming Scavenger get the blue token when a land animal is eaten (and a land Scavenger when a swimmer is eaten)? | Open | Today: yes. Swimming only limits attacks, and the Scavenger card sets no condition on the eaten animal. Owner will confirm with the game's author. |
+| 45 | A defender who left the game (zombie) or timed out, and Mimicry is forced with several legal animals. Which animal gets the attack? | Open | Item 15 says a zombie uses no defense, but Mimicry is forced, and with one legal animal the game redirects without asking anyway. Today (slice 5): the zombie uses the forced Mimicry with the first legal animal in table order, and uses no optional defense (Running, Tail Loss). |
 
 ## How to close an item
 

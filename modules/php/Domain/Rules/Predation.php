@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
 /**
- * A Carnivorous attack, from start to the after-eat reactions (docs/spec/03-traits.md).
- * Slice 3 has no defenses, so a legal attack always eats the target.
+ * A Carnivorous attack: the start (steps 1 and 2 of the attack pipeline, docs/spec/03-traits.md)
+ * and the eating with its reactions (steps 4 and 5). Defenses (step 3) run in between, in AttackResolver.
  */
 final class Predation
 {
@@ -22,7 +23,8 @@ final class Predation
     ) {
     }
 
-    public function eat(Board $board, int $attackerId, int $targetId): EatResult
+    /** Checks the attack and uses the Carnivorous: one attack per Carnivorous per turn, whatever the result. */
+    public function begin(Board $board, int $attackerId, int $targetId): void
     {
         if (!$board->hasAnimal($attackerId) || !$board->hasAnimal($targetId)) {
             throw new RuleViolation(RuleViolation::ATTACK_NOT_ALLOWED);
@@ -31,27 +33,20 @@ final class Predation
         if (!in_array($targetId, $this->attackRule->targets($board, $attacker), true)) {
             throw new RuleViolation(RuleViolation::ATTACK_NOT_ALLOWED);
         }
-
-        // One attack per Carnivorous per turn, whatever the result.
         $attacker->trait(AttackRule::CARNIVOROUS)->used = true;
+    }
 
+    /** The target is eaten. Call after begin() and the defenses; the target may have changed (Mimicry). */
+    public function eat(Board $board, int $attackerId, int $targetId): EatResult
+    {
+        $attacker = $board->animal($attackerId);
         $victim = $board->animal($targetId);
         $victimCards = $victim->cardIds();
         $victimOwner = $victim->ownerId;
         $poisonous = $victim->has(self::POISONOUS);
         $board->removeAnimal($targetId);
 
-        // 2 blue tokens: food first, then fat. A token the attacker cannot take is lost (item 36).
-        $gained = 0;
-        $fat = 0;
-        $lost = 0;
-        for ($i = 0; $i < self::EATEN_REWARD; $i++) {
-            match ($attacker->receive(red: false)) {
-                'food' => $gained++,
-                'fat' => $fat++,
-                default => $lost++,
-            };
-        }
+        [$gained, $fat, $lost] = self::reward($attacker, self::EATEN_REWARD);
 
         if ($poisonous) {
             $board->poison($attackerId);
@@ -82,5 +77,20 @@ final class Predation
             scavengerOwnerId: $scavenger?->ownerId,
             scavengerStoredFat: $scavengerFat,
         );
+    }
+
+    /**
+     * Gives blue tokens to the attacker: food first, then fat. A token it cannot take is lost (item 36).
+     *
+     * @return array{int, int, int} food, fat, lost
+     */
+    public static function reward(Animal $attacker, int $tokens): array
+    {
+        $out = ['food' => 0, 'fat' => 0, 'lost' => 0];
+        for ($i = 0; $i < $tokens; $i++) {
+            $out[$attacker->receive(red: false)]++;
+        }
+
+        return [$out['food'], $out['fat'], $out['lost']];
     }
 }

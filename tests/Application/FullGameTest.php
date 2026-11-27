@@ -19,6 +19,7 @@ use Tests\Support\TestGame;
  * deck (enabled cards plus blank filler, shuffled with a fixed seed).
  * Development: play a trait if one fits, else an animal, at most 2 cards per turn.
  * Feeding: attack if possible, else feed the first hungry animal, else store fat, else pass.
+ * Defenders answer like a player who left: forced defenses only.
  */
 final class FullGameTest extends TestCase
 {
@@ -106,7 +107,11 @@ final class FullGameTest extends TestCase
             $attacks = $game->attack->options($player);
             if ($attacks !== []) {
                 $attacker = array_key_first($attacks);
-                $game->attack->run($player, $attacker, $attacks[$attacker][0]);
+                $defender = $game->attack->run($player, $attacker, $attacks[$attacker][0]);
+                while ($defender !== null) {
+                    $defender = $game->defend->zombie($defender);   // like AttackResponse::zombie
+                }
+                self::assertNull($game->board()->attack, 'the attack is over before the next player');
             } elseif ($game->takeFood->hungryOptions($player) !== []) {
                 $game->takeFood->run($player, $game->takeFood->hungryOptions($player)[0]);
             } elseif ($game->takeFood->options($player) !== []) {

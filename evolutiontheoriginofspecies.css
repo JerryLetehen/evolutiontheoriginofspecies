@@ -188,6 +188,10 @@
   color: #fff;
   text-shadow: 0 0 3px #000;
 }
+.evo-trait.evo-selectable {
+  cursor: pointer;
+  box-shadow: 0 0 0 3px #c9302c;
+}
 
 .evo-strip-art {
   position: absolute;

@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Card;
 
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\Dice;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\AttackRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\DefenseOrder;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\DefenseRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\Mimicry;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\Running;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\TailLoss;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\BurrowingTarget;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\CamouflageTarget;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\HighBodyWeightTarget;
@@ -23,6 +30,7 @@ final class BaseGame
     public const ENABLED_TRAITS = [
         'carnivorous', 'poisonous', 'scavenger', 'fat_tissue',
         'sharp_vision', 'camouflage', 'swimming', 'high_body_weight', 'burrowing',
+        'running', 'tail_loss', 'mimicry',
     ];
 
     public static function catalog(): CardCatalog
@@ -44,6 +52,32 @@ final class BaseGame
             new HighBodyWeightTarget(),
             new BurrowingTarget(),
         ];
+    }
+
+    /**
+     * Defenses of the base game. Order and forced/optional come from defenseOrder().
+     *
+     * @return list<DefenseRule>
+     */
+    public static function defenseRules(AttackRule $attackRule, Dice $dice): array
+    {
+        return [
+            new Mimicry($attackRule),
+            new Running($dice),
+            new TailLoss(),
+        ];
+    }
+
+    /**
+     * Mimicry is forced and runs first. The owner picks the order of Running and Tail Loss
+     * (open-questions.md, items 14, 29, 32).
+     */
+    public static function defenseOrder(): DefenseOrder
+    {
+        return new DefenseOrder(
+            forced: [Mimicry::ID],
+            optional: [Running::ID, TailLoss::ID],
+        );
     }
 
     /** @return list<TraitDefinition> */

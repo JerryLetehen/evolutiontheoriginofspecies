@@ -102,9 +102,12 @@ interface TargetRule      // can this attacker eat this target?
     public function allows(Animal $attacker, Animal $target, GameContext $ctx): bool;
 }
 
-interface DefenseRule     // reaction when attacked
+interface DefenseRule     // reaction when attacked (Domain/Rules/Defense)
 {
-    public function respond(Attack $attack, GameContext $ctx): DefenseResult;
+    public function traitId(): string;
+    public function choiceKind(): ChoiceKind;                               // none | animal | trait
+    public function choices(Board $board, PendingAttack $attack): array;   // [] = cannot be used now
+    public function apply(Board $board, PendingAttack $attack, int $choice): DefenseResult;
 }
 ```
 
@@ -139,7 +142,8 @@ DefenseOrder
 
 - It is data in the extension (`ruleModules()`), read by `AttackPipeline`. Changing the order is a data change, not a code change.
 - An extension adds its own defenses to either list, or inserts them at a position.
-- A `DefenseRule` says if it is forced or optional. The config says where it goes.
+- The config says if a `DefenseRule` is forced or optional, and where it goes. The rule itself does not know.
+- As built (slice 5): `BaseGame::defenseRules()` and `BaseGame::defenseOrder()`. `AttackResolver` runs them and acts only on the `DefenseResult` outcome (`escaped`, `failed`, `redirected`, `trait_dropped`), never on a trait id. A forced defense with one legal choice is applied without asking. The pending attack is saved in the `attack_context` global.
 - Today: Mimicry (forced) first. Running and Tail Loss are optional, so the owner picks the order (open-questions.md, items 14 and 32).
 - A test checks that every `DefenseRule` is listed exactly once.
 

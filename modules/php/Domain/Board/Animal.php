@@ -185,6 +185,19 @@ final class Animal
         $this->traits[] = $trait;
     }
 
+    /** Removes a trait card from the animal (Tail Loss). The caller moves the card to the discard pile. */
+    public function detach(int $cardId): AttachedTrait
+    {
+        foreach ($this->traits as $i => $trait) {
+            if ($trait->cardId === $cardId) {
+                array_splice($this->traits, $i, 1);
+
+                return $trait;
+            }
+        }
+        throw new InvalidArgumentException("Card $cardId is not on animal {$this->id}");
+    }
+
     /** @return list<int> the animal card and all its trait cards */
     public function cardIds(): array
     {

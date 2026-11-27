@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Board;
 
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\PendingAttack;
 use InvalidArgumentException;
 
 /**
  * The table state in memory. Aggregate root: loaded before an action, saved after it.
- * Holds turn order, pass flags, the food bank, the animals and the last-turn flag.
+ * Holds turn order, pass flags, the food bank, the animals, the last-turn flag and the attack that waits
+ * for the defender's answer.
  * Cards that are not on the table (deck, hands, discard piles) live in CardZones.
  */
 final class Board
@@ -39,6 +41,8 @@ final class Board
         array $animals = [],
         public bool $lastTurn = false,
         array $poisoned = [],
+        /** An attack that waits for its defenses (AttackResponse state). null: none. */
+        public ?PendingAttack $attack = null,
     ) {
         if ($players === []) {
             throw new InvalidArgumentException('A board needs at least one player');

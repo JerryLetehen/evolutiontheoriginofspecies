@@ -60,11 +60,17 @@ class Feeding extends GameState
     public function actAttack(int $attackerId, int $targetId, int $activePlayerId): string
     {
         try {
-            $this->game->services->attack->run($activePlayerId, $attackerId, $targetId);
+            $defenderId = $this->game->services->attack->run($activePlayerId, $attackerId, $targetId);
         } catch (RuleViolation $e) {
             throw UserMessages::exception($e);
         }
         $this->game->giveExtraTime($activePlayerId);
+        if ($defenderId !== null) {
+            // The defender must choose. The cursor stays on the attacker, so the feeding order goes on after.
+            $this->game->gamestate->changeActivePlayer($defenderId);
+
+            return AttackResponse::class;
+        }
 
         return NextFeedingPlayer::class;
     }
