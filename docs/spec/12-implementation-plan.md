@@ -129,7 +129,7 @@ Cards: faces with Fat Tissue (bottom side of several cards). Other faces stay di
 - Stats: `animals_eaten`, `animals_lost`.
 - Studio check moved here from slice 1: a player who loses every animal and has no cards in hand draws 6 cards in the draw phase.
 
-Status: **built 2026-11-27, waiting for the Studio checklist.** Slice 2 was skipped, so slice 3 also brings what slice 2 would have started: playing a card as a trait, the face choice and the 180 degree turn.
+Status: **done 2026-11-27.** All 12 Studio checks passed (owner), including the 6-card draw moved from slice 1. 82 PHPUnit tests pass on PHP 8.4. Added during the slice: traits drawn above the animal, a new animal can go at any place in the row, trait name text hidden for now. Slice 2 was skipped, so slice 3 also brings what slice 2 would have started: playing a card as a trait, the face choice and the 180 degree turn.
 
 What slice 3 contains in code (as built):
 

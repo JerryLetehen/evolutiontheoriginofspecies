@@ -46,4 +46,4 @@ If two sources disagree, add the case to `open-questions.md`. Do not guess in co
 
 ## Status
 
-Slices 0 (walking skeleton) and 1 (animals and food) are done. Slice 3 (Carnivorous) is built and waits for the Studio checklist (spec/12-implementation-plan.md).
+Slices 0 (walking skeleton), 1 (animals and food) and 3 (Carnivorous) are done. Next: slice 2 (Fat Tissue), 4 (target rules) or 5 (defenses) (spec/12-implementation-plan.md).
