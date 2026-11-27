@@ -106,7 +106,7 @@ Studio acceptance checklist (slice 1):
 4. Feeding: your hungry animals are highlighted. Tap one: it gets a red token and a green ring. Players take turns, one token each.
 5. A player whose animals are all fed is passed by the game ("has no possible move and passes").
 6. Extinction: animals with no food die and the owner's discard count goes up.
-7. Draw: each player gets 1 + animals cards (6 with no animals and no hand). Food tokens are gone at the start of the next turn.
+7. Draw: each player gets 1 + animals cards. Food tokens are gone at the start of the next turn. (The "6 cards with no animals and no hand" case is hard to reach without attacks. It is covered by unit tests and moved to the slice 3 checklist.)
 8. Debug `debug_drainDeck` with keep 4, then play on. The log says the deck is empty and the next turn is the last one. After that turn the game ends with 2 points per animal. The tie breaker shows the discard pile.
 9. Reload (F5) during development and feeding: animals, tokens, hand and counts come back right.
 10. Phone-size window: rows scroll sideways, cards and animals are easy to tap.
@@ -127,6 +127,7 @@ Cards: faces with Fat Tissue (bottom side of several cards). Other faces stay di
 - Attacker rules, target not self. No defenses yet, so no `AttackResponse` state.
 - Poisonous (mark at eat, dies at extinction) and Scavenger (blue token to one scavenger, placement rule).
 - Stats: `animals_eaten`, `animals_lost`.
+- Studio check moved here from slice 1: a player who loses every animal and has no cards in hand draws 6 cards in the draw phase.
 
 ### Slice 4: Target rules
 
