@@ -44,6 +44,8 @@ Status: **Open** or **Decided**. A decided item wins over every other source. Ad
 | 38 | Development: may a player with no animals pass without playing a card? | Decided 2026-11-27 | No. Owner decision: a player with no animals and at least one card in hand must play a card before passing. Once they have an animal they may pass. This differs from the printed rules, which allow passing at any time (the first-turn PDF shows Alex passing to save a card, but Alex had animals). Not yet confirmed with the game's author. |
 | 39 | Scavenger: the first Scavenger in order is already FED. Where does the blue token go? | Decided 2026-11-27 | Owner: it skips to the next Scavenger in order (attacker's owner first, then clockwise) that is not FED. If none can eat, the token is lost. |
 | 40 | May a player with a hungry Carnivorous attack instead of a forced food take? | Decided 2026-11-27 | Owner: yes. Attacking counts as the forced action (card: "instead of taking a token, attack"). The player still may not pass while food can be taken. |
+| 41 | May a player reorder their animals after they are played? | Open | Owner will ask the game's author. Today: no. A new animal can be put at any place in the row (before, between or after), and the others keep their order. |
+| 42 | Must a pairwise trait (Communication, Cooperation, Symbiosis) join two neighbor animals, or any two of the player's animals? The owner places animals next to each other to prepare pairs, which suggests neighbors. The rules PDF does not say. | Open | Default for slice 6: any two of the player's animals. Ask the author together with item 41. |
 
 ## How to close an item
 

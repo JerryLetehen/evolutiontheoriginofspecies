@@ -15,7 +15,7 @@ Legend: **Kind** is how the trait works.
 A card has a top trait and may have a bottom trait. Bottom traits on the cards: Fat Tissue, Carnivorous (+1). The full list of cards is in 07-cards.md.
 The player picks one trait (top or bottom) when playing the card as a trait. The card is placed front side up with the chosen trait showing. Played as an animal, the card goes back side up, and its front (traits) is not used. The card back is `card_back.png`.
 
-UI note: the animal shows the card back. Each trait card is drawn under the animal (or under the last trait), shifted so only the strip with the chosen trait shows.
+UI note: the animal shows the card back. Trait cards are drawn above the animal, the newest on top, each shifted so only the strip with the chosen trait shows (owner decision 2026-11-27; on the real table they are tucked under it).
 
 - Top trait chosen: the card stays as it is. The top of the card shows.
 - Bottom trait chosen: the card is rotated 180 degrees. The bottom trait is printed upside down on the card, so the rotation puts it at the top, readable, and it is the part that shows.

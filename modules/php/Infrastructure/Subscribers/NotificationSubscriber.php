@@ -53,7 +53,7 @@ final class NotificationSubscriber implements EventSubscriber
             'animal_played' => $this->notify->all(
                 'animalPlayed',
                 clienttranslate('${player_name} plays a new animal'),
-                [...$this->player($d['player_id']), 'animal_id' => $d['animal_id']],
+                [...$this->player($d['player_id']), 'animal_id' => $d['animal_id'], 'position' => $d['position']],
             ),
             'food_taken' => $this->notify->all(
                 'foodTaken',

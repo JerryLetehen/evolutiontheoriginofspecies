@@ -21,7 +21,7 @@ final class Animal
     public function __construct(
         public readonly int $id,
         public readonly int $ownerId,
-        public readonly int $position,
+        private int $position,
         private int $red = 0,
         private int $blue = 0,
         array $traits = [],
@@ -29,6 +29,17 @@ final class Animal
         foreach ($traits as $trait) {
             $this->attach($trait);
         }
+    }
+
+    /** Place in the owner's row, 1 = leftmost. Changes when an animal is put in between. */
+    public function position(): int
+    {
+        return $this->position;
+    }
+
+    public function moveTo(int $position): void
+    {
+        $this->position = $position;
     }
 
     public function red(): int

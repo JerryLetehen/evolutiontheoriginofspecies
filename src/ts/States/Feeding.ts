@@ -107,7 +107,7 @@ export class Feeding {
         }
 
         this.game.setInput(
-            { cards: false, selectedCardId: null, animals: marks, selectedAnimalId: picked },
+            { cards: false, selectedCardId: null, animals: marks, selectedAnimalId: picked, slots: false },
             { onAnimalClick: (id) => this.onAnimalClick(id) },
         );
     }

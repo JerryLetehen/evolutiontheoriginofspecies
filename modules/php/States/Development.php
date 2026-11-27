@@ -64,10 +64,10 @@ class Development extends GameState
     }
 
     #[PossibleAction]
-    public function actPlayAnimal(int $cardId, int $activePlayerId): string
+    public function actPlayAnimal(int $cardId, int $position, int $activePlayerId): string
     {
         try {
-            $this->game->services->playAnimal->run($activePlayerId, $cardId);
+            $this->game->services->playAnimal->run($activePlayerId, $cardId, $position);
         } catch (RuleViolation $e) {
             throw UserMessages::exception($e);
         }
@@ -92,7 +92,7 @@ class Development extends GameState
     function zombie(int $playerId): string
     {
         if ($this->game->services->passDevelopment->mustPlay($playerId)) {
-            return $this->actPlayAnimal($this->game->services->cards->hand($playerId)[0], $playerId);
+            return $this->actPlayAnimal($this->game->services->cards->hand($playerId)[0], 1, $playerId);
         }
 
         return $this->actPass($playerId);

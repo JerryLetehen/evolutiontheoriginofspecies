@@ -37,6 +37,28 @@ final class TurnFlowTest extends TestCase
         self::assertSame(['animal_played'], $game->events->names());
     }
 
+    public function testAnAnimalCanBePlayedAtAChosenPlace(): void
+    {
+        $game = $this->twoPlayerGame();
+        [$a, $b, $c] = array_slice($game->cards->hand(11), 0, 3);
+        $game->playAnimal->run(11, $a);
+        $game->playAnimal->run(11, $b);
+
+        $game->playAnimal->run(11, $c, 2);
+
+        $row = array_map(static fn (Animal $x): int => $x->id, $game->board()->animalsOf(11));
+        self::assertSame([$a, $c, $b], $row);
+        self::assertSame(2, $game->events->events[2]->data()['position']);
+    }
+
+    public function testAnAnimalCannotBePlayedOutsideTheRow(): void
+    {
+        $game = $this->twoPlayerGame();
+
+        $this->expectExceptionObject(new RuleViolation(RuleViolation::WRONG_PLACE));
+        $game->playAnimal->run(11, $game->cards->hand(11)[0], 2);
+    }
+
     public function testACardFromAnotherHandCannotBePlayed(): void
     {
         $game = $this->twoPlayerGame();

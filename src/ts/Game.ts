@@ -9,6 +9,7 @@ import { NO_SELECTION, PlayerInfo, Selection, TableView } from './ui/TableView';
 interface StateInput {
     onCardClick?(cardId: number): void;
     onAnimalClick?(animalId: number): void;
+    onSlotClick?(position: number): void;
 }
 
 export class Game {
@@ -51,6 +52,7 @@ export class Game {
             {
                 onCardClick: (cardId) => this.input.onCardClick?.(cardId),
                 onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
+                onSlotClick: (position) => this.input.onSlotClick?.(position),
             },
         );
         this.render();
@@ -86,6 +88,11 @@ export class Game {
         return this.board.hand;
     }
 
+    /** How many animals I have. */
+    myAnimalCount(): number {
+        return this.meId === null ? 0 : this.board.animals.filter((a) => a.ownerId === this.meId).length;
+    }
+
     /** Static data of the card in my hand with this id. */
     cardInfo(cardId: number): CardTypeInfo | undefined {
         const card = this.board.hand.find((c) => c.id === cardId);
@@ -114,7 +121,12 @@ export class Game {
     }
 
     async notif_animalPlayed(args: AnimalPlayedArgs): Promise<void> {
-        this.dispatch({ type: 'animalPlayed', playerId: Number(args.player_id), animalId: Number(args.animal_id) });
+        this.dispatch({
+            type: 'animalPlayed',
+            playerId: Number(args.player_id),
+            animalId: Number(args.animal_id),
+            position: Number(args.position),
+        });
     }
 
     async notif_traitPlayed(args: TraitPlayedArgs): Promise<void> {

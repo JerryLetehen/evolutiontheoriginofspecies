@@ -74,6 +74,7 @@
 
 .evo-animals {
   display: flex;
+  align-items: flex-end;
   gap: 8px;
   overflow-x: auto;
   padding-bottom: 4px;
@@ -82,6 +83,23 @@
 .evo-empty {
   font-style: italic;
   opacity: 0.6;
+}
+
+/********* Place markers for a new animal *********/
+.evo-slot {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  width: 32px;
+  height: calc(64px * 1.4641873278);
+  border: 2px dashed #5bc0de;
+  border-radius: 6px;
+  color: #5bc0de;
+  font-size: 1.4em;
+  font-weight: bold;
+  cursor: pointer;
 }
 
 /********* Animal (card back) and its traits *********/
@@ -297,6 +315,9 @@
   .evo-animal,
   .evo-card {
     width: 84px;
+    height: calc(84px * 1.4641873278);
+  }
+  .evo-slot {
     height: calc(84px * 1.4641873278);
   }
   .evo-trait {

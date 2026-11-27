@@ -23,6 +23,7 @@ final class UserMessages
             RuleViolation::WRONG_ANIMAL => clienttranslate('This trait cannot be played on that animal'),
             RuleViolation::TRAIT_ALREADY_THERE => clienttranslate('The animal already has this trait'),
             RuleViolation::TRAITS_EXCLUDE_EACH_OTHER => clienttranslate('Scavenger and Carnivorous cannot be on the same animal'),
+            RuleViolation::WRONG_PLACE => clienttranslate('An animal cannot go there'),
             RuleViolation::ATTACK_NOT_ALLOWED => clienttranslate('This attack is not allowed'),
             RuleViolation::MUST_PLAY_CARD => clienttranslate('You have no animals, so you must play a card before you pass'),
             default => clienttranslate('This move is not allowed'),

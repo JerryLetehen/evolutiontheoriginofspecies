@@ -106,6 +106,8 @@ interface FoodBankRolledArgs {
 
 interface AnimalPlayedArgs extends PlayerArgs {
     animal_id: number;
+    /** 1 = leftmost. Animals from there on moved one place right. */
+    position: number;
 }
 
 interface TraitPlayedArgs extends PlayerArgs {

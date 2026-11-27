@@ -77,12 +77,12 @@ function applyEvent(state, event) {
             // The bank is filled when the feeding phase opens, so the pass flags start again.
             return { ...state, foodBank: event.size, passed: [] };
         case 'animalPlayed': {
-            const own = animalsOf(state, event.playerId);
-            const position = own.length === 0 ? 1 : Math.max(...own.map((a) => a.position)) + 1;
+            // Same renumbering as Board::addAnimal: the row stays 1..n, with the new animal at its place.
+            const moved = state.animals.map((a) => (a.ownerId === event.playerId && a.position >= event.position ? { ...a, position: a.position + 1 } : a));
             const added = {
-                id: event.animalId, ownerId: event.playerId, position, red: 0, blue: 0, foodNeed: 1, traits: [],
+                id: event.animalId, ownerId: event.playerId, position: event.position, red: 0, blue: 0, foodNeed: 1, traits: [],
             };
-            return { ...leaveHand(state, event.playerId, event.animalId), animals: [...state.animals, added] };
+            return { ...leaveHand(state, event.playerId, event.animalId), animals: [...moved, added] };
         }
         case 'traitPlayed':
             return updateAnimal(leaveHand(state, event.playerId, event.trait.cardId), event.animalId, (a) => ({ ...a, foodNeed: event.foodNeed, traits: [...a.traits, { ...event.trait }] }));
@@ -175,7 +175,8 @@ function traitName(traitId) {
 
 /**
  * PHP state: Development. Tap a card in your hand, then choose how to play it:
- * as an animal, or one of its traits. For a trait, tap the animal it goes on.
+ * - as an animal: tap the place in your row (before, between or after your animals),
+ * - as a trait: tap the animal it goes on.
  */
 class Development {
     constructor(game, bga) {
@@ -186,6 +187,8 @@ class Development {
         this.targets = {};
         this.selectedCardId = null;
         this.placingFace = null;
+        /** Choosing where the new animal goes in my row. */
+        this.placingAnimal = false;
     }
     onEnteringState(args, isCurrentPlayerActive) {
         this.active = isCurrentPlayerActive;
@@ -193,6 +196,7 @@ class Development {
         this.targets = args._private?.traitTargets ?? {};
         this.selectedCardId = null;
         this.placingFace = null;
+        this.placingAnimal = false;
         this.show();
     }
     onLeavingState() {
@@ -202,6 +206,23 @@ class Development {
     onCardClick(cardId) {
         this.selectedCardId = this.selectedCardId === cardId ? null : cardId;
         this.placingFace = null;
+        this.placingAnimal = false;
+        this.show();
+    }
+    onSlotClick(position) {
+        const cardId = this.selectedCardId;
+        if (cardId === null || !this.placingAnimal) {
+            return;
+        }
+        this.bga.actions.performAction('actPlayAnimal', { cardId, position });
+    }
+    /** With no animals there is only one place, so the card is played at once. */
+    playAsAnimal(cardId) {
+        if (this.game.myAnimalCount() === 0) {
+            this.bga.actions.performAction('actPlayAnimal', { cardId, position: 1 });
+            return;
+        }
+        this.placingAnimal = true;
         this.show();
     }
     onAnimalClick(animalId) {
@@ -222,7 +243,14 @@ class Development {
         this.bga.statusBar.removeActionButtons();
         const marks = {};
         const cardId = this.selectedCardId;
-        if (cardId !== null && this.placingFace !== null) {
+        if (cardId !== null && this.placingAnimal) {
+            this.bga.statusBar.setTitle(_('${you} must choose a place for the animal'));
+            this.bga.statusBar.addActionButton(_('Cancel'), () => {
+                this.placingAnimal = false;
+                this.show();
+            }, { color: 'secondary' });
+        }
+        else if (cardId !== null && this.placingFace !== null) {
             const face = this.placingFace;
             this.faceTargets(cardId, face).forEach((id) => { marks[id] = 'place'; });
             this.bga.statusBar.setTitle(_('${you} must choose an animal'));
@@ -232,7 +260,7 @@ class Development {
             }, { color: 'secondary' });
         }
         else if (cardId !== null) {
-            this.bga.statusBar.addActionButton(_('Play as animal'), () => this.bga.actions.performAction('actPlayAnimal', { cardId }));
+            this.bga.statusBar.addActionButton(_('Play as animal'), () => this.playAsAnimal(cardId));
             const info = this.game.cardInfo(cardId);
             ['top', 'bottom'].forEach((face) => {
                 const traitId = info?.[face] ?? null;
@@ -255,7 +283,12 @@ class Development {
                 confirm: this.game.hand().length > 0 ? _('Pass and play no more cards this turn?') : undefined,
             });
         }
-        this.game.setInput({ cards: this.placingFace === null, selectedCardId: cardId, animals: marks, selectedAnimalId: null }, { onCardClick: (id) => this.onCardClick(id), onAnimalClick: (id) => this.onAnimalClick(id) });
+        const choosing = this.placingFace !== null || this.placingAnimal;
+        this.game.setInput({ cards: !choosing, selectedCardId: cardId, animals: marks, selectedAnimalId: null, slots: this.placingAnimal }, {
+            onCardClick: (id) => this.onCardClick(id),
+            onAnimalClick: (id) => this.onAnimalClick(id),
+            onSlotClick: (position) => this.onSlotClick(position),
+        });
     }
 }
 
@@ -356,7 +389,7 @@ class Feeding {
                 });
             }
         }
-        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: picked }, { onAnimalClick: (id) => this.onAnimalClick(id) });
+        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: picked, slots: false }, { onAnimalClick: (id) => this.onAnimalClick(id) });
     }
 }
 
@@ -377,7 +410,9 @@ class CardArt {
     }
 }
 
-const NO_SELECTION = { cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null };
+const NO_SELECTION = {
+    cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null, slots: false,
+};
 /** Player names are typed by users, so never put them into HTML unescaped. */
 function escapeHtml(text) {
     return text
@@ -412,6 +447,11 @@ class TableView {
         this.zoom.addEventListener('click', () => { this.zoom.hidden = true; });
         this.root.addEventListener('click', (event) => {
             const target = event.target;
+            const slot = target.closest('[data-slot]');
+            if (slot) {
+                handlers.onSlotClick(Number(slot.dataset.slot));
+                return;
+            }
             const card = target.closest('[data-card-id]');
             if (card && card.classList.contains('evo-selectable')) {
                 handlers.onCardClick(Number(card.dataset.cardId));
@@ -463,9 +503,12 @@ class TableView {
         const passed = board.passed.includes(p.id) ? `<span class="evo-passed">${_('Passed')}</span>` : '';
         const first = board.firstPlayerId === p.id ? `<span class="evo-first">${_('First player')}</span>` : '';
         const me = input.meId === p.id ? ' evo-me' : '';
-        const body = animals.length === 0
-            ? `<div class="evo-empty">${_('No animals')}</div>`
-            : animals.map((a) => this.animal(a, input)).join('');
+        const slots = input.selection.slots && input.meId === p.id;
+        const body = slots
+            ? this.rowWithSlots(animals, input)
+            : animals.length === 0
+                ? `<div class="evo-empty">${_('No animals')}</div>`
+                : animals.map((a) => this.animal(a, input)).join('');
         return `
             <div class="evo-player${me}" data-player-id="${p.id}">
                 <div class="evo-player-head" style="border-color: #${safeColor(p.color)}">
@@ -476,6 +519,15 @@ class TableView {
                 </div>
                 <div class="evo-animals">${body}</div>
             </div>`;
+    }
+    /** My row with a place marker before, between and after the animals. Positions are 1-based. */
+    rowWithSlots(animals, input) {
+        const slot = (position) => `<div class="evo-slot" data-slot="${position}" role="button" aria-label="${_('Put the animal here')}">+</div>`;
+        const parts = [slot(1)];
+        animals.forEach((a, i) => {
+            parts.push(this.animal(a, input), slot(i + 2));
+        });
+        return parts.join('');
     }
     animal(a, input) {
         const { selection, board } = input;
@@ -498,15 +550,16 @@ class TableView {
             ...Array(a.blue).fill('<span class="evo-token evo-token-blue" aria-hidden="true"></span>'),
         ].join('');
         const label = `${a.red + a.blue}/${a.foodNeed}`;
+        // Traits sit above the animal, the newest on top (owner decision, 2026-11-27).
         return `
             <div class="evo-animal-stack">
+                ${[...a.traits].reverse().map((t) => this.traitStrip(t)).join('')}
                 <div class="${classes.join(' ')}" data-animal-id="${a.id}" role="button"
                      aria-label="${_('Animal')} ${label}">
                     <div class="evo-tokens">${tokens}</div>
                     ${poisoned}
                     <div class="evo-food-label">${label}</div>
                 </div>
-                ${a.traits.map((t) => this.traitStrip(t)).join('')}
             </div>`;
     }
     /** The visible strip of a trait card: its chosen trait. A bottom face is the card turned 180 degrees. */
@@ -579,6 +632,7 @@ class Game {
         this.view = new TableView(document.getElementById('evo-table'), new CardArt(this.bga.images.getImgUrl()), {
             onCardClick: (cardId) => this.input.onCardClick?.(cardId),
             onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
+            onSlotClick: (position) => this.input.onSlotClick?.(position),
         });
         this.render();
         this.setupNotifications();
@@ -606,6 +660,10 @@ class Game {
     hand() {
         return this.board.hand;
     }
+    /** How many animals I have. */
+    myAnimalCount() {
+        return this.meId === null ? 0 : this.board.animals.filter((a) => a.ownerId === this.meId).length;
+    }
     /** Static data of the card in my hand with this id. */
     cardInfo(cardId) {
         const card = this.board.hand.find((c) => c.id === cardId);
@@ -628,7 +686,12 @@ class Game {
         this.dispatch({ type: 'foodBankRolled', size: args.size });
     }
     async notif_animalPlayed(args) {
-        this.dispatch({ type: 'animalPlayed', playerId: Number(args.player_id), animalId: Number(args.animal_id) });
+        this.dispatch({
+            type: 'animalPlayed',
+            playerId: Number(args.player_id),
+            animalId: Number(args.animal_id),
+            position: Number(args.position),
+        });
     }
     async notif_traitPlayed(args) {
         this.dispatch({

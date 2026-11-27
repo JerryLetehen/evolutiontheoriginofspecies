@@ -99,7 +99,7 @@ final class BgaBoardRepository implements BoardRepository
                 '(%d, %d, %d, %d, %d)',
                 $a->id,
                 $a->ownerId,
-                $a->position,
+                $a->position(),
                 $a->red(),
                 $a->blue(),
             ),

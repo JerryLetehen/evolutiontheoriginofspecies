@@ -35,7 +35,7 @@ final class BoardSnapshot
         return [
             'id' => $a->id,
             'ownerId' => $a->ownerId,
-            'position' => $a->position,
+            'position' => $a->position(),
             'red' => $a->red(),
             'blue' => $a->blue(),
             'foodNeed' => $a->foodNeed(),

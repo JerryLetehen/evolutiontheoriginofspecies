@@ -14,9 +14,13 @@ export interface Selection {
     animals: { [animalId: number]: AnimalMark };
     /** An animal that is already picked (for example the attacker). */
     selectedAnimalId: number | null;
+    /** Show the free places in my row (before, between and after my animals) for a new animal. */
+    slots: boolean;
 }
 
-export const NO_SELECTION: Selection = { cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null };
+export const NO_SELECTION: Selection = {
+    cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null, slots: false,
+};
 
 export interface PlayerInfo {
     id: number;
@@ -35,6 +39,7 @@ export interface TableInput {
 export interface TableHandlers {
     onCardClick(cardId: number): void;
     onAnimalClick(animalId: number): void;
+    onSlotClick(position: number): void;
 }
 
 /** Player names are typed by users, so never put them into HTML unescaped. */
@@ -79,6 +84,11 @@ export class TableView {
 
         this.root.addEventListener('click', (event) => {
             const target = event.target as HTMLElement;
+            const slot = target.closest<HTMLElement>('[data-slot]');
+            if (slot) {
+                handlers.onSlotClick(Number(slot.dataset.slot));
+                return;
+            }
             const card = target.closest<HTMLElement>('[data-card-id]');
             if (card && card.classList.contains('evo-selectable')) {
                 handlers.onCardClick(Number(card.dataset.cardId));
@@ -134,9 +144,12 @@ export class TableView {
         const passed = board.passed.includes(p.id) ? `<span class="evo-passed">${_('Passed')}</span>` : '';
         const first = board.firstPlayerId === p.id ? `<span class="evo-first">${_('First player')}</span>` : '';
         const me = input.meId === p.id ? ' evo-me' : '';
-        const body = animals.length === 0
-            ? `<div class="evo-empty">${_('No animals')}</div>`
-            : animals.map((a) => this.animal(a, input)).join('');
+        const slots = input.selection.slots && input.meId === p.id;
+        const body = slots
+            ? this.rowWithSlots(animals, input)
+            : animals.length === 0
+                ? `<div class="evo-empty">${_('No animals')}</div>`
+                : animals.map((a) => this.animal(a, input)).join('');
         return `
             <div class="evo-player${me}" data-player-id="${p.id}">
                 <div class="evo-player-head" style="border-color: #${safeColor(p.color)}">
@@ -147,6 +160,17 @@ export class TableView {
                 </div>
                 <div class="evo-animals">${body}</div>
             </div>`;
+    }
+
+    /** My row with a place marker before, between and after the animals. Positions are 1-based. */
+    private rowWithSlots(animals: AnimalState[], input: TableInput): string {
+        const slot = (position: number): string =>
+            `<div class="evo-slot" data-slot="${position}" role="button" aria-label="${_('Put the animal here')}">+</div>`;
+        const parts = [slot(1)];
+        animals.forEach((a, i) => {
+            parts.push(this.animal(a, input), slot(i + 2));
+        });
+        return parts.join('');
     }
 
     private animal(a: AnimalState, input: TableInput): string {
@@ -170,15 +194,16 @@ export class TableView {
             ...Array(a.blue).fill('<span class="evo-token evo-token-blue" aria-hidden="true"></span>'),
         ].join('');
         const label = `${a.red + a.blue}/${a.foodNeed}`;
+        // Traits sit above the animal, the newest on top (owner decision, 2026-11-27).
         return `
             <div class="evo-animal-stack">
+                ${[...a.traits].reverse().map((t) => this.traitStrip(t)).join('')}
                 <div class="${classes.join(' ')}" data-animal-id="${a.id}" role="button"
                      aria-label="${_('Animal')} ${label}">
                     <div class="evo-tokens">${tokens}</div>
                     ${poisoned}
                     <div class="evo-food-label">${label}</div>
                 </div>
-                ${a.traits.map((t) => this.traitStrip(t)).join('')}
             </div>`;
     }
 

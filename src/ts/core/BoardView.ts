@@ -44,7 +44,7 @@ export type BoardEvent =
     | { type: 'turnStarted'; turnNo: number; firstPlayerId: number }
     | { type: 'playerPassed'; playerId: number }
     | { type: 'foodBankRolled'; size: number }
-    | { type: 'animalPlayed'; playerId: number; animalId: number }
+    | { type: 'animalPlayed'; playerId: number; animalId: number; position: number }
     | { type: 'traitPlayed'; playerId: number; animalId: number; trait: TraitState; foodNeed: number }
     | { type: 'foodTaken'; animalId: number; foodBank: number }
     | { type: 'animalEaten'; attackerId: number; victimId: number; victimOwnerId: number; blueGained: number }
@@ -135,12 +135,14 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
             // The bank is filled when the feeding phase opens, so the pass flags start again.
             return { ...state, foodBank: event.size, passed: [] };
         case 'animalPlayed': {
-            const own = animalsOf(state, event.playerId);
-            const position = own.length === 0 ? 1 : Math.max(...own.map((a) => a.position)) + 1;
+            // Same renumbering as Board::addAnimal: the row stays 1..n, with the new animal at its place.
+            const moved = state.animals.map((a) => (
+                a.ownerId === event.playerId && a.position >= event.position ? { ...a, position: a.position + 1 } : a
+            ));
             const added: AnimalState = {
-                id: event.animalId, ownerId: event.playerId, position, red: 0, blue: 0, foodNeed: 1, traits: [],
+                id: event.animalId, ownerId: event.playerId, position: event.position, red: 0, blue: 0, foodNeed: 1, traits: [],
             };
-            return { ...leaveHand(state, event.playerId, event.animalId), animals: [...state.animals, added] };
+            return { ...leaveHand(state, event.playerId, event.animalId), animals: [...moved, added] };
         }
         case 'traitPlayed':
             return updateAnimal(

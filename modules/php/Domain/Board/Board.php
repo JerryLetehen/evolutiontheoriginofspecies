@@ -113,7 +113,7 @@ final class Board
             $this->animals,
             static fn (Animal $a): bool => $a->ownerId === $playerId
         ));
-        usort($own, static fn (Animal $a, Animal $b): int => $a->position <=> $b->position);
+        usort($own, static fn (Animal $a, Animal $b): int => $a->position() <=> $b->position());
 
         return $own;
     }
@@ -132,18 +132,36 @@ final class Board
         return $this->animals[$animalId];
     }
 
-    /** Puts a new animal at the end of the owner's row. The card id becomes the animal id. */
-    public function addAnimal(int $cardId, int $ownerId): Animal
+    /**
+     * Puts a new animal in the owner's row. The card id becomes the animal id.
+     * $position: 1 = leftmost, count + 1 = rightmost (default). Animals from there on move one place right.
+     */
+    public function addAnimal(int $cardId, int $ownerId, ?int $position = null): Animal
     {
         $this->assertKnown($ownerId);
         if (isset($this->animals[$cardId])) {
             throw new InvalidArgumentException("Animal $cardId already exists");
         }
-        $positions = array_map(static fn (Animal $a): int => $a->position, $this->animalsOf($ownerId));
-        $animal = new Animal($cardId, $ownerId, $positions === [] ? 1 : max($positions) + 1);
+        $row = $this->animalsOf($ownerId);
+        $position ??= count($row) + 1;
+        if ($position < 1 || $position > count($row) + 1) {
+            throw new InvalidArgumentException("No place $position in the row of $ownerId");
+        }
+        // Renumber the row 1..n with a gap at $position.
+        foreach ($row as $index => $existing) {
+            $place = $index + 1;
+            $existing->moveTo($place >= $position ? $place + 1 : $place);
+        }
+        $animal = new Animal($cardId, $ownerId, $position);
         $this->animals[$cardId] = $animal;
 
         return $animal;
+    }
+
+    /** Number of places a new animal can take in the player's row (between, before and after). */
+    public function slotCount(int $playerId): int
+    {
+        return count($this->animalsOf($playerId)) + 1;
     }
 
     public function removeAnimal(int $animalId): void

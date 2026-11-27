@@ -95,8 +95,10 @@ $evo-strip-share: 0.2;
 }
 
 // Animals sit in one row that scrolls sideways on narrow screens.
+// Animals line up at the bottom, so traits stacked above them do not shift the cards.
 .evo-animals {
     display: flex;
+    align-items: flex-end;
     gap: $evo-gap;
     overflow-x: auto;
     padding-bottom: 4px;
@@ -105,6 +107,24 @@ $evo-strip-share: 0.2;
 .evo-empty {
     font-style: italic;
     opacity: 0.6;
+}
+
+/********* Place markers for a new animal *********/
+
+.evo-slot {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-end;
+    width: 32px;
+    height: calc(#{$evo-card-w-phone} * #{$evo-card-ratio});
+    border: 2px dashed $evo-place;
+    border-radius: $evo-radius;
+    color: $evo-place;
+    font-size: 1.4em;
+    font-weight: bold;
+    cursor: pointer;
 }
 
 /********* Animal (card back) and its traits *********/
@@ -345,6 +365,10 @@ $evo-strip-share: 0.2;
     .evo-animal,
     .evo-card {
         width: $evo-card-w-desktop;
+        height: calc(#{$evo-card-w-desktop} * #{$evo-card-ratio});
+    }
+
+    .evo-slot {
         height: calc(#{$evo-card-w-desktop} * #{$evo-card-ratio});
     }
 

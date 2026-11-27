@@ -4,7 +4,8 @@ import { traitName } from '../ui/TraitNames';
 
 /**
  * PHP state: Development. Tap a card in your hand, then choose how to play it:
- * as an animal, or one of its traits. For a trait, tap the animal it goes on.
+ * - as an animal: tap the place in your row (before, between or after your animals),
+ * - as a trait: tap the animal it goes on.
  */
 export class Development {
     private active = false;
@@ -12,6 +13,8 @@ export class Development {
     private targets: { [cardId: number]: { [face: string]: number[] } } = {};
     private selectedCardId: number | null = null;
     private placingFace: FaceId | null = null;
+    /** Choosing where the new animal goes in my row. */
+    private placingAnimal = false;
 
     constructor(
         private readonly game: Game,
@@ -25,6 +28,7 @@ export class Development {
         this.targets = args._private?.traitTargets ?? {};
         this.selectedCardId = null;
         this.placingFace = null;
+        this.placingAnimal = false;
         this.show();
     }
 
@@ -36,6 +40,25 @@ export class Development {
     private onCardClick(cardId: number): void {
         this.selectedCardId = this.selectedCardId === cardId ? null : cardId;
         this.placingFace = null;
+        this.placingAnimal = false;
+        this.show();
+    }
+
+    private onSlotClick(position: number): void {
+        const cardId = this.selectedCardId;
+        if (cardId === null || !this.placingAnimal) {
+            return;
+        }
+        this.bga.actions.performAction('actPlayAnimal', { cardId, position });
+    }
+
+    /** With no animals there is only one place, so the card is played at once. */
+    private playAsAnimal(cardId: number): void {
+        if (this.game.myAnimalCount() === 0) {
+            this.bga.actions.performAction('actPlayAnimal', { cardId, position: 1 });
+            return;
+        }
+        this.placingAnimal = true;
         this.show();
     }
 
@@ -60,7 +83,13 @@ export class Development {
         const marks: { [animalId: number]: AnimalMark } = {};
         const cardId = this.selectedCardId;
 
-        if (cardId !== null && this.placingFace !== null) {
+        if (cardId !== null && this.placingAnimal) {
+            this.bga.statusBar.setTitle(_('${you} must choose a place for the animal'));
+            this.bga.statusBar.addActionButton(_('Cancel'), () => {
+                this.placingAnimal = false;
+                this.show();
+            }, { color: 'secondary' });
+        } else if (cardId !== null && this.placingFace !== null) {
             const face = this.placingFace;
             this.faceTargets(cardId, face).forEach((id) => { marks[id] = 'place'; });
             this.bga.statusBar.setTitle(_('${you} must choose an animal'));
@@ -69,8 +98,7 @@ export class Development {
                 this.show();
             }, { color: 'secondary' });
         } else if (cardId !== null) {
-            this.bga.statusBar.addActionButton(_('Play as animal'), () =>
-                this.bga.actions.performAction('actPlayAnimal', { cardId }));
+            this.bga.statusBar.addActionButton(_('Play as animal'), () => this.playAsAnimal(cardId));
             const info = this.game.cardInfo(cardId);
             (['top', 'bottom'] as FaceId[]).forEach((face) => {
                 const traitId = info?.[face] ?? null;
@@ -95,9 +123,14 @@ export class Development {
             });
         }
 
+        const choosing = this.placingFace !== null || this.placingAnimal;
         this.game.setInput(
-            { cards: this.placingFace === null, selectedCardId: cardId, animals: marks, selectedAnimalId: null },
-            { onCardClick: (id) => this.onCardClick(id), onAnimalClick: (id) => this.onAnimalClick(id) },
+            { cards: !choosing, selectedCardId: cardId, animals: marks, selectedAnimalId: null, slots: this.placingAnimal },
+            {
+                onCardClick: (id) => this.onCardClick(id),
+                onAnimalClick: (id) => this.onAnimalClick(id),
+                onSlotClick: (position) => this.onSlotClick(position),
+            },
         );
     }
 }

@@ -39,9 +39,31 @@ final class AnimalsOnBoardTest extends TestCase
         $board->addAnimal(41, 22);
         $board->addAnimal(42, 11);
 
-        $own = array_map(static fn (Animal $a): array => [$a->id, $a->position], $board->animalsOf(11));
+        $own = array_map(static fn (Animal $a): array => [$a->id, $a->position()], $board->animalsOf(11));
         self::assertSame([[40, 1], [42, 2]], $own);
-        self::assertSame(1, $board->animal(41)->position);
+        self::assertSame(1, $board->animal(41)->position());
+    }
+
+    public function testAnAnimalCanBePlacedBetweenOthers(): void
+    {
+        $board = new Board([11]);
+        $board->addAnimal(40, 11);
+        $board->addAnimal(41, 11);
+
+        $board->addAnimal(42, 11, position: 2);
+        $board->addAnimal(43, 11, position: 1);
+
+        $row = array_map(static fn (Animal $a): array => [$a->id, $a->position()], $board->animalsOf(11));
+        self::assertSame([[43, 1], [40, 2], [42, 3], [41, 4]], $row);
+    }
+
+    public function testAPlaceOutsideTheRowIsRejected(): void
+    {
+        $board = new Board([11]);
+        $board->addAnimal(40, 11);
+
+        $this->expectException(InvalidArgumentException::class);
+        $board->addAnimal(41, 11, position: 3);
     }
 
     public function testRemovedAnimalLeavesTheBoard(): void
