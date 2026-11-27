@@ -38,6 +38,8 @@ Guards:
 
 ### Slice 0: Walking skeleton
 
+Status: **done 2026-11-27.** All 10 Studio checks passed (owner), 20 PHPUnit tests pass.
+
 Goal: prove the plumbing, with no game rules.
 
 - Project builds. TypeScript and SCSS build to `modules/js/Game.js` and the CSS file. Config files load in Studio (`Reload game informations` shows no errors).

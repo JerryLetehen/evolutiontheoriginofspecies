@@ -23,6 +23,7 @@ Digital version of the board game *Evolution: The Origin of Species* (D. Knorre,
 
 ## Tools
 
+- `tools/bga-rm`: deletes stale files on the Studio server. Only files that are already gone from the project, and only after you type yes.
 - `tools/bga-pull`: downloads files from the Studio server with the system `sftp` (the VS Code SFTP extension fails to download on newer Node: "isDate is not a function"). Run `./tools/bga-pull --help`. Download only, never uploads or deletes.
 
 ## Sources
@@ -44,4 +45,4 @@ If two sources disagree, add the case to `open-questions.md`. Do not guess in co
 
 ## Status
 
-Spec draft. No game code yet. Update this file when a spec file is accepted.
+Slice 0 (walking skeleton) is done. Next: slice 1, animals and food (spec/12-implementation-plan.md).

@@ -13,3 +13,6 @@ img/cards/*
 # PHPUnit / Composer
 /vendor/
 /.phpunit.cache/
+
+# Python cache from tools/
+__pycache__/

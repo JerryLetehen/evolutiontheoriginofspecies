@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Delete stale FILES on the BGA Studio server (files you already removed from the project).
+
+Why: uploading never deletes. A file you removed locally stays on the server, and BGA can
+load it (for example an old state class with a clashing id).
+
+Usage (run from the project root):
+    tools/bga-rm modules/php/States/PlayerTurn.php modules/php/States/NextPlayer.php
+    tools/bga-rm --dry-run modules/php/States/PlayerTurn.php
+    tools/bga-rm --yes modules/php/States/PlayerTurn.php     # no question
+
+Safety:
+  * Files only. Folders are refused.
+  * It refuses any file that still exists in your local project. Delete it locally first.
+    So it can only remove server files that are already gone from the project.
+  * It shows what it found on the server and asks you to type "yes" (unless --yes).
+  * Same login rules as bga-pull: reads host, port, username, key path and remote folder
+    from .vscode/sftp.json, never the passphrase. Your key must be in the ssh agent:
+        ssh-add --apple-use-keychain <your private key path>
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def load_pull_module():
+    """Reuse the config and sftp helpers from tools/bga-pull (a file without .py)."""
+    loader = SourceFileLoader("bga_pull", str(HERE / "bga-pull"))
+    spec = importlib.util.spec_from_loader("bga_pull", loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def main() -> int:
+    pull = load_pull_module()
+    ap = argparse.ArgumentParser(description="Delete stale files on the BGA Studio server.")
+    ap.add_argument("paths", nargs="+", help="files, relative to the project root")
+    ap.add_argument("--dry-run", action="store_true", help="show the plan, do not connect")
+    ap.add_argument("--yes", action="store_true", help="do not ask for confirmation")
+    args = ap.parse_args()
+
+    s = pull.read_settings()
+    paths = [pull.clean_path(p) for p in args.paths]
+
+    for p in paths:
+        local = pull.ROOT / p
+        if local.exists():
+            sys.exit(f"Refused: {p} still exists in your local project. Delete it locally first.")
+
+    print(f"Server: {s['user']}@{s['host']}:{s['port']}  remote folder: {s['remote']}")
+    print("Would delete on the server:")
+    for p in paths:
+        print(f"  {s['remote']}/{p}")
+    if args.dry_run:
+        return 0
+
+    # 1. Check each file exists on the server and is a file, not a folder.
+    found: list[str] = []
+    for p in paths:
+        res = pull.run_batch(s, [f'ls -l "{s["remote"]}/{p}"'])
+        out = (res.stdout or "") + (res.stderr or "")
+        if res.returncode != 0:
+            print(f"  not on the server: {p}")
+            pull.auth_hint(out, s)
+            continue
+        listing = [ln for ln in res.stdout.splitlines() if ln.strip() and not ln.startswith("sftp>")]
+        if any(ln.startswith("d") for ln in listing):
+            sys.exit(f"Refused: {p} is a folder. This tool deletes files only.")
+        found.append(p)
+        print(f"  found: {p}")
+
+    if not found:
+        print("Nothing to delete.")
+        return 0
+
+    if not args.yes:
+        answer = input(f"Delete {len(found)} file(s) on the server? Type yes: ").strip().lower()
+        if answer != "yes":
+            print("Cancelled. Nothing was deleted.")
+            return 1
+
+    # 2. Delete.
+    res = pull.run_batch(s, [f'rm "{s["remote"]}/{p}"' for p in found])
+    out = ((res.stdout or "") + (res.stderr or "")).strip()
+    if res.returncode != 0:
+        print(out, file=sys.stderr)
+        pull.auth_hint(out, s)
+        return res.returncode
+    for p in found:
+        print(f"  deleted: {p}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
