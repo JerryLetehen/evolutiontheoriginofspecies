@@ -426,6 +426,11 @@ function escapeHtml(text) {
 function safeColor(color) {
     return /^[0-9a-fA-F]{6}$/.test(color) ? color : '000000';
 }
+/**
+ * Text label with the trait name under each trait strip. Off for now (owner, 2026-11-27): the art
+ * already shows the name. The name stays in the title and aria-label, so screen readers still read it.
+ */
+const SHOW_TRAIT_NAMES = false;
 /** Card types are ids from our own catalog: letters, digits and underscores only. */
 function safeType(type) {
     return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
@@ -569,10 +574,12 @@ class TableView {
         const face = t.face === 'bottom' ? ' evo-face-bottom' : '';
         const used = t.used ? ' evo-used' : '';
         const picture = url === null ? '' : `<div class="evo-strip-art${face}" style="background-image: url('${url}')"></div>`;
+        const name = traitName(t.traitId);
+        const label = SHOW_TRAIT_NAMES || url === null ? `<span class="evo-trait-name">${name}</span>` : '';
         return `
-            <div class="evo-trait${used}" data-zoom-type="${type}" data-zoom-face="${t.face}" title="${traitName(t.traitId)}">
+            <div class="evo-trait${used}" data-zoom-type="${type}" data-zoom-face="${t.face}" title="${name}" aria-label="${name}">
                 ${picture}
-                <span class="evo-trait-name">${traitName(t.traitId)}</span>
+                ${label}
             </div>`;
     }
     hand(input) {
