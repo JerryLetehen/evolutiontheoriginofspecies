@@ -123,7 +123,7 @@ Cards: faces with Fat Tissue (bottom side of several cards). Other faces stay di
 - Fat storage in a FED animal. Manual fat conversion (closing action). Automatic conversion at the player's last action.
 - `FoodService` with the fat rules. `NextFeedingPlayer` auto logic gets real use.
 
-Status: **built 2026-11-27, waiting for the Studio checklist.** Built after slice 3, so trait play already existed.
+Status: **done 2026-11-27.** All 10 Studio checks passed (owner). 98 PHPUnit tests pass on PHP 8.4. Fixed during the slice: new animal placement after a death (rows now close gaps), log lines for tokens stored as fat. Built after slice 3, so trait play already existed.
 
 What slice 2 contains in code (as built):
 
