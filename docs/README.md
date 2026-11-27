@@ -21,6 +21,10 @@ Digital version of the board game *Evolution: The Origin of Species* (D. Knorre,
 | 13 | [spec/open-questions.md](spec/open-questions.md) | Decisions we still owe |
 | 14 | [CODING_GUIDELINES.md](CODING_GUIDELINES.md) | PHP and SOLID rules for all code |
 
+## Tools
+
+- `tools/bga-pull`: downloads files from the Studio server with the system `sftp` (the VS Code SFTP extension fails to download on newer Node: "isDate is not a function"). Run `./tools/bga-pull --help`. Download only, never uploads or deletes.
+
 ## Sources
 
 - Rules: `docs/rules/rules_evo_eng.pdf`

@@ -48,6 +48,27 @@ Goal: prove the plumbing, with no game rules.
 
 Proves: how services reach state classes, the Deck component with string card ids, notifications, active player change.
 
+What slice 0 contains in code (as built):
+
+- A full, stubbed state machine: `NewTurn`, `NextDevelopmentPlayer`, `Development`, `RollFoodBank`, `NextFeedingPlayer`, `Feeding`, `AttackResponse`, `Extinction`, `DrawCards`, `EndScore`. The only move is pass. The game ends after 2 turns so a whole game can be played to the end screen.
+- Real turn logic in the domain: `Board` (turn order, pass flags, cursor), `FoodBankRule` (dice by player count), `DeckSize` (84 or 168). The rest is wiring: use cases in `Application/Turn`, `Services` as the composition root, a notification subscriber, board stored in BGA globals.
+- A deck of `blank` cards, dealt 6 per player. Hand and deck counts show in the client.
+- Client: TypeScript build, a view model with an event reducer (`core/BoardView.ts`), a status panel, one class per state.
+- Studio debug functions: `debug_goToState`, `debug_enterAttackResponse`, `debug_checkLongCardId`.
+
+Studio acceptance checklist (what the owner runs after uploading):
+
+1. Upload the PHP files, `modules/js/Game.js` and `evolutiontheoriginofspecies.css`. Click Reload on game informations, game options, statistics. None shows an error.
+2. Start a 2-player table. The board shows turn 1, the food bank at 0, 6 cards in hand.
+3. Both players pass in development. A notification says the food bank has N tokens (1 die + 2 = 3 to 8).
+4. Both pass in feeding. Turn 2 starts and the first player is the other player.
+5. Both pass through turn 2. The game ends and shows scores.
+6. Debug: `debug_checkLongCardId` says the long card id is OK.
+7. Debug: `debug_enterAttackResponse` with the other player's id. That player gets the "Use no defense" button. After clicking, the feeding phase goes on.
+8. Start an 8-player table. The deck count is 168 minus 48 = 120 at the start.
+9. Reload the page (F5) in the middle of a phase. The board and the pass list come back right.
+10. Browser console: no errors.
+
 ### Slice 1: Animals and food
 
 The whole deck is `blank` cards. The only moves are: play a card as an animal, take a red token, pass.
