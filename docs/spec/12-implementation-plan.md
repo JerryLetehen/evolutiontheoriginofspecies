@@ -195,7 +195,7 @@ Pure yes/no rules, no new player choices:
 
 Each gets scenario tests with every combination.
 
-Status: **built 2026-11-27, waiting for the Studio checklist.**
+Status: **done 2026-11-27.** Studio checks passed (owner), except two skipped by the owner: Burrowing in Studio (check 5) and the no-target attacker (check 6). Both are covered by unit tests (`TargetRulesTest`). Added during the slice: BGA player panels (hand, discard, first player, gray when passed) and the live score.
 
 What slice 4 contains in code (as built):
 

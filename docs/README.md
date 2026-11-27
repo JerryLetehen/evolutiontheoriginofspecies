@@ -46,4 +46,4 @@ If two sources disagree, add the case to `open-questions.md`. Do not guess in co
 
 ## Status
 
-Slices 0 to 3 are done (skeleton, animals and food, Fat Tissue, Carnivorous). Slice 4 (target rules) is built and waits for the Studio checklist (spec/12-implementation-plan.md).
+Slices 0 to 4 are done (skeleton, animals and food, Fat Tissue, Carnivorous, target rules). Next: slice 5, defenses (spec/12-implementation-plan.md).
