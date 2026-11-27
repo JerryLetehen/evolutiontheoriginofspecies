@@ -46,4 +46,4 @@ If two sources disagree, add the case to `open-questions.md`. Do not guess in co
 
 ## Status
 
-Slice 0 (walking skeleton) is done. Next: slice 1, animals and food (spec/12-implementation-plan.md).
+Slices 0 (walking skeleton) and 1 (animals and food) are done. Next: slice 2, Fat Tissue, or slice 3, Carnivorous (spec/12-implementation-plan.md).

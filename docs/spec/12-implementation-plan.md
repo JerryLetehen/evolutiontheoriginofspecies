@@ -73,7 +73,7 @@ Studio acceptance checklist (what the owner runs after uploading):
 
 ### Slice 1: Animals and food
 
-Status: **built 2026-11-27, waiting for the Studio checklist.**
+Status: **done 2026-11-27.** Studio checklist passed (owner). The 6-card draw check moved to slice 3. 51 PHPUnit tests pass on PHP 8.4. Added during the slice: a player with no animals must play a card before passing (open-questions.md, item 38).
 
 The whole deck is `blank` cards. The only moves are: play a card as an animal, take a red token, pass.
 
