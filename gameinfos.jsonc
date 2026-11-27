@@ -1,0 +1,51 @@
+{
+  // Game name. Capitalized (BGA code guideline).
+  "game_name": "Evolution: The Origin of Species",
+
+  // Publisher. TODO (owner): fill in the real publisher, its website and its BGG id.
+  // Special BGG ids: 171 public domain, 4 self-published, 772 prototype / looking for a publisher.
+  "publisher": "Rightgames RBG SIA",
+  "publisher_website": "https://boardgamegeek.com/boardgamepublisher/17748/rightgames-rbg-sia",
+  "publisher_bgg_id": 772,
+
+  // BoardGameGeek id of the game (https://boardgamegeek.com/boardgame/71021).
+  "bgg_id": 71021,
+
+  // Supported player counts. 2-4 players use one deck, 5-8 use two (docs/spec/07-cards.md).
+  "players": [2, 3, 4, 5, 6, 7, 8],
+
+  // No player count is clearly better or worse yet. Revisit after play tests.
+  "suggest_player_number": null,
+  "not_recommend_player_number": null,
+
+  // Duration in minutes. TODO: check after play tests. BGA adjusts it automatically from beta on.
+  "estimated_duration": 45,
+  "fast_additional_time": 60,
+  "medium_additional_time": 80,
+  "slow_additional_time": 100,
+
+  // Tie break rule (docs/spec/01-overview.md): more cards in the player's own discard pile wins.
+  // Stored in the auxiliary score (playerScoreAux). Keep this on one line.
+  "tie_breaker_description": "Number of cards in the discard pile",
+
+  // Every player is ranked.
+  "losers_not_ranked": false,
+  "solo_mode_ranked": false,
+
+  // English card art only for the first release (docs/spec/open-questions.md, item 22).
+  // Revisit with item 24 (language dependent games).
+  "language_dependency": false,
+
+  // Default player colors (hex, no #). At least 8, one per possible player.
+  "player_colors": ["ff0000", "008000", "0000ff", "ffa500", "982fff", "72c3b1", "e94190", "7b7b7b"],
+  "favorite_colors_support": true,
+
+  // Rematches rotate the player order, so the first player changes.
+  "disable_player_order_swap_on_rematch": false,
+
+  // Game interface width.
+  "game_interface_width": {
+    "min": 740,
+    "autoscale": true
+  }
+}

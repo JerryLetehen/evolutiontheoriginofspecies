@@ -1,0 +1,10 @@
+{
+  // No table options yet. The base game is the only content.
+  //
+  // When the first extension exists, add option 100 here (docs/spec/04-extensions.md):
+  //   - name: "Expansion" (named by topic, not "Enabled/Disabled")
+  //   - values: 1 = "Base game", 2 = the extension (nobeginner: true)
+  //   - default: 1 (base game)
+  //   - level: "major" (a game can have only one major option)
+  // Option ids are 100-199. Never change or reuse an id once the game is live.
+}

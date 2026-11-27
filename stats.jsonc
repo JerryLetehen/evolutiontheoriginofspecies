@@ -1,0 +1,39 @@
+{
+  // Statistics, see docs/spec/09-analytics.md. Ids must be 10 or greater.
+  // Never change or reuse an id once the game is live.
+  // Initialize every stat in setupNewGame.
+  "table": {
+    "turns_played": {
+      "id": 20,
+      "name": "Number of turns",
+      "type": "int"
+    }
+  },
+  "player": {
+    "animals_played": {
+      "id": 10,
+      "name": "Animals played",
+      "type": "int"
+    },
+    "traits_played": {
+      "id": 11,
+      "name": "Traits played",
+      "type": "int"
+    },
+    "animals_eaten": {
+      "id": 12,
+      "name": "Animals eaten",
+      "type": "int"
+    },
+    "animals_lost": {
+      "id": 13,
+      "name": "Animals lost",
+      "type": "int"
+    },
+    "food_taken": {
+      "id": 14,
+      "name": "Food tokens taken",
+      "type": "int"
+    }
+  }
+}

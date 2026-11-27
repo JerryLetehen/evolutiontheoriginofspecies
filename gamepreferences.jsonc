@@ -1,0 +1,5 @@
+{
+  // No user preferences yet. Add one only if it clearly helps many players
+  // (for example card size or animation speed).
+  // Preference ids are 100-199. Never change or reuse an id once the game is live.
+}
