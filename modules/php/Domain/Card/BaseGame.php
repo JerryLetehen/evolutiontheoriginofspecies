@@ -55,7 +55,7 @@ final class BaseGame
     }
 
     /**
-     * Defenses of the base game. Order and forced/optional come from defenseOrder().
+     * Defenses of the base game. The order comes from defenseOrder().
      *
      * @return list<DefenseRule>
      */
@@ -69,14 +69,14 @@ final class BaseGame
     }
 
     /**
-     * Mimicry is forced and runs first. The owner picks the order of Running and Tail Loss
-     * (open-questions.md, items 14, 29, 32).
+     * Mimicry runs first. The owner picks the order of Running and Tail Loss. Every usable defense
+     * must be used (open-questions.md, items 14, 29, 32).
      */
     public static function defenseOrder(): DefenseOrder
     {
         return new DefenseOrder(
-            forced: [Mimicry::ID],
-            optional: [Running::ID, TailLoss::ID],
+            first: [Mimicry::ID],
+            anyOrder: [Running::ID, TailLoss::ID],
         );
     }
 

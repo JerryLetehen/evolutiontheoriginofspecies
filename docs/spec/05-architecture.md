@@ -136,15 +136,15 @@ Defense traits run in a fixed, configurable order, not in `if` chains.
 
 ```
 DefenseOrder
-  forced:    [mimicry]            ordered list, runs first, no choice for the owner
-  optional:  [running, tail_loss] the owner picks the order and may skip
+  first:     [mimicry]            ordered list, runs first, no choice of order
+  anyOrder:  [running, tail_loss] the owner picks the order
 ```
 
 - It is data in the extension (`ruleModules()`), read by `AttackPipeline`. Changing the order is a data change, not a code change.
 - An extension adds its own defenses to either list, or inserts them at a position.
-- The config says if a `DefenseRule` is forced or optional, and where it goes. The rule itself does not know.
-- As built (slice 5): `BaseGame::defenseRules()` and `BaseGame::defenseOrder()`. `AttackResolver` runs them and acts only on the `DefenseResult` outcome (`escaped`, `failed`, `redirected`, `trait_dropped`), never on a trait id. A forced defense with one legal choice is applied without asking. The pending attack is saved in the `attack_context` global.
-- Today: Mimicry (forced) first. Running and Tail Loss are optional, so the owner picks the order (open-questions.md, items 14 and 32).
+- Every defense that can be used must be used (open-questions.md, item 14). The config says only the order. The rule itself does not know it.
+- As built (slice 5): `BaseGame::defenseRules()` and `BaseGame::defenseOrder()`. `AttackResolver` runs them and acts only on the `DefenseResult` outcome (`escaped`, `failed`, `redirected`, `trait_dropped`), never on a trait id. When only one defense is left and it has one legal choice, it is applied without asking. The pending attack is saved in the `attack_context` global.
+- Today: Mimicry first. Then Running and Tail Loss in the owner's order (open-questions.md, items 14 and 32).
 - A test checks that every `DefenseRule` is listed exactly once.
 
 ## Data model (draft)

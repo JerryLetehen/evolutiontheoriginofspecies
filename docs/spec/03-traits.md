@@ -57,14 +57,14 @@ An attack passes through these steps in order. Each step is its own rule class (
    - High Body Weight: attacker needs it.
    - Burrowing: the target cannot be attacked while it is FED. Hibernation makes an animal FED, so it counts. Mimicry cannot redirect to such an animal.
    - Symbiosis: target is not the protected animal while its symbiont lives.
-3. **Defense** (forced defenses run first, in the configured order. The owner then picks the order of the optional ones. See 05-architecture.md, Defense order):
+3. **Defense** (every usable defense must be used. Mimicry runs first. The owner then picks the order of the others. See 05-architecture.md, Defense order):
    - Running: roll. If 4-6, stop. The attack failed.
    - Mimicry: only on the first attack on this animal this turn. The owner must redirect to another own animal that passes step 2. If there is none, nothing happens. Go to step 2 with the new target.
    - Tail Loss: discard a trait. Attack ends. Attacker gets 1 blue.
 4. **Eat**: the target dies. Attacker gets 2 blue. Traits and links go to discard.
 5. **Reactions**: Poisonous marks the attacker. Scavenger gives 1 blue to one scavenger.
 
-If the owner uses a defense that fails (Running roll 1-3), they may still use another defense.
+If a defense fails (Running roll 1-3), the next usable defense must be used. There is no "use no defense" (open-questions.md, item 14).
 
 ## Timing details
 

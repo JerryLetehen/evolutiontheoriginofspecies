@@ -26,7 +26,6 @@ final class RuleViolation extends DomainException
     public const NO_ATTACK = 'no_attack';
     public const NOT_DEFENDER = 'not_defender';
     public const DEFENSE_NOT_ALLOWED = 'defense_not_allowed';
-    public const DEFENSE_REQUIRED = 'defense_required';
 
     public function __construct(public readonly string $reason)
     {

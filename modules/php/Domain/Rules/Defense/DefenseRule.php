@@ -8,7 +8,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 
 /**
  * A trait that reacts when its animal is attacked (docs/spec/05-architecture.md, Defense order).
- * Whether it is forced or optional, and in which order it runs, comes from DefenseOrder, not from here.
+ * In which order it runs comes from DefenseOrder, not from here. A usable defense must be used.
  * A rule changes only its own trait. AttackResolver applies the outcome (new target, reward, end).
  */
 interface DefenseRule

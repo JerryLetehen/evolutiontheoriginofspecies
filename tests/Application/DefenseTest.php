@@ -68,23 +68,22 @@ final class DefenseTest extends TestCase
 
     // ---- Running
 
-    public function testRunningWaitsForTheDefender(): void
+    public function testTwoDefensesWaitForTheDefenderToPickTheOrder(): void
     {
-        $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$this->trait('running')])]);
+        $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$this->trait('running'), $this->trait('tail_loss')])]);
 
         self::assertSame(22, $game->attack->run(11, 1, 2));
         $options = $game->defend->options();
-        self::assertTrue($options['canDecline']);
-        self::assertSame(['running'], array_map(static fn ($o): string => $o->traitId, $options['defenses']));
+        self::assertArrayNotHasKey('canDecline', $options, 'every defense must be used');
+        self::assertSame(['running', 'tail_loss'], array_map(static fn ($o): string => $o->traitId, $options['defenses']));
         self::assertTrue($game->board()->animal(1)->trait('carnivorous')->used, 'used whatever the result');
     }
 
     public function testRunningOnFourOrMoreEscapes(): void
     {
         $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$this->trait('running')])], rolls: [4]);
-        $game->attack->run(11, 1, 2);
 
-        self::assertNull($game->defend->run(22, 'running', 0));
+        self::assertNull($game->attack->run(11, 1, 2), 'Running alone rolls at once, no question');
 
         $board = $game->board();
         self::assertTrue($board->hasAnimal(2));
@@ -97,42 +96,30 @@ final class DefenseTest extends TestCase
     public function testRunningOnThreeOrLessFailsAndTheAnimalIsEaten(): void
     {
         $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$this->trait('running')])], rolls: [3]);
-        $game->attack->run(11, 1, 2);
 
-        self::assertNull($game->defend->run(22, 'running', 0), 'no defense left, so no second question');
+        self::assertNull($game->attack->run(11, 1, 2));
 
         self::assertFalse($game->board()->hasAnimal(2));
         self::assertSame(['attack_started', 'defense_used', 'animal_eaten'], $game->events->names());
         self::assertSame(3, $game->events->events[1]->data()['roll']);
     }
 
-    public function testDecliningMeansTheAnimalIsEaten(): void
-    {
-        $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$this->trait('running')])]);
-        $game->attack->run(11, 1, 2);
-
-        $game->defend->decline(22);
-
-        self::assertFalse($game->board()->hasAnimal(2));
-        self::assertSame(2, $game->board()->animal(1)->blue());
-    }
-
     public function testOnlyTheDefenderMayAnswer(): void
     {
-        $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$this->trait('running')])]);
+        $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$this->trait('running'), $this->trait('tail_loss')])]);
         $game->attack->run(11, 1, 2);
 
         $this->expectExceptionObject(new RuleViolation(RuleViolation::NOT_DEFENDER));
-        $game->defend->decline(11);
+        $game->defend->run(11, 'running', 0);
     }
 
-    public function testAnUnknownDefenseIsRefused(): void
+    public function testADefenseTheAnimalDoesNotHaveIsRefused(): void
     {
-        $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$this->trait('running')])]);
+        $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$this->trait('running'), $this->trait('tail_loss')])]);
         $game->attack->run(11, 1, 2);
 
         $this->expectExceptionObject(new RuleViolation(RuleViolation::DEFENSE_NOT_ALLOWED));
-        $game->defend->run(22, 'tail_loss', 0);
+        $game->defend->run(22, 'mimicry', 0);
     }
 
     // ---- Tail Loss
@@ -161,9 +148,8 @@ final class DefenseTest extends TestCase
     {
         $tail = $this->trait('tail_loss');
         $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$tail])]);
-        $game->attack->run(11, 1, 2);
 
-        $game->defend->run(22, 'tail_loss', $tail->cardId);
+        self::assertNull($game->attack->run(11, 1, 2), 'one trait to drop: no question');
 
         self::assertSame([], $game->board()->animal(2)->traits());
         self::assertFalse($game->events->events[1]->data()['card_used']);
@@ -187,8 +173,6 @@ final class DefenseTest extends TestCase
         $tail = $this->trait('tail_loss');
         $game = $this->game([$attacker, new Animal(2, 22, 1, traits: [$tail])]);
         $game->attack->run(11, 1, 2);
-
-        $game->defend->run(22, 'tail_loss', $tail->cardId);
 
         self::assertSame(1, $game->board()->animal(1)->fatTokens(), 'FED with empty fat: the token is fat');
     }
@@ -239,9 +223,7 @@ final class DefenseTest extends TestCase
         ]);
 
         self::assertSame(22, $game->attack->run(11, 1, 2));
-        $options = $game->defend->options();
-        self::assertFalse($options['canDecline']);
-        self::assertSame([3, 4], $options['defenses'][0]->choices);
+        self::assertSame([3, 4], $game->defend->options()['defenses'][0]->choices);
 
         $game->defend->run(22, 'mimicry', 4);
 
@@ -249,18 +231,17 @@ final class DefenseTest extends TestCase
         self::assertTrue($game->board()->hasAnimal(3));
     }
 
-    public function testForcedMimicryCannotBeDeclined(): void
+    public function testMimicryComesBeforeTheOtherDefenses(): void
     {
         $game = $this->game([
             $this->carnivore(1, 11),
-            new Animal(2, 22, 1, traits: [$this->trait('mimicry')]),
+            new Animal(2, 22, 1, traits: [$this->trait('mimicry'), $this->trait('running')]),
             new Animal(3, 22, 2),
             new Animal(4, 22, 3),
         ]);
         $game->attack->run(11, 1, 2);
 
-        $this->expectExceptionObject(new RuleViolation(RuleViolation::DEFENSE_REQUIRED));
-        $game->defend->decline(22);
+        self::assertSame(['mimicry'], array_map(static fn ($o): string => $o->traitId, $game->defend->options()['defenses']));
     }
 
     public function testMimicryWithNoLegalAnimalStaysAndIsNotUsedUp(): void
@@ -271,9 +252,9 @@ final class DefenseTest extends TestCase
             new Animal(3, 22, 2, traits: [$this->trait('camouflage')]),
         ], rolls: [6]);
 
-        self::assertSame(22, $game->attack->run(11, 1, 2), 'Running is next');
-        $game->defend->run(22, 'running', 0);
+        self::assertNull($game->attack->run(11, 1, 2), 'Mimicry does nothing, Running rolls at once');
 
+        self::assertTrue($game->board()->hasAnimal(2));
         self::assertFalse($game->board()->animal(2)->trait('mimicry')->used);
     }
 
@@ -285,8 +266,7 @@ final class DefenseTest extends TestCase
             new Animal(2, 22, 1, traits: [$this->trait('mimicry'), $this->trait('tail_loss')]),
             new Animal(3, 22, 2, traits: [$this->trait('running')]),
         ], rolls: [5]);
-        $game->attack->run(11, 1, 2);            // redirected to 3, Running asks
-        $game->defend->run(22, 'running', 0);    // 3 escapes
+        $game->attack->run(11, 1, 2);            // redirected to 3, Running rolls 5: escapes
 
         self::assertSame(22, $game->attack->run(11, 5, 2));
 
@@ -351,13 +331,17 @@ final class DefenseTest extends TestCase
         self::assertFalse($game->board()->hasAnimal(3));
     }
 
-    public function testAZombieDefenderUsesNoOptionalDefense(): void
+    public function testAZombieDefenderUsesEveryDefenseInOrder(): void
     {
-        $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$this->trait('running'), $this->trait('tail_loss')])]);
+        $running = $this->trait('running');
+        $game = $this->game([$this->carnivore(1, 11), new Animal(2, 22, 1, traits: [$running, $this->trait('tail_loss')])], rolls: [2]);
         $game->attack->run(11, 1, 2);
 
+        self::assertSame(22, $game->defend->zombie(22), 'Running failed, Tail Loss is left');
         self::assertNull($game->defend->zombie(22));
 
-        self::assertFalse($game->board()->hasAnimal(2));
+        self::assertTrue($game->board()->hasAnimal(2));
+        self::assertSame(['failed', 'trait_dropped'], $this->results($game));
+        self::assertSame($running->cardId, $game->events->events[2]->data()['dropped_card_id'], 'the first trait');
     }
 }

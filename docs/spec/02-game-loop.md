@@ -138,7 +138,7 @@ Rules for state classes:
 
 - A state class only checks input, calls a service, and returns the next state. Rules live in the domain layer (05-architecture.md).
 - Every `act*` method checks all input.
-- Every active state has a `zombie()` method. In `AttackResponse` it uses no optional defense, and a forced Mimicry goes to the first legal animal (open-questions.md, item 45). In other states it passes if passing is allowed, otherwise it takes the simplest legal action.
+- Every active state has a `zombie()` method. In `AttackResponse` it uses every defense in the configured order, each with the first legal choice (open-questions.md, items 15, 45). In other states it passes if passing is allowed, otherwise it takes the simplest legal action.
 - `getArgs()` returns what the client needs: legal cards, legal targets, food left.
 
 ### Pass tracking
@@ -147,7 +147,7 @@ Store `passed` per player and per phase in globals. Reset in `NewTurn` (developm
 
 ### Interrupts
 
-`AttackResponse` is entered from `Feeding`. The active player changes to the defender. After the defender decides, the game returns to `Feeding` for the attacker's next round. The defender chooses which defense to use and in which order (Running, Mimicry, Tail Loss), or none. Decided: open-questions.md, item 14. Only the die roll of Running is automatic: the server rolls. If the animal has no usable defense, the state is skipped and the animal is eaten.
+`AttackResponse` is entered from `Feeding`. The active player changes to the defender. After the defender decides, the game returns to `Feeding` for the attacker's next round. Every defense that can be used must be used. Mimicry comes first. The defender chooses the order of Running and Tail Loss, and the trait Tail Loss drops. Decided: open-questions.md, item 14 (changed 2026-11-28: no "use no defense"). Only the die roll of Running is automatic: the server rolls. If there is nothing to choose (no defense, or one defense with one choice), the state is skipped.
 
 ### Who decides, by trait
 
@@ -156,7 +156,7 @@ Store `passed` per player and per phase in globals. Reset in `NewTurn` (developm
 | Always on, no choice | High Body Weight, Sharp Vision, Camouflage, Swimming, Parasite, Poisonous, Symbiosis protection | Nobody. The rules apply them. |
 | Triggered, no choice | Communication, Cooperation, Scavenger | Nobody. They fire when their condition is met. |
 | Owner chooses in own feeding turn | Carnivorous (target), Fat Tissue (convert), Grazing, Piracy (target), Hibernation | The owner. |
-| Defender chooses when attacked | Running (use or not), Tail Loss (use or not, and which trait), Mimicry (forced redirect, defender picks the new target) | The defender, in `AttackResponse`. |
+| Defender chooses when attacked | Running and Tail Loss (the order, and which trait for Tail Loss), Mimicry (defender picks the new target). Every usable defense must be used (open-questions.md, item 14). | The defender, in `AttackResponse`. |
 
 A trait that needs no decision never creates a state or a prompt.
 

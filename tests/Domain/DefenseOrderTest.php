@@ -28,9 +28,9 @@ final class DefenseOrderTest extends TestCase
         self::assertSame(array_unique($listed), $listed, 'no trait twice');
     }
 
-    public function testMimicryIsForcedAndFirst(): void
+    public function testMimicryIsFirst(): void
     {
-        self::assertSame(['mimicry'], BaseGame::defenseOrder()->forced);
+        self::assertSame(['mimicry'], BaseGame::defenseOrder()->first);
     }
 
     public function testEveryDefenseIsAKnownTrait(): void

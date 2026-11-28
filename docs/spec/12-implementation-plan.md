@@ -223,7 +223,7 @@ Studio acceptance checklist (slice 4):
 - Tail Loss (choice of the trait to discard).
 - Mimicry (forced redirect, defender picks the target, once per turn).
 - `DefenseOrder` configuration and the "every defense listed once" test.
-- Zombie defender: no defense is used.
+- Zombie defender: uses every defense in order, first legal choice.
 
 This is the hardest slice. Prototype `AttackResponse` early in Studio (even with one fake defense) while doing slice 3.
 
@@ -232,28 +232,28 @@ Status: **built 2026-11-27, Studio checks pending.**
 What slice 5 contains in code (as built):
 
 - Traits switched on: Running, Tail Loss, Mimicry (4 cards each per set).
-- `Domain/Rules/Defense/`: `DefenseRule` interface, one class per defense (`Running`, `TailLoss`, `Mimicry`), `DefenseOrder` (data: forced [mimicry], optional [running, tail_loss]), `AttackResolver`, `PendingAttack` (saved in the `attack_context` global).
+- `Domain/Rules/Defense/`: `DefenseRule` interface, one class per defense (`Running`, `TailLoss`, `Mimicry`), `DefenseOrder` (data: first [mimicry], anyOrder [running, tail_loss]), `AttackResolver`, `PendingAttack` (saved in the `attack_context` global).
 - `Predation` is split: `begin()` checks the attack and uses the Carnivorous, `eat()` eats the final target.
-- Application: `Attack` starts the attack and returns the defender id when the defender must choose. `Defend` answers it (`run`, `decline`, `zombie`). `AttackFlow` is shared: it applies forced defenses with one choice, and eats when no defense is left.
+- Application: `Attack` starts the attack and returns the defender id when the defender must choose. `Defend` answers it (`run`, `zombie`). Every usable defense must be used, so there is no decline (owner, 2026-11-28). `AttackFlow` is shared: it applies a lone defense with one choice, and eats when no defense is left.
 - `Feeding::actAttack` makes the defender active and goes to `AttackResponse`. `AttackResponse` comes back to itself while a choice is left (for example Tail Loss after a failed Running), else to `NextFeedingPlayer`, which goes on from the attacker.
-- The state is skipped when there is no choice: no defense, or a forced Mimicry with only one legal animal.
-- Zombie defender: forced Mimicry with the first legal animal, no optional defense (open-questions.md, item 45, to confirm).
+- The state is skipped when there is nothing to choose: no defense, or one defense with one choice (Running alone, Mimicry with one legal animal, Tail Loss with only itself).
+- Zombie defender: every defense in order, each with the first legal choice (open-questions.md, items 15, 45).
 - Events `attack_started` and `defense_used`, each with one log line. The client reducer handles `defense_used` by its fields (turned card, dropped card, attacker reward), not by trait.
-- Client: `States/AttackResponse.ts`. One defense with a pick shows the picks at once. Several defenses: a button each. Tail Loss highlights the traits of the attacked animal. "Use no defense" asks for confirmation.
+- Client: `States/AttackResponse.ts`. One defense with a pick shows the picks at once. Several defenses: a button each. Tail Loss highlights the traits of the attacked animal. No "Use no defense" button.
 - Removed: `debug_enterAttackResponse` (the real flow replaces it; `AttackResponse` needs a pending attack) and the unused `PassOnlyState` client class. Do not use `debug_goToState(42)` either.
-- Tests: 141 PHPUnit tests (`DefenseTest` with every scenario of 06-testing.md, `DefenseOrderTest`).
+- Tests: 140 PHPUnit tests (`DefenseTest` with every scenario of 06-testing.md, `DefenseOrderTest`).
 
 Studio acceptance checklist (slice 5):
 
 1. Upload `modules/` and the CSS. Start a new 2-player table. Use `debug_giveCard` for `running`, `tail_loss`, `mimicry` and a Carnivorous card (for example `poisonous__carnivorous`).
-2. Running: attack an animal with Running. The defender becomes active and gets "Use Running" and "Use no defense". Use Running: the log shows the roll. On 4-6 the animal stays and the attacker gets nothing; on 1-3 it is eaten.
-3. Tail Loss: attack an animal with Tail Loss and one more trait. Use Tail Loss, tap a highlighted trait. The trait is gone, the defender's discard grows by 1, the attacker gets 1 blue, the animal stays.
-4. Running and Tail Loss on one animal: either order works. After a failed Running, Tail Loss is still offered.
+2. Running alone: attack an animal with only Running. Nobody is asked: the log shows the roll. On 4-6 the animal stays and the attacker gets nothing; on 1-3 it is eaten.
+3. Tail Loss: attack an animal with Tail Loss and one more trait. The defender must tap a highlighted trait. No "Use no defense" button. The trait is gone, the defender's discard grows by 1, the attacker gets 1 blue, the animal stays.
+4. Running and Tail Loss on one animal: the defender gets "Use Running" and "Use Tail Loss", and nothing else. Either order works. After a failed Running, Tail Loss must be used.
 5. Mimicry with one other own animal that can be attacked: no question, the log says the attack was sent on, the other animal is eaten, Mimicry is turned.
-6. Mimicry with two or more legal animals: the defender must tap one. No "Use no defense" button.
+6. Mimicry with two or more legal animals: the defender must tap one.
 7. Mimicry with no legal animal (for example the only other animal has Camouflage): the attack stays, Mimicry is not turned.
 8. After any attack, the feeding turn goes to the player after the attacker.
-9. Zombie: make the defender a zombie (Studio debug arrow) while asked. The animal is eaten (or Mimicry sends the attack to the first animal).
+9. Zombie: make the defender a zombie (Studio debug arrow) while asked. The game uses the defenses in order (Mimicry, Running, Tail Loss), each with the first choice.
 10. F5 while the defender is asked: the same buttons come back. F5 later: dropped traits and turned Mimicry look right.
 11. Phone size and browser console: no problems.
 
@@ -295,7 +295,7 @@ What we have today (level 0, "pass unless a move is required"):
 |---|---|
 | Development | Passes. If it has no animals and must play, plays its first card as an animal at place 1. |
 | Feeding | Passes when allowed (hungry animals eat their fat). Else takes food for its first hungry animal. Never attacks. |
-| AttackResponse | Uses no defense (open-questions.md, item 15). |
+| AttackResponse | Uses every defense in order, first legal choice (open-questions.md, items 15, 45). |
 
 Plan:
 

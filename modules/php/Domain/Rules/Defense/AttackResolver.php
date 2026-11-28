@@ -13,9 +13,9 @@ use InvalidArgumentException;
 /**
  * Runs an attack through the defenses (docs/spec/03-traits.md, attack pipeline step 3).
  * The pending attack lives on the Board, so it survives between requests.
- * Forced defenses come first, in DefenseOrder. While one can be used, it is the only option.
- * Then the owner may use the optional ones in any order, or none. The resolver knows no trait:
- * it acts on DefenseResult only.
+ * Every defense that can be used must be used (owner, 2026-11-28). The `first` ones in DefenseOrder
+ * come first: while one can be used, it is the only option. Then the owner picks the order of the
+ * others. The resolver knows no trait: it acts on DefenseResult only.
  */
 final class AttackResolver
 {
@@ -49,29 +49,21 @@ final class AttackResolver
     public function options(Board $board): array
     {
         $attack = $this->pending($board);
-        foreach ($this->order->forced as $traitId) {
-            $option = $this->option($board, $attack, $traitId, true);
+        foreach ($this->order->first as $traitId) {
+            $option = $this->option($board, $attack, $traitId);
             if ($option !== null) {
                 return [$option];
             }
         }
         $out = [];
-        foreach ($this->order->optional as $traitId) {
-            $option = $this->option($board, $attack, $traitId, false);
+        foreach ($this->order->anyOrder as $traitId) {
+            $option = $this->option($board, $attack, $traitId);
             if ($option !== null) {
                 $out[] = $option;
             }
         }
 
         return $out;
-    }
-
-    /** The defender has to use a forced defense, so they may not decline. */
-    public function mustDefend(Board $board): bool
-    {
-        $options = $this->options($board);
-
-        return $options !== [] && $options[0]->forced;
     }
 
     public function defenderId(Board $board): int
@@ -141,7 +133,7 @@ final class AttackResolver
         return $this->predation->eat($board, $attack->attackerId, $attack->targetId);
     }
 
-    private function option(Board $board, PendingAttack $attack, string $traitId, bool $forced): ?DefenseOption
+    private function option(Board $board, PendingAttack $attack, string $traitId): ?DefenseOption
     {
         $card = $board->animal($attack->targetId)->trait($traitId);
         if ($card === null) {
@@ -150,7 +142,7 @@ final class AttackResolver
         $rule = $this->rules[$traitId];
         $choices = $rule->choices($board, $attack);
 
-        return $choices === [] ? null : new DefenseOption($traitId, $card->cardId, $forced, $rule->choiceKind(), $choices);
+        return $choices === [] ? null : new DefenseOption($traitId, $card->cardId, $rule->choiceKind(), $choices);
     }
 
     private function pending(Board $board): PendingAttack

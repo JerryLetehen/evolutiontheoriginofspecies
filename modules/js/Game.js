@@ -210,7 +210,8 @@ function traitName(traitId) {
 }
 
 /**
- * PHP state: AttackResponse. The owner of the attacked animal answers.
+ * PHP state: AttackResponse. The owner of the attacked animal picks the next defense. Every usable
+ * defense must be used, so there is no "use no defense" button. Only the order is the owner's choice.
  * The input comes from the defense kind, not from the trait: 'none' is a button, 'animal' is a tap on
  * a highlighted animal, 'trait' is a tap on a highlighted trait of the attacked animal.
  * One defense with a pick: the picks show at once. Several defenses: a button each, then the pick.
@@ -220,7 +221,7 @@ class AttackResponse {
         this.game = game;
         this.bga = bga;
         this.active = false;
-        this.options = { attackerId: 0, targetId: 0, canDecline: false, defenses: [] };
+        this.options = { attackerId: 0, targetId: 0, defenses: [] };
         /** The defense whose pick is shown, or null for the button list. */
         this.picking = null;
     }
@@ -229,7 +230,6 @@ class AttackResponse {
         this.options = {
             attackerId: Number(args.attackerId),
             targetId: Number(args.targetId),
-            canDecline: Boolean(args.canDecline),
             defenses: (args.defenses ?? []).map((d) => ({ ...d, cardId: Number(d.cardId), choices: d.choices.map(Number) })),
         };
         this.reset();
@@ -269,7 +269,7 @@ class AttackResponse {
             }
         }
         else {
-            this.bga.statusBar.setTitle(_('${you} must answer the attack'));
+            this.bga.statusBar.setTitle(_('${you} must choose which defense to use first'));
             this.options.defenses.forEach((d) => {
                 const label = _('Use ${trait}').replace('${trait}', traitName(d.traitId));
                 this.bga.statusBar.addActionButton(label, () => {
@@ -281,12 +281,6 @@ class AttackResponse {
                         this.show();
                     }
                 });
-            });
-        }
-        if (this.options.canDecline) {
-            this.bga.statusBar.addActionButton(_('Use no defense'), () => this.game.send('actDecline', {}, () => this.reset()), {
-                color: 'alert',
-                confirm: _('Your animal will be eaten. Use no defense?'),
             });
         }
         this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.targetId, slots: false, traits }, {

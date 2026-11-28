@@ -89,8 +89,6 @@ interface DefenseArgs {
     traitId: string;
     /** The defense trait card on the attacked animal. */
     cardId: number;
-    /** Forced (Mimicry): it must be used, no decline. */
-    forced: boolean;
     /** none: just use it. animal: pick an animal id. trait: pick a trait card id of the attacked animal. */
     kind: 'none' | 'animal' | 'trait';
     choices: number[];
@@ -99,7 +97,6 @@ interface DefenseArgs {
 interface AttackResponseArgs {
     attackerId: number;
     targetId: number;
-    canDecline: boolean;
     defenses: DefenseArgs[];
 }
 

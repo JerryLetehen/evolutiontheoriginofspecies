@@ -39,12 +39,10 @@ class AttackResponse extends GameState
         return [
             'attackerId' => $options['attackerId'],
             'targetId' => $options['targetId'],
-            'canDecline' => $options['canDecline'],
             'defenses' => array_map(
                 static fn (DefenseOption $o): array => [
                     'traitId' => $o->traitId,
                     'cardId' => $o->cardId,
-                    'forced' => $o->forced,
                     'kind' => $o->kind->value,
                     'choices' => $o->choices,
                 ],
@@ -67,19 +65,7 @@ class AttackResponse extends GameState
         return $defenderId === null ? NextFeedingPlayer::class : AttackResponse::class;
     }
 
-    #[PossibleAction]
-    public function actDecline(int $activePlayerId): string
-    {
-        try {
-            $this->game->services->defend->decline($activePlayerId);
-        } catch (RuleViolation $e) {
-            throw UserMessages::exception($e);
-        }
-
-        return NextFeedingPlayer::class;
-    }
-
-    /** A defender who left: forced defenses use the first legal choice, optional ones are not used (items 15, 45). */
+    /** A defender who left uses the defenses in the configured order, each with the first legal choice (items 15, 45). */
     function zombie(int $playerId): string
     {
         return $this->game->services->defend->zombie($playerId) === null

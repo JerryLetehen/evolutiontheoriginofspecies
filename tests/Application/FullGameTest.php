@@ -19,7 +19,7 @@ use Tests\Support\TestGame;
  * deck (enabled cards plus blank filler, shuffled with a fixed seed).
  * Development: play a trait if one fits, else an animal, at most 2 cards per turn.
  * Feeding: attack if possible, else feed the first hungry animal, else store fat, else pass.
- * Defenders answer like a player who left: forced defenses only.
+ * Defenders answer like a player who left: each defense in order, first choice.
  */
 final class FullGameTest extends TestCase
 {
@@ -37,7 +37,7 @@ final class FullGameTest extends TestCase
         $players = range(101, 100 + $playerCount);
         $cards = $this->realDeck($playerCount);
         $cards->dealStart($players, 6);
-        $game = new TestGame(new Board($players), $cards, array_fill(0, 4 * self::MAX_TURNS, 3));
+        $game = new TestGame(new Board($players), $cards, array_fill(0, 4 * self::MAX_TURNS, 3), array_fill(0, 1000, 3));
 
         $turns = 0;
         do {

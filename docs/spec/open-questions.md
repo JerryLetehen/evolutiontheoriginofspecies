@@ -17,8 +17,8 @@ Status: **Open** or **Decided**. A decided item wins over every other source. Ad
 | 11 | Piracy: may it take from the owner's own animals? | Decided 2026-11-21 | Yes, any other animal. |
 | 12 | Symbiosis: if the symbiont is eaten, does the partner lose protection? | Decided 2026-11-21 | Yes. |
 | 13 | Tail Loss with only the Tail Loss card: may it discard itself? | Decided 2026-11-21 | Yes. |
-| 14 | Running fails, then Mimicry or Tail Loss. Any order? | Decided 2026-11-21 | The owner picks the order. |
-| 15 | Defender times out or leaves during `AttackResponse`. | Decided 2026-11-27 | No defense is used and the animal is eaten. BGA's normal clock applies. |
+| 14 | Running fails, then Mimicry or Tail Loss. Any order? | Decided 2026-11-21, changed 2026-11-28 | The owner picks the order of Running and Tail Loss, but must use every defense that can be used. There is no "use no defense" (owner, 2026-11-28). Mimicry still comes first. |
+| 15 | Defender times out or leaves during `AttackResponse`. | Decided 2026-11-27, changed 2026-11-28 | Defenses are not optional any more (item 14), so the game uses them for the player in the configured order (Mimicry, Running, Tail Loss), each with the first legal choice. BGA's normal clock applies. |
 | 16 | Extensions: names, cards, rules. | Open | Base game first. Extensions add cards and some rules. Owner will provide each one later. How it works on BGA: see 04-extensions.md. |
 | 17 | Undo of a card play before the next player acts. | Decided 2026-11-21 | No undo. |
 | 18 | Is the English art final? | Open | No (2026-11-27). More changes are coming. Re-check `07-cards.md` and the trait texts when new art arrives. |
@@ -48,7 +48,7 @@ Status: **Open** or **Decided**. A decided item wins over every other source. Ad
 | 42 | Must a pairwise trait (Communication, Cooperation, Symbiosis) join two neighbor animals, or any two of the player's animals? The owner places animals next to each other to prepare pairs, which suggests neighbors. The rules PDF does not say. | Open | Default for slice 6: any two of the player's animals. Ask the author together with item 41. |
 | 43 | Scavenger with Fat Tissue: a FED Scavenger with an empty Fat Tissue, when another animal is eaten. Does it get the blue token into its fat? | Open | Owner's working rule (2026-11-27): yes, any Scavenger that can still take a token (not FED, or free fat) counts, in the usual order. Confirm with the game's author. |
 | 44 | Scavenger and Swimming: does a swimming Scavenger get the blue token when a land animal is eaten (and a land Scavenger when a swimmer is eaten)? | Open | Today: yes. Swimming only limits attacks, and the Scavenger card sets no condition on the eaten animal. Owner will confirm with the game's author. |
-| 45 | A defender who left the game (zombie) or timed out, and Mimicry is forced with several legal animals. Which animal gets the attack? | Open | Item 15 says a zombie uses no defense, but Mimicry is forced, and with one legal animal the game redirects without asking anyway. Today (slice 5): the zombie uses the forced Mimicry with the first legal animal in table order, and uses no optional defense (Running, Tail Loss). |
+| 45 | A defender who left the game (zombie) or timed out: which animal gets a Mimicry redirect, and which trait does Tail Loss drop? | Open | Today: the first legal animal in table order, and the first trait played on the animal. A smarter pick (for example the cheapest trait) can come with the zombie upgrade in slice 8. |
 
 ## How to close an item
 

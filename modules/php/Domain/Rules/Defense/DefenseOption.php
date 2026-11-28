@@ -12,15 +12,13 @@ final readonly class DefenseOption
         public string $traitId,
         /** The defense trait card on the attacked animal. */
         public int $cardId,
-        public bool $forced,
         public ChoiceKind $kind,
         public array $choices,
     ) {
     }
 
-    /** A forced defense with one choice needs no player decision, so the game applies it. */
-    public function isAutomatic(): bool
+    public function hasOneChoice(): bool
     {
-        return $this->forced && count($this->choices) === 1;
+        return count($this->choices) === 1;
     }
 }

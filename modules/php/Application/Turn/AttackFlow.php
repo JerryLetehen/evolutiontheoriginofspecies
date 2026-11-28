@@ -30,7 +30,8 @@ final class AttackFlow
     }
 
     /**
-     * Applies forced defenses that need no decision. If no defense is left, the target is eaten.
+     * Applies a defense when it is the only one and has one choice: nothing to decide.
+     * If no defense is left, the target is eaten.
      * Returns the defender's player id if they must answer, null when the attack is over.
      */
     public function proceed(Board $board): ?int
@@ -42,7 +43,7 @@ final class AttackFlow
 
                 return null;
             }
-            if (count($options) !== 1 || !$options[0]->isAutomatic()) {
+            if (count($options) !== 1 || !$options[0]->hasOneChoice()) {
                 $this->boards->save($board);
 
                 return $this->resolver->defenderId($board);

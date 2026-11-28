@@ -11,9 +11,9 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\DefenseOption;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
 /**
- * AttackResponse: the owner of the attacked animal uses a defense, or none (open-questions.md, item 14).
- * A forced defense (Mimicry) cannot be declined. A defender who left uses the forced one with the first
- * legal choice and declines the rest (items 15, 45).
+ * AttackResponse: the owner of the attacked animal picks which defense to use next, and its choice.
+ * Every usable defense must be used, so there is no decline (open-questions.md, item 14).
+ * A defender who left uses the defenses in DefenseOrder with the first legal choice (items 15, 45).
  */
 final class Defend
 {
@@ -24,7 +24,7 @@ final class Defend
     ) {
     }
 
-    /** @return array{attackerId: int, targetId: int, canDecline: bool, defenses: list<DefenseOption>} */
+    /** @return array{attackerId: int, targetId: int, defenses: list<DefenseOption>} */
     public function options(): array
     {
         $board = $this->boards->load();
@@ -36,7 +36,6 @@ final class Defend
         return [
             'attackerId' => $attack->attackerId,
             'targetId' => $attack->targetId,
-            'canDecline' => !$this->resolver->mustDefend($board),
             'defenses' => $this->resolver->options($board),
         ];
     }
@@ -50,27 +49,16 @@ final class Defend
         return $this->flow->proceed($board);
     }
 
-    /** Uses no (more) defense: the animal is eaten. */
-    public function decline(int $playerId): void
-    {
-        $board = $this->loadFor($playerId);
-        if ($this->resolver->mustDefend($board)) {
-            throw new RuleViolation(RuleViolation::DEFENSE_REQUIRED);
-        }
-        $this->flow->eat($board);
-    }
-
     /** A defender who left the game. Returns like run(). */
     public function zombie(int $playerId): ?int
     {
         $board = $this->loadFor($playerId);
         $options = $this->resolver->options($board);
-        if ($options !== [] && $options[0]->forced) {
-            return $this->run($playerId, $options[0]->traitId, $options[0]->choices[0]);
+        if ($options === []) {
+            return $this->flow->proceed($board);
         }
-        $this->decline($playerId);
 
-        return null;
+        return $this->run($playerId, $options[0]->traitId, $options[0]->choices[0]);
     }
 
     private function loadFor(int $playerId): Board
