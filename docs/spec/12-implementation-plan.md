@@ -227,7 +227,7 @@ Studio acceptance checklist (slice 4):
 
 This is the hardest slice. Prototype `AttackResponse` early in Studio (even with one fake defense) while doing slice 3.
 
-Status: **built 2026-11-27, Studio checks pending.**
+Status: **done 2026-11-28.** Studio checks passed (owner), except check 9 (zombie defender), skipped by the owner. It is covered by unit tests (`DefenseTest`).
 
 What slice 5 contains in code (as built):
 
