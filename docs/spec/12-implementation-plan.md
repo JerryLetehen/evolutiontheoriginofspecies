@@ -271,6 +271,8 @@ Studio acceptance checklist (slice 5):
 
 ### Slice 8: Full base game
 
+- To do (open-questions.md, item 14, reopened): let the defender use no defense again. Choice to make: Running and Tail Loss both optional (suggested), or only Tail Loss. Mimicry stays forced. Bring back the "Use no defense" button, `Defend::decline()` and `actDecline`, and the zombie rule.
+
 - Zombie upgrade to level 1/2 for every state (see Zombie mode).
 
 - Parasite (opponent's animal, +2 food need, points to the carrier's owner).
