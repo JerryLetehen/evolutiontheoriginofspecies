@@ -62,10 +62,32 @@ Consequences for us:
 
 BGA already shows player panels (name, score). We add per-player counters there: cards in hand, cards in the discard pile, the first player marker (`src/ts/ui/PanelView.ts`).
 
+## Pairwise links (decided 2026-11-29, owner)
+
+```
+   [ A ]        [ B ]        [ C ]        [ D ]
+    | |          |            | |          |
+    | +---[Coop]-+            | |          |      lane 1: A~B
+    |                         | +--[Com]---+      lane 1: C~D
+    +----------[Sym]----------+                   lane 2: A~C
+```
+
+- Each pairwise card shows as a strip (the chosen face, like a trait strip) in a lane under the owner's animal row, centered between its two animals.
+- From the strip, bold lines go sideways to the point under each linked animal, then straight up to the bottom of the animal card.
+- Lanes: a new link goes in the highest lane where it does not overlap another link. Links that do not overlap share a lane.
+- Several links into one animal: the entry points are spread along the bottom edge, so lines never sit on top of each other.
+- Lines cross, but never join: no dot at a crossing.
+- One line color per trait: Communication blue, Cooperation green, Symbiosis gold.
+- Symbiosis: an arrowhead only at the protected animal. The symbiont end has no arrowhead.
+- Phone: an animal row with links scrolls sideways and does not wrap, so lines never break across rows.
+- Tap a strip: zoom the card, as with traits.
+- Used this turn: the strip is grayed, like used traits.
+- Build: `TableView` draws the row and the lane area. After drawing, it measures where the animals and strips are and draws the lines in one SVG layer over the row. It draws again on resize and on every board change. Lanes and line paths are screen-only code in `src/ts/ui`, never rules.
+- Playing a pairwise card: tap the card, then the first animal, then the second. For Symbiosis, the first animal is the symbiont.
+
 ## Open items
 
 - Animal display: what is shown on an animal, and in what order. Food tokens on the animal (red, blue, yellow) and the "fed" state.
-- Pairwise traits: how links between two animals are drawn (a card between them, a line).
 - Attack and defense prompts: how the defender sees the choice (forced Mimicry target, Running, Tail Loss).
 - Animations: how much (card to table, food from the bank, an eaten animal).
 - Log texts and notification payloads.

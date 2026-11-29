@@ -259,7 +259,7 @@ Studio acceptance checklist (slice 5):
 
 ### Slice 6: Pairwise traits
 
-- Play a trait between two animals (the first UI that picks two targets). Link drawn between the animals.
+- Play a trait between two animals (the first UI that picks two targets). Links drawn as strips in lanes under the row, with lines up to both animals (11-frontend.md, Pairwise links).
 - Communication, Cooperation (with the chain and loop guard), Symbiosis (gate and attack protection, symbiont order).
 - `FoodReceivedRule` and `FoodGateRule` hooks get used. Scenario tests with a ring of 3 animals and the Symbiosis plus Cooperation timing case.
 
