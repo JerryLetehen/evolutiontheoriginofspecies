@@ -43,7 +43,7 @@ UI note: the animal shows the card back. Trait cards are drawn above the animal,
 | Hibernation Ability | Feeding action | 0 | Use in your feeding turn. The animal counts as FED. Does not end the turn. Not two turns in a row. Not in the last turn of the game. |
 | Parasite | Passive | +2 | Played only on an opponent's animal. Extra +2 VP at the end. |
 | Communication | Pairwise | 0 | When one animal of the pair gets a red token from the food bank, the other immediately gets a red token from the bank, out of turn order. |
-| Cooperation | Pairwise | 0 | When one animal of the pair gets a red or blue token, the other immediately gets 1 blue. Blue tokens made from fat do not trigger it. It chains: if the partner has Cooperation with another animal, that animal also gets 1 blue (open-questions.md, item 5). |
+| Cooperation | Pairwise | 0 | When one animal of the pair gets a red or blue token, the other immediately gets 1 blue. Blue tokens made from fat do not trigger it. It chains: if the partner has Cooperation with another animal, that animal also gets 1 blue. Per token, each animal gets at most 1 Cooperation token. Each token counts on its own: a Carnivorous that eats gets 2 blue, so its partner gets 2 blue, if it can take them (open-questions.md, items 5, 49). |
 | Symbiosis | Pairwise | 0 | One animal is the symbiont (marked by the arrow on the card). The other cannot be attacked while the symbiont lives. If the symbiont is eaten or dies, the protection ends. The other gets red or blue tokens only after the symbiont is FED. |
 
 ## Attack pipeline
@@ -73,7 +73,7 @@ If a defense fails (Running roll 1-3), the next usable defense must be used. The
 - Fat tokens stay on the card between turns. All other food tokens are removed in the draw phase.
 - Pairwise traits die with either animal.
 - Communication and Cooperation take effect during any player's feeding action.
-- Cooperation chains across animals. In a ring of linked animals each link fires once per original token, so there is no endless loop (open-questions.md, item 5).
+- Cooperation chains across animals. Per original token each animal gets at most 1 Cooperation token, so a ring has no endless loop (open-questions.md, items 5, 49).
 - Communication moves red tokens from the food bank only. A red token it gives counts as food and triggers Cooperation. A Cooperation blue token does not trigger Communication.
 
 ## Trait data format (for code)
