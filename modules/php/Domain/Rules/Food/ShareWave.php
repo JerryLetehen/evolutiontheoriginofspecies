@@ -11,20 +11,27 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food;
  */
 final class ShareWave
 {
+    public const PICK_ANIMAL = 'animal';
+    public const PICK_ORDER = 'order';
+
     /**
      * @param list<array{int, bool}>    $queue     animals that got a token and still have to pass it on: [animal id, red]
      * @param array{int, bool}|null     $current   the animal whose links run now
      * @param list<int>                 $usedLinks link card ids that already fired for this token
      * @param array<string, list<int>>  $got       trait id => animals that got a token from it (once-per-animal traits)
-     * @param list<int>                 $choice    link card ids the owner picks from. Empty: no pick waits.
+     * @param list<int>                 $choice    PICK_ANIMAL: link card ids. PICK_ORDER: share rule indexes. Empty: no pick waits.
+     * @param list<int>                 $remaining share rule indexes not yet run for the current animal
      */
     public function __construct(
         public array $queue = [],
         public ?array $current = null,
-        public int $ruleIndex = 0,
+        public array $remaining = [],
+        /** The share rule that runs now for the current animal. */
+        public ?int $active = null,
         public array $usedLinks = [],
         public array $got = [],
         public array $choice = [],
+        public string $choiceKind = '',
     ) {
     }
 
@@ -53,16 +60,24 @@ final class ShareWave
         return $this->choice !== [];
     }
 
+    public function clearChoice(): void
+    {
+        $this->choice = [];
+        $this->choiceKind = '';
+    }
+
     /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [
             'queue' => $this->queue,
             'current' => $this->current,
-            'rule_index' => $this->ruleIndex,
+            'remaining' => $this->remaining,
+            'active' => $this->active,
             'used_links' => $this->usedLinks,
             'got' => $this->got,
             'choice' => $this->choice,
+            'choice_kind' => $this->choiceKind,
         ];
     }
 
@@ -79,10 +94,12 @@ final class ShareWave
         return new self(
             queue: array_values(array_map($pair, (array) ($data['queue'] ?? []))),
             current: isset($data['current']) && is_array($data['current']) ? $pair($data['current']) : null,
-            ruleIndex: (int) ($data['rule_index'] ?? 0),
+            remaining: $ints($data['remaining'] ?? []),
+            active: isset($data['active']) ? (int) $data['active'] : null,
             usedLinks: $ints($data['used_links'] ?? []),
             got: $got,
             choice: $ints($data['choice'] ?? []),
+            choiceKind: (string) ($data['choice_kind'] ?? ''),
         );
     }
 }

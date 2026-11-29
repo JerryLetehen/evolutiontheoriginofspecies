@@ -75,7 +75,7 @@ If a defense fails (Running roll 1-3), the next usable defense must be used. The
 - Communication and Cooperation take effect during any player's feeding action.
 - Cooperation chains across animals. Per original token each animal gets at most 1 Cooperation token, so a ring has no endless loop (open-questions.md, items 5, 49).
 - Communication moves red tokens from the food bank only. A red token it gives counts as food and triggers Cooperation. A Cooperation blue token does not trigger Communication.
-- Order when one token fires several links (ours, open-questions.md, item 48): Communication first, then Cooperation, then in the order the links were played. So the partner first takes a red token out of the food bank, and a free blue token comes after.
+- Order when one token would fire more than one pairwise trait (open-questions.md, item 48): the owner picks which trait runs first, as the rules say ("you decide in which order to use your pairwise traits"). A trait that has started runs to its end, then the owner is asked again if more than one is still left. Links of one trait run in the order they were played. Example: Communication and Cooperation on one pair, 2 red tokens in the bank. Communication first takes the last red token; Cooperation first feeds the partner with a blue token and leaves the red token in the bank. A player who left uses Communication first.
 - Per original token, each link fires at most once, and only when its partner can take the token now. A link that could not fire may still fire later in the same chain (for example after a symbiont becomes FED).
 - Every source of food goes through the same chain: taking a red token, an attack reward, a Tail Loss reward, a Scavenger token. Fat use is not food and fires nothing.
 

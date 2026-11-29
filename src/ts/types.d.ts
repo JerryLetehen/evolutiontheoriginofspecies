@@ -95,10 +95,15 @@ interface DevelopmentArgs {
     };
 }
 
-/** ShareFood: pick which animal gets the red token through Communication. */
+/**
+ * ShareFood: order = pick which pairwise trait runs first (traitIds),
+ * animal = pick which animal gets the red token through Communication (animalIds).
+ */
 interface ShareFoodArgs {
+    kind: 'order' | 'animal';
     fromAnimalId: number;
     animalIds: number[];
+    traitIds: string[];
 }
 
 interface FeedingArgs {

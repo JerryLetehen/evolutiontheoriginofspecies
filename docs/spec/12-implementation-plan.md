@@ -272,11 +272,11 @@ What slice 6 contains in code (as built):
 - `PlacementRule::pairProblem`: two different own animals, not the same trait twice on one pair, no loop of a directed trait (`TraitDefinition::directed`, Symbiosis).
 - `Domain/Rules/Food/`: `FoodGate` with `FoodGateRule` (`SymbiosisGate`), `FoodChain` with `FoodShareRule` (`CommunicationShare`, `CooperationShare`), registered in `BaseGame`. Every token goes through `FoodChain::give`: take food, attack and Tail Loss rewards, Scavenger. `ShareWave` holds one token's chain and is saved in the `share_context` global when the owner must pick.
 - `SymbiosisTarget`: the protected animal cannot be attacked (Mimicry cannot redirect to it either).
-- New state `ShareFood` (43) and use case `ShareFood`: the feeding player picks who gets the red token when Communication wants more than the bank has.
+- New state `ShareFood` (43) and use case `ShareFood`: the feeding player picks which pairwise trait runs first when more than one would fire, and who gets the red token when Communication wants more than the bank has.
 - Tail Loss cannot drop a pairwise card (item 50, working rule). Scoring: 1 point per pairwise card.
 - Events `pair_trait_played`, `food_shared`, one log line each.
 - Client: two-tap play (first animal, then second; for Symbiosis the first is the symbiont), `States/ShareFood.ts`, links drawn as strips in lanes with SVG lines (`ui/LinkLayout.ts`, `TableView.layoutLinks`).
-- Tests: 165 PHPUnit tests (`PairwiseTest`, full games now play pairwise traits).
+- Tests: 173 PHPUnit tests (`PairwiseTest`, `ShareWaveTest`, full games now play pairwise traits).
 
 Studio acceptance checklist (slice 6):
 
@@ -286,6 +286,7 @@ Studio acceptance checklist (slice 6):
 4. Symbiosis: the first animal is the symbiont. The arrow points at the protected animal. A link back the other way, or a ring, is not offered.
 5. Communication: take a red token for one animal. The partner gets a red token too, the bank goes down by 2. With a FED partner (no fat), the token stays in the bank.
 6. Communication pick: one animal with two Communication links, only 1 red token left after your take. You are asked to tap which animal gets it.
+6b. Order pick: Communication and Cooperation on one pair, 2 red tokens in the bank, both animals hungry. Take a token for one: you get "Use Communication first" and "Use Cooperation first". Communication first: the bank is empty. Cooperation first: the partner gets a blue token and 1 red token stays.
 7. Cooperation: the partner gets a blue token. A Carnivorous that eats gives its partner 2 blue (if it can take them).
 8. Symbiosis: the protected animal cannot be attacked and cannot take food until the symbiont is FED. Then Communication can feed it right after the symbiont's token.
 9. An eaten or starved animal: its links disappear, the discard count grows by the link cards too.

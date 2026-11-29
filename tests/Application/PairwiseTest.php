@@ -193,7 +193,7 @@ final class PairwiseTest extends TestCase
         $game = $this->game($this->animals(3), [$this->link('communication', 1, 2), $this->link('communication', 1, 3)], foodBank: 2);
 
         self::assertTrue($game->takeFood->run(11, 1), 'two links, one token left');
-        self::assertSame(['fromAnimalId' => 1, 'animalIds' => [2, 3]], $game->shareFood->options());
+        self::assertSame(['kind' => 'animal', 'fromAnimalId' => 1, 'animalIds' => [2, 3], 'traitIds' => []], $game->shareFood->options());
 
         self::assertFalse($game->shareFood->run(11, 3));
 
@@ -222,6 +222,77 @@ final class PairwiseTest extends TestCase
         $board = $game->board();
         self::assertSame([1, 1, 1], [$board->animal(1)->red(), $board->animal(2)->red(), $board->animal(3)->red()]);
         self::assertSame(7, $board->foodBank, 'every animal is FED, so the extra tokens stay');
+    }
+
+    // ---- order of pairwise traits (item 48: the owner picks when more than one would fire)
+
+    /** The owner's example: B has Communication and Cooperation on one pair, the bank has 2 red tokens. */
+    private function orderGame(): TestGame
+    {
+        $links = [$this->link('communication', 1, 2), $this->link('cooperation', 1, 2)];
+
+        return $this->game([new Animal(1, 11, 1), new Animal(2, 11, 2), new Animal(9, 22, 1)], $links, foodBank: 2);
+    }
+
+    public function testWithTwoLinksFiringTheOwnerPicksTheOrder(): void
+    {
+        $game = $this->orderGame();
+
+        self::assertTrue($game->takeFood->run(11, 1));
+        self::assertSame(['kind' => 'order', 'fromAnimalId' => 1, 'animalIds' => [], 'traitIds' => ['communication', 'cooperation']], $game->shareFood->options());
+    }
+
+    public function testCommunicationFirstTakesTheLastRedToken(): void
+    {
+        $game = $this->orderGame();
+        $game->takeFood->run(11, 1);
+
+        self::assertFalse($game->shareFood->runOrder(11, 'communication'));
+
+        $board = $game->board();
+        self::assertSame(0, $board->foodBank, 'the other player gets nothing');
+        self::assertSame([1, 0], [$board->animal(2)->red(), $board->animal(2)->blue()]);
+    }
+
+    public function testCooperationFirstLeavesTheRedTokenInTheBank(): void
+    {
+        $game = $this->orderGame();
+        $game->takeFood->run(11, 1);
+
+        self::assertFalse($game->shareFood->runOrder(11, 'cooperation'));
+
+        $board = $game->board();
+        self::assertSame(1, $board->foodBank, 'the partner is FED, so Communication has nothing to do');
+        self::assertSame([0, 1], [$board->animal(2)->red(), $board->animal(2)->blue()]);
+    }
+
+    public function testOnlyOneLinkFiringNeedsNoPick(): void
+    {
+        $animals = [new Animal(1, 11, 1), new Animal(2, 11, 2), new Animal(9, 22, 1)];
+        $game = $this->game($animals, [$this->link('communication', 1, 2), $this->link('cooperation', 1, 2)], foodBank: 1);
+
+        self::assertFalse($game->takeFood->run(11, 1), 'the bank is empty after the take, so only Cooperation can fire');
+
+        self::assertSame(1, $game->board()->animal(2)->blue());
+    }
+
+    public function testAnOrderThatIsNotOfferedIsRefused(): void
+    {
+        $game = $this->orderGame();
+        $game->takeFood->run(11, 1);
+
+        $this->expectExceptionObject(new RuleViolation(RuleViolation::NO_SHARE));
+        $game->shareFood->runOrder(11, 'symbiosis');
+    }
+
+    public function testAPlayerWhoLeftUsesCommunicationFirst(): void
+    {
+        $game = $this->orderGame();
+        $game->takeFood->run(11, 1);
+
+        self::assertFalse($game->shareFood->zombie(11));
+
+        self::assertSame(0, $game->board()->foodBank);
     }
 
     // ---- Cooperation

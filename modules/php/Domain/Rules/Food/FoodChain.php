@@ -16,7 +16,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
  * Per original token (one wave):
  * - each link fires at most once, and only when its partner can take the token now. A link that could
  *   not fire stays ready, so it may fire later in the wave (for example after the symbiont is FED);
- * - links run in the order of the share rules (Communication before Cooperation), then in play order;
+ * - when more than one pairwise trait would fire from one token, the owner picks which runs first
+ *   (open-questions.md, item 48). Links of one trait run in play order;
  * - a once-per-animal trait (Cooperation) gives each animal at most one token. The first animal counts
  *   as having one, so the token never comes back to it (open-questions.md, items 5, 49);
  * - a red token comes from the food bank. When more links want one than the bank has, the owner picks
@@ -62,11 +63,11 @@ final class FoodChain
         return $this->run($board, $wave, [$first]);
     }
 
-    /** @return list<int> animal ids the owner may pick from while the wave waits */
+    /** @return list<int> animal ids the owner may pick from, when the wave waits for an animal pick */
     public function choices(Board $board, ShareWave $wave): array
     {
         $current = $wave->current;
-        if ($current === null) {
+        if ($current === null || $wave->choiceKind !== ShareWave::PICK_ANIMAL) {
             return [];
         }
 
@@ -76,28 +77,67 @@ final class FoodChain
         );
     }
 
+    /** @return list<string> trait ids the owner may run first, when the wave waits for an order pick */
+    public function orderChoices(ShareWave $wave): array
+    {
+        if ($wave->choiceKind !== ShareWave::PICK_ORDER) {
+            return [];
+        }
+
+        return array_map(fn (int $i): string => $this->rules[$i]->traitId(), $wave->choice);
+    }
+
     /** The owner picked the animal that gets the next red token. Goes on with the wave. */
     public function resume(Board $board, ShareWave $wave, int $animalId): FoodWave
     {
         $current = $wave->current;
         $linkId = null;
-        foreach ($wave->choice as $cardId) {
-            if ($current !== null && self::link($board, $cardId)->partnerOf($current[0]) === $animalId) {
-                $linkId = $cardId;
+        if ($current !== null && $wave->choiceKind === ShareWave::PICK_ANIMAL) {
+            foreach ($wave->choice as $cardId) {
+                if (self::link($board, $cardId)->partnerOf($current[0]) === $animalId) {
+                    $linkId = $cardId;
+                }
             }
         }
-        if ($current === null || $linkId === null) {
+        if ($current === null || $linkId === null || $wave->active === null) {
             throw new RuleViolation(RuleViolation::WRONG_ANIMAL);
         }
 
-        $wave->choice = [];
+        $wave->clearChoice();
         $given = [];
-        $this->fire($board, $wave, $this->rules[$wave->ruleIndex], self::link($board, $linkId), $current[0], $given);
+        $this->fire($board, $wave, $this->rules[$wave->active], self::link($board, $linkId), $current[0], $given);
 
         return $this->run($board, $wave, $given);
     }
 
-    /** @param list<FoodGiven> $given */
+    /** The owner picked which pairwise trait runs next for this token. Goes on with the wave. */
+    public function resumeOrder(Board $board, ShareWave $wave, string $traitId): FoodWave
+    {
+        $index = null;
+        if ($wave->choiceKind === ShareWave::PICK_ORDER) {
+            foreach ($wave->choice as $i) {
+                if ($this->rules[$i]->traitId() === $traitId) {
+                    $index = $i;
+                }
+            }
+        }
+        if ($index === null) {
+            throw new RuleViolation(RuleViolation::NO_SHARE);
+        }
+
+        $wave->clearChoice();
+        $wave->active = $index;
+
+        return $this->run($board, $wave, []);
+    }
+
+    /**
+     * For each animal in the queue: while more than one trait would fire, the owner picks which one runs
+     * next (the rules: "you decide in which order to use your pairwise traits"). A trait that has started
+     * runs to its end. A red-token trait with more links than tokens in the bank asks for the animal.
+     *
+     * @param list<FoodGiven> $given
+     */
     private function run(Board $board, ShareWave $wave, array $given): FoodWave
     {
         while (true) {
@@ -106,32 +146,58 @@ final class FoodChain
                     return new FoodWave($given);
                 }
                 $wave->current = array_shift($wave->queue);
-                $wave->ruleIndex = 0;
+                $wave->remaining = array_keys($this->rules);
+                $wave->active = null;
             }
             [$animalId, $red] = $wave->current;
 
-            for (; $wave->ruleIndex < count($this->rules); $wave->ruleIndex++) {
-                $rule = $this->rules[$wave->ruleIndex];
-                if (!$rule->triggeredBy($red) || !$board->hasAnimal($animalId)) {
+            if ($wave->active === null) {
+                $firing = array_values(array_filter(
+                    $wave->remaining,
+                    fn (int $i): bool => $this->wouldFire($board, $wave, $this->rules[$i], $animalId, $red),
+                ));
+                if ($firing === []) {
+                    $wave->current = null;
                     continue;
                 }
-                $ready = $this->ready($board, $wave, $rule, $animalId);
-                if ($rule->givesRed()) {
-                    if ($board->foodBank <= 0) {
-                        continue;
-                    }
-                    if (count($ready) > $board->foodBank) {
-                        $wave->choice = array_map(static fn (Link $l): int => $l->cardId, $ready);
+                if (count($firing) > 1) {
+                    $wave->choiceKind = ShareWave::PICK_ORDER;
+                    $wave->choice = $firing;
 
-                        return new FoodWave($given, $wave);
-                    }
+                    return new FoodWave($given, $wave);
                 }
-                foreach ($ready as $link) {
-                    $this->fire($board, $wave, $rule, $link, $animalId, $given);
+                $wave->active = $firing[0];
+            }
+
+            $rule = $this->rules[$wave->active];
+            $ready = $this->ready($board, $wave, $rule, $animalId);
+            if ($rule->givesRed()) {
+                $ready = $board->foodBank > 0 ? $ready : [];
+                if (count($ready) > $board->foodBank) {
+                    $wave->choiceKind = ShareWave::PICK_ANIMAL;
+                    $wave->choice = array_map(static fn (Link $l): int => $l->cardId, $ready);
+
+                    return new FoodWave($given, $wave);
                 }
             }
-            $wave->current = null;
+            foreach ($ready as $link) {
+                $this->fire($board, $wave, $rule, $link, $animalId, $given);
+            }
+            $wave->remaining = array_values(array_diff($wave->remaining, [$wave->active]));
+            $wave->active = null;
         }
+    }
+
+    private function wouldFire(Board $board, ShareWave $wave, FoodShareRule $rule, int $animalId, bool $red): bool
+    {
+        if (!$rule->triggeredBy($red) || !$board->hasAnimal($animalId)) {
+            return false;
+        }
+        if ($rule->givesRed() && $board->foodBank <= 0) {
+            return false;
+        }
+
+        return $this->ready($board, $wave, $rule, $animalId) !== [];
     }
 
     /** @return list<Link> links of this trait from the animal that may fire now */

@@ -9,12 +9,15 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\FoodShared;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodChain;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodWave;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\ShareWave;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
 /**
- * ShareFood: more Communication links want a red token than the food bank has, so the owner picks
- * which animal gets the next one (open-questions.md, item 48). Then the sharing goes on.
+ * ShareFood: the owner of the animal that got food makes a pick, then the sharing goes on
+ * (open-questions.md, item 48):
+ * - order: more than one pairwise trait would fire, so the owner picks which runs first;
+ * - animal: more Communication links want a red token than the food bank has, so the owner picks who gets it.
  */
 final class ShareFood
 {
@@ -25,28 +28,48 @@ final class ShareFood
     ) {
     }
 
-    /** @return array{fromAnimalId: int, animalIds: list<int>} */
+    /** @return array{kind: string, fromAnimalId: int, animalIds: list<int>, traitIds: list<string>} */
     public function options(): array
     {
         $board = $this->boards->load();
         $wave = $this->pending($board);
 
         return [
+            'kind' => $wave->choiceKind,
             'fromAnimalId' => (int) $wave->current[0],
             'animalIds' => $this->food->choices($board, $wave),
+            'traitIds' => $this->food->orderChoices($wave),
         ];
     }
 
-    /** Returns true if another pick waits. */
+    /** The owner picked the animal that gets the red token. Returns true if another pick waits. */
     public function run(int $playerId, int $animalId): bool
     {
-        $board = $this->boards->load();
-        $wave = $this->pending($board);
-        if (!$board->hasAnimal($animalId) || $board->animal($animalId)->ownerId !== $playerId) {
-            throw new RuleViolation(RuleViolation::WRONG_ANIMAL);
-        }
+        $board = $this->loadFor($playerId);
 
-        $result = $this->food->resume($board, $wave, $animalId);
+        return $this->finish($board, $this->food->resume($board, $this->pending($board), $animalId));
+    }
+
+    /** The owner picked which pairwise trait runs first. Returns true if another pick waits. */
+    public function runOrder(int $playerId, string $traitId): bool
+    {
+        $board = $this->loadFor($playerId);
+
+        return $this->finish($board, $this->food->resumeOrder($board, $this->pending($board), $traitId));
+    }
+
+    /** A player who left takes the first choice (default order: Communication first). Returns like run(). */
+    public function zombie(int $playerId): bool
+    {
+        $options = $this->options();
+
+        return $options['kind'] === ShareWave::PICK_ORDER
+            ? $this->runOrder($playerId, $options['traitIds'][0])
+            : $this->run($playerId, $options['animalIds'][0]);
+    }
+
+    private function finish(Board $board, FoodWave $result): bool
+    {
         $board->share = $result->pending;
         $this->boards->save($board);
         foreach ($result->shared() as $given) {
@@ -56,10 +79,15 @@ final class ShareFood
         return $result->pending !== null;
     }
 
-    /** A player who left picks the first animal. Returns like run(). */
-    public function zombie(int $playerId): bool
+    private function loadFor(int $playerId): Board
     {
-        return $this->run($playerId, $this->options()['animalIds'][0]);
+        $board = $this->boards->load();
+        $wave = $this->pending($board);
+        if ($board->animal((int) $wave->current[0])->ownerId !== $playerId) {
+            throw new RuleViolation(RuleViolation::WRONG_ANIMAL);
+        }
+
+        return $board;
     }
 
     private function pending(Board $board): ShareWave

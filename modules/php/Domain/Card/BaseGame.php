@@ -73,9 +73,8 @@ final class BaseGame
     }
 
     /**
-     * Pairwise traits that pass food on. Order matters: Communication runs before Cooperation, so the
-     * partner first takes a red token out of the food bank, and the free blue token comes after
-     * (docs/spec/03-traits.md, Timing details).
+     * Pairwise traits that pass food on. When more than one would fire from one token, the owner picks
+     * the order (open-questions.md, item 48). This list order is the default for a player who left.
      *
      * @return list<FoodShareRule>
      */
