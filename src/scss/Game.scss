@@ -99,6 +99,7 @@ $evo-strip-share: 0.2;
 // The row scrolls sideways and never wraps, so link lines never break across rows (11-frontend.md).
 .evo-row {
     overflow-x: auto;
+    overflow-y: hidden;
 }
 
 // Animals, link lanes and the line layer share one box, so they scroll together.
@@ -120,7 +121,8 @@ $evo-strip-share: 0.2;
     position: relative;
 }
 
-.evo-link-strip {
+// Two classes, so this wins over .evo-trait (position: relative), which comes later in the file.
+.evo-lanes .evo-link-strip {
     position: absolute;
     z-index: 2;
     border: 2px solid transparent;
@@ -130,6 +132,10 @@ $evo-strip-share: 0.2;
     position: absolute;
     top: 0;
     left: 0;
+    // Same size as the row box. Without it an SVG is 300 x 150 px and makes the row scroll.
+    width: 100%;
+    height: 100%;
+    overflow: visible;
     z-index: 1;
     pointer-events: none;
 

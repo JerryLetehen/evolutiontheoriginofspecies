@@ -794,7 +794,7 @@ const LINK_COLORS = {
 };
 const LINK_DEFAULT_COLOR = '#555555';
 /** Space between two lanes, and under the last one. */
-const LANE_GAP = 10;
+const LANE_GAP = 4;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 function linkColor(traitId) {
     return LINK_COLORS[traitId] ?? LINK_DEFAULT_COLOR;
@@ -928,8 +928,6 @@ class TableView {
                 const line = (x, box, arrow) => `<path d="M${center},${y} H${x} V${box.bottom - base.top + 2}" stroke="${color}"${arrow ? ` marker-end="url(#evo-arrow-${marker})"` : ''}></path>`;
                 paths.push(line(xa, a, false), line(xb, b, link.directed));
             }
-            svg.setAttribute('width', String(inner.scrollWidth));
-            svg.setAttribute('height', String(inner.scrollHeight));
             svg.innerHTML = paths.join('');
         });
     }

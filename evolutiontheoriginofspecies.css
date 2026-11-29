@@ -73,6 +73,7 @@
 
 .evo-row {
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .evo-row-inner {
@@ -92,7 +93,7 @@
   position: relative;
 }
 
-.evo-link-strip {
+.evo-lanes .evo-link-strip {
   position: absolute;
   z-index: 2;
   border: 2px solid transparent;
@@ -102,6 +103,9 @@
   position: absolute;
   top: 0;
   left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   z-index: 1;
   pointer-events: none;
 }
