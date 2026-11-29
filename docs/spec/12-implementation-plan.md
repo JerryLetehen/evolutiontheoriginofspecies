@@ -263,7 +263,7 @@ Studio acceptance checklist (slice 5):
 - Communication, Cooperation (with the chain and loop guard), Symbiosis (gate and attack protection, symbiont order).
 - `FoodReceivedRule` and `FoodGateRule` hooks get used. Scenario tests with a ring of 3 animals and the Symbiosis plus Cooperation timing case.
 
-Status: **built 2026-11-29, Studio checks pending.**
+Status: **done 2026-11-30.** All Studio checks passed (owner). Added during the slice: the owner picks the order when more than one pairwise trait would fire (item 48), and the link drawing fixes. The link drawing will be redesigned later.
 
 What slice 6 contains in code (as built):
 

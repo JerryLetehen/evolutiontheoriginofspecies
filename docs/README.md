@@ -47,4 +47,4 @@ If two sources disagree, add the case to `open-questions.md`. Do not guess in co
 
 ## Status
 
-Slices 0 to 5 are done (skeleton, animals and food, Fat Tissue, Carnivorous, target rules, defenses). Slice 6, pairwise traits, is built and waits for the Studio checks (spec/12-implementation-plan.md).
+Slices 0 to 6 are done (skeleton, animals and food, Fat Tissue, Carnivorous, target rules, defenses, pairwise traits). Next: slice 7, free feeding actions (spec/12-implementation-plan.md), and refactor R1 (spec/refactor-list.md).
