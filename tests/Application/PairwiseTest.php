@@ -361,21 +361,19 @@ final class PairwiseTest extends TestCase
         self::assertSame([1, $link->cardId], $cards->discards[11]);
     }
 
-    public function testTailLossMayDropAPairwiseCard(): void
+    public function testTailLossCannotDropAPairwiseCard(): void
     {
-        $cards = new InMemoryCardZones([]);
         $link = $this->link('cooperation', 1, 2);
         $tail = $this->trait('tail_loss');
+        $fat = $this->trait('fat_tissue');
         $carnivore = new Animal(9, 22, 1, traits: [$this->trait('carnivorous', 1)]);
-        $game = $this->game([new Animal(1, 11, 1, traits: [$tail]), new Animal(2, 11, 2), $carnivore], [$link], cards: $cards);
+        $game = $this->game([new Animal(1, 11, 1, traits: [$tail, $fat]), new Animal(2, 11, 2), $carnivore], [$link]);
         $game->attack->run(22, 9, 1);
 
-        self::assertSame([$tail->cardId, $link->cardId], $game->defend->options()['defenses'][0]->choices);
-        $game->defend->run(11, 'tail_loss', $link->cardId);
+        self::assertSame([$tail->cardId, $fat->cardId], $game->defend->options()['defenses'][0]->choices, 'item 50, working rule');
 
-        self::assertSame([], $game->board()->links());
-        self::assertSame([$link->cardId], $cards->discards[11]);
-        self::assertSame('cooperation', $game->events->events[1]->data()['dropped_trait_id']);
+        $this->expectExceptionObject(new RuleViolation(RuleViolation::DEFENSE_NOT_ALLOWED));
+        $game->defend->run(11, 'tail_loss', $link->cardId);
     }
 
     public function testAPairwiseCardScoresOnce(): void

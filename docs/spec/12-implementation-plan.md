@@ -273,7 +273,7 @@ What slice 6 contains in code (as built):
 - `Domain/Rules/Food/`: `FoodGate` with `FoodGateRule` (`SymbiosisGate`), `FoodChain` with `FoodShareRule` (`CommunicationShare`, `CooperationShare`), registered in `BaseGame`. Every token goes through `FoodChain::give`: take food, attack and Tail Loss rewards, Scavenger. `ShareWave` holds one token's chain and is saved in the `share_context` global when the owner must pick.
 - `SymbiosisTarget`: the protected animal cannot be attacked (Mimicry cannot redirect to it either).
 - New state `ShareFood` (43) and use case `ShareFood`: the feeding player picks who gets the red token when Communication wants more than the bank has.
-- Tail Loss may drop a pairwise card (item 50, working rule). Scoring: 1 point per pairwise card.
+- Tail Loss cannot drop a pairwise card (item 50, working rule). Scoring: 1 point per pairwise card.
 - Events `pair_trait_played`, `food_shared`, one log line each.
 - Client: two-tap play (first animal, then second; for Symbiosis the first is the symbiont), `States/ShareFood.ts`, links drawn as strips in lanes with SVG lines (`ui/LinkLayout.ts`, `TableView.layoutLinks`).
 - Tests: 165 PHPUnit tests (`PairwiseTest`, full games now play pairwise traits).
@@ -289,7 +289,7 @@ Studio acceptance checklist (slice 6):
 7. Cooperation: the partner gets a blue token. A Carnivorous that eats gives its partner 2 blue (if it can take them).
 8. Symbiosis: the protected animal cannot be attacked and cannot take food until the symbiont is FED. Then Communication can feed it right after the symbiont's token.
 9. An eaten or starved animal: its links disappear, the discard count grows by the link cards too.
-10. Tail Loss on an animal with a link: the link strip can be picked and disappears.
+10. Tail Loss on an animal with a link: only its single traits are highlighted, not the link strip.
 11. Phone: the row scrolls sideways with the lines. Tap a strip to zoom. F5 keeps links and lanes. Console: no errors.
 12. End: each pairwise card gives 1 point.
 

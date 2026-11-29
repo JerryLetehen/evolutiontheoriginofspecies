@@ -81,7 +81,6 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - Symbiosis: an arrowhead only at the protected animal. The symbiont end has no arrowhead.
 - Phone: an animal row with links scrolls sideways and does not wrap, so lines never break across rows.
 - Tap a strip: zoom the card, as with traits.
-- Tail Loss: a link strip of the attacked animal can be picked, like a trait strip.
 - Build: `TableView` draws the row and the lane area. After drawing, it measures where the animals and strips are and draws the lines in one SVG layer over the row. It draws again on resize and on every board change. Lanes and line paths are screen-only code in `src/ts/ui`, never rules.
 - Playing a pairwise card: tap the card, then the first animal, then the second. For Symbiosis, the first animal is the symbiont.
 

@@ -6,11 +6,10 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\AttachedTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Link;
 
 /**
  * Tail Loss: the animal drops one of its trait cards, Tail Loss itself included (open-questions.md,
- * item 13), or one of its pairwise cards, which leaves both animals (item 50). It survives.
+ * item 13). Not a pairwise card (item 50, working rule). It survives.
  * The attacker gets 1 blue instead of 2.
  */
 final class TailLoss implements DefenseRule
@@ -35,19 +34,12 @@ final class TailLoss implements DefenseRule
             return [];
         }
 
-        return [
-            ...array_map(static fn (AttachedTrait $t): int => $t->cardId, $target->traits()),
-            ...array_map(static fn (Link $l): int => $l->cardId, $board->linksOf($target->id)),
-        ];
+        return array_map(static fn (AttachedTrait $t): int => $t->cardId, $target->traits());
     }
 
     public function apply(Board $board, PendingAttack $attack, int $choice): DefenseResult
     {
-        if ($board->hasLink($choice)) {
-            $board->removeLink($choice);
-        } else {
-            $board->animal($attack->targetId)->detach($choice);
-        }
+        $board->animal($attack->targetId)->detach($choice);
 
         return DefenseResult::traitDropped($choice, self::REWARD);
     }
