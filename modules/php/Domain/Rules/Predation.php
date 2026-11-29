@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Link;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodChain;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGiven;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
 /**
  * A Carnivorous attack: the start (steps 1 and 2 of the attack pipeline, docs/spec/03-traits.md)
  * and the eating with its reactions (steps 4 and 5). Defenses (step 3) run in between, in AttackResolver.
+ * Every token goes through FoodChain, so Cooperation passes it on and food gates apply.
  */
 final class Predation
 {
@@ -20,6 +23,7 @@ final class Predation
 
     public function __construct(
         private readonly AttackRule $attackRule,
+        private readonly FoodChain $food = new FoodChain(),
     ) {
     }
 
@@ -44,9 +48,10 @@ final class Predation
         $victimCards = $victim->cardIds();
         $victimOwner = $victim->ownerId;
         $poisonous = $victim->has(self::POISONOUS);
-        $board->removeAnimal($targetId);
+        $links = $board->removeAnimal($targetId);
+        array_push($victimCards, ...array_map(static fn (Link $l): int => $l->cardId, $links));
 
-        [$gained, $fat, $lost] = self::reward($attacker, self::EATEN_REWARD);
+        $reward = $this->reward($board, $attackerId, self::EATEN_REWARD);
 
         if ($poisonous) {
             $board->poison($attackerId);
@@ -55,9 +60,12 @@ final class Predation
         // Scavenger: the first one in order that can still take a token gets 1 blue (items 39, 43).
         $scavenger = null;
         $scavengerFat = false;
+        $scavengerShared = [];
         foreach ($board->animalsClockwiseFrom($attacker->ownerId) as $animal) {
-            if ($animal->has(self::SCAVENGER) && $animal->canReceive()) {
-                $scavengerFat = $animal->receive(red: false) === 'fat';
+            if ($animal->has(self::SCAVENGER) && $this->food->gate()->canReceive($board, $animal)) {
+                $wave = $this->food->give($board, $animal->id, red: false);
+                $scavengerFat = $wave->first()?->outcome === 'fat';
+                $scavengerShared = $wave->shared();
                 $scavenger = $animal;
                 break;
             }
@@ -69,28 +77,33 @@ final class Predation
             victimId: $targetId,
             victimOwnerId: $victimOwner,
             victimCardIds: $victimCards,
-            blueGained: $gained,
-            fatGained: $fat,
-            blueLost: $lost,
+            blueGained: $reward->food,
+            fatGained: $reward->fat,
+            blueLost: $reward->lost,
             attackerPoisoned: $poisonous,
             scavengerId: $scavenger?->id,
             scavengerOwnerId: $scavenger?->ownerId,
             scavengerStoredFat: $scavengerFat,
+            shared: $reward->shared,
+            scavengerShared: $scavengerShared,
         );
     }
 
     /**
-     * Gives blue tokens to the attacker: food first, then fat. A token it cannot take is lost (item 36).
-     *
-     * @return array{int, int, int} food, fat, lost
+     * Gives blue tokens to the attacker, one at a time: food first, then fat. A token it cannot take is
+     * lost (item 36). Each token is its own original token for Cooperation (item 49).
      */
-    public static function reward(Animal $attacker, int $tokens): array
+    public function reward(Board $board, int $attackerId, int $tokens): Reward
     {
         $out = ['food' => 0, 'fat' => 0, 'lost' => 0];
+        /** @var list<FoodGiven> $shared */
+        $shared = [];
         for ($i = 0; $i < $tokens; $i++) {
-            $out[$attacker->receive(red: false)]++;
+            $wave = $this->food->give($board, $attackerId, red: false);
+            $out[$wave->first()?->outcome ?? 'lost']++;
+            array_push($shared, ...$wave->shared());
         }
 
-        return [$out['food'], $out['fat'], $out['lost']];
+        return new Reward($out['food'], $out['fat'], $out['lost'], $shared);
     }
 }

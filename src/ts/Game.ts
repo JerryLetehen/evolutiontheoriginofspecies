@@ -2,6 +2,7 @@ import { applyEvent, BoardEvent, BoardState, fromSnapshot } from './core/BoardVi
 import { AttackResponse } from './States/AttackResponse';
 import { Development } from './States/Development';
 import { Feeding } from './States/Feeding';
+import { ShareFood } from './States/ShareFood';
 import { CardArt } from './ui/CardArt';
 import { PanelView } from './ui/PanelView';
 import { NO_SELECTION, PlayerInfo, Selection, TableView } from './ui/TableView';
@@ -33,6 +34,7 @@ export class Game {
         this.bga.states.register('Development', new Development(this, bga));
         this.bga.states.register('Feeding', new Feeding(this, bga));
         this.bga.states.register('AttackResponse', new AttackResponse(this, bga));
+        this.bga.states.register('ShareFood', new ShareFood(this, bga));
 
         // Uncomment to log every state change in the browser console. Remove before production.
         // this.bga.states.logger = console.log;
@@ -158,6 +160,32 @@ export class Game {
             animalId: Number(args.animal_id),
             foodNeed: args.food_need,
             trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false, fat: false },
+        });
+    }
+
+    async notif_pairTraitPlayed(args: PairTraitPlayedArgs): Promise<void> {
+        this.dispatch({
+            type: 'pairTraitPlayed',
+            playerId: Number(args.player_id),
+            link: {
+                cardId: Number(args.card_id),
+                cardType: args.card_type,
+                traitId: args.trait_id,
+                face: args.face,
+                animalA: Number(args.animal_a),
+                animalB: Number(args.animal_b),
+                directed: Boolean(args.directed),
+            },
+        });
+    }
+
+    async notif_foodShared(args: FoodSharedArgs): Promise<void> {
+        this.dispatch({
+            type: 'foodShared',
+            animalId: Number(args.animal_id),
+            red: Boolean(args.red),
+            toFat: Boolean(args.to_fat),
+            foodBank: Number(args.food_bank),
         });
     }
 

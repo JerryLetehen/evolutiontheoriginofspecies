@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Board;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\PendingAttack;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\ShareWave;
 use InvalidArgumentException;
 
 /**
  * The table state in memory. Aggregate root: loaded before an action, saved after it.
- * Holds turn order, pass flags, the food bank, the animals, the last-turn flag and the attack that waits
- * for the defender's answer.
+ * Holds turn order, pass flags, the food bank, the animals, the pairwise links, the last-turn flag, the
+ * attack that waits for the defender's answer and the food sharing that waits for the owner's pick.
  * Cards that are not on the table (deck, hands, discard piles) live in CardZones.
  */
 final class Board
@@ -21,6 +22,9 @@ final class Board
     /** @var array<int, Animal> animal id => animal */
     private array $animals = [];
 
+    /** @var array<int, Link> link card id => pairwise trait between two animals */
+    private array $links = [];
+
     /** @var array<int, true> animals that ate a Poisonous animal this turn; they die at extinction */
     private array $poisoned = [];
 
@@ -30,6 +34,7 @@ final class Board
      * @param int       $cursor    player who acted last in the current phase (0 = none yet)
      * @param list<Animal> $animals
      * @param list<int>    $poisoned
+     * @param list<Link>   $links
      */
     public function __construct(
         private readonly array $players,
@@ -43,6 +48,9 @@ final class Board
         array $poisoned = [],
         /** An attack that waits for its defenses (AttackResponse state). null: none. */
         public ?PendingAttack $attack = null,
+        array $links = [],
+        /** Food sharing that waits for the owner's pick (ShareFood state). null: none. */
+        public ?ShareWave $share = null,
     ) {
         if ($players === []) {
             throw new InvalidArgumentException('A board needs at least one player');
@@ -62,6 +70,60 @@ final class Board
         foreach ($poisoned as $animalId) {
             $this->poisoned[$animalId] = true;
         }
+        foreach ($links as $link) {
+            $this->addLink($link);
+        }
+    }
+
+    /** Adds a pairwise trait. Both animals must be on the table. */
+    public function addLink(Link $link): void
+    {
+        $this->animal($link->animalA);
+        $this->animal($link->animalB);
+        if (isset($this->links[$link->cardId])) {
+            throw new InvalidArgumentException("Link {$link->cardId} already exists");
+        }
+        $this->links[$link->cardId] = $link;
+    }
+
+    /** @return list<Link> every link, in the order played (card id) */
+    public function links(): array
+    {
+        $links = $this->links;
+        ksort($links);
+
+        return array_values($links);
+    }
+
+    /** @return list<Link> links of one animal, in the order played */
+    public function linksOf(int $animalId): array
+    {
+        return array_values(array_filter($this->links(), static fn (Link $l): bool => $l->touches($animalId)));
+    }
+
+    /** @return list<Link> links between the player's animals (both ends are always the same owner) */
+    public function linksOwnedBy(int $playerId): array
+    {
+        return array_values(array_filter(
+            $this->links(),
+            fn (Link $l): bool => $this->animal($l->animalA)->ownerId === $playerId
+        ));
+    }
+
+    public function hasLink(int $cardId): bool
+    {
+        return isset($this->links[$cardId]);
+    }
+
+    public function removeLink(int $cardId): Link
+    {
+        if (!isset($this->links[$cardId])) {
+            throw new InvalidArgumentException("Unknown link $cardId");
+        }
+        $link = $this->links[$cardId];
+        unset($this->links[$cardId]);
+
+        return $link;
     }
 
     public function poison(int $animalId): void
@@ -168,14 +230,24 @@ final class Board
         return count($this->animalsOf($playerId)) + 1;
     }
 
-    /** Removes an animal. The owner's row closes the gap, so places stay 1..n. */
-    public function removeAnimal(int $animalId): void
+    /**
+     * Removes an animal and every pairwise link it is in. The owner's row closes the gap, so places stay 1..n.
+     *
+     * @return list<Link> the links removed with it (their cards go to the discard pile)
+     */
+    public function removeAnimal(int $animalId): array
     {
         $ownerId = $this->animal($animalId)->ownerId;
+        $removed = $this->linksOf($animalId);
+        foreach ($removed as $link) {
+            unset($this->links[$link->cardId]);
+        }
         unset($this->animals[$animalId], $this->poisoned[$animalId]);
         foreach ($this->animalsOf($ownerId) as $index => $animal) {
             $animal->moveTo($index + 1);
         }
+
+        return $removed;
     }
 
     /** @return list<int> player ids starting with the first player, clockwise */

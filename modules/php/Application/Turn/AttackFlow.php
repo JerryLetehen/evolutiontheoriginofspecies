@@ -8,6 +8,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\AnimalEaten;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\AttackerPoisoned;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\DefenseUsed;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\FoodShared;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\ScavengerFed;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
@@ -62,6 +63,9 @@ final class AttackFlow
         }
         $this->boards->save($board);
         $this->events->publish(new DefenseUsed($applied));
+        foreach ($applied->shared as $given) {
+            $this->events->publish(new FoodShared($given));
+        }
     }
 
     public function eat(Board $board): void
@@ -79,11 +83,17 @@ final class AttackFlow
             $result->fatGained,
             $result->blueLost,
         ));
+        foreach ($result->shared as $given) {
+            $this->events->publish(new FoodShared($given));
+        }
         if ($result->attackerPoisoned) {
             $this->events->publish(new AttackerPoisoned($result->attackerId, $result->attackerOwnerId));
         }
         if ($result->scavengerId !== null) {
             $this->events->publish(new ScavengerFed($result->scavengerId, (int) $result->scavengerOwnerId, $result->scavengerStoredFat));
+            foreach ($result->scavengerShared as $given) {
+                $this->events->publish(new FoodShared($given));
+            }
         }
     }
 }

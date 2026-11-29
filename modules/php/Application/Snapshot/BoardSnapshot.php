@@ -7,6 +7,9 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Application\Snapshot;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\AttachedTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Link;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\BaseGame;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\CardCatalog;
 
 /**
  * The public board as the client sees it (getAllDatas). The client rebuilds its view model from
@@ -16,8 +19,10 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 final class BoardSnapshot
 {
     /** @return array<string, mixed> */
-    public static function of(Board $board): array
+    public static function of(Board $board, ?CardCatalog $catalog = null): array
     {
+        $catalog ??= BaseGame::catalog();
+
         return [
             'turnNo' => $board->turnNo,
             'firstPlayerId' => $board->firstPlayerId,
@@ -26,6 +31,18 @@ final class BoardSnapshot
             'lastTurn' => $board->lastTurn,
             'animals' => array_map(self::animal(...), $board->animals()),
             'poisoned' => $board->poisonedAnimals(),
+            'links' => array_map(
+                static fn (Link $l): array => [
+                    'cardId' => $l->cardId,
+                    'cardType' => $l->cardType,
+                    'traitId' => $l->traitId,
+                    'face' => $l->face->value,
+                    'animalA' => $l->animalA,
+                    'animalB' => $l->animalB,
+                    'directed' => $catalog->trait($l->traitId)->directed,
+                ],
+                $board->links()
+            ),
         ];
     }
 

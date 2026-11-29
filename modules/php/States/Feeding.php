@@ -47,13 +47,14 @@ class Feeding extends GameState
     public function actTakeFood(int $animalId, int $activePlayerId): string
     {
         try {
-            $this->game->services->takeFood->run($activePlayerId, $animalId);
+            $mustPick = $this->game->services->takeFood->run($activePlayerId, $animalId);
         } catch (RuleViolation $e) {
             throw UserMessages::exception($e);
         }
         $this->game->giveExtraTime($activePlayerId);
 
-        return NextFeedingPlayer::class;
+        // Communication wants more red tokens than the bank has: the same player picks who gets them.
+        return $mustPick ? ShareFood::class : NextFeedingPlayer::class;
     }
 
     #[PossibleAction]

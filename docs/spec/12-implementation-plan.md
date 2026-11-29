@@ -263,6 +263,36 @@ Studio acceptance checklist (slice 5):
 - Communication, Cooperation (with the chain and loop guard), Symbiosis (gate and attack protection, symbiont order).
 - `FoodReceivedRule` and `FoodGateRule` hooks get used. Scenario tests with a ring of 3 animals and the Symbiosis plus Cooperation timing case.
 
+Status: **built 2026-11-29, Studio checks pending.**
+
+What slice 6 contains in code (as built):
+
+- Traits switched on: Communication, Cooperation, Symbiosis.
+- `Domain/Board/Link`: a pairwise card between two animals, stored in `trait_link`. `Board::removeAnimal` removes its links and returns them, so their cards go to the discard pile with the animal.
+- `PlacementRule::pairProblem`: two different own animals, not the same trait twice on one pair, no loop of a directed trait (`TraitDefinition::directed`, Symbiosis).
+- `Domain/Rules/Food/`: `FoodGate` with `FoodGateRule` (`SymbiosisGate`), `FoodChain` with `FoodShareRule` (`CommunicationShare`, `CooperationShare`), registered in `BaseGame`. Every token goes through `FoodChain::give`: take food, attack and Tail Loss rewards, Scavenger. `ShareWave` holds one token's chain and is saved in the `share_context` global when the owner must pick.
+- `SymbiosisTarget`: the protected animal cannot be attacked (Mimicry cannot redirect to it either).
+- New state `ShareFood` (43) and use case `ShareFood`: the feeding player picks who gets the red token when Communication wants more than the bank has.
+- Tail Loss may drop a pairwise card (item 50, working rule). Scoring: 1 point per pairwise card.
+- Events `pair_trait_played`, `food_shared`, one log line each.
+- Client: two-tap play (first animal, then second; for Symbiosis the first is the symbiont), `States/ShareFood.ts`, links drawn as strips in lanes with SVG lines (`ui/LinkLayout.ts`, `TableView.layoutLinks`).
+- Tests: 165 PHPUnit tests (`PairwiseTest`, full games now play pairwise traits).
+
+Studio acceptance checklist (slice 6):
+
+1. Upload `modules/` and the CSS. Start a new 2-player table. Use `debug_giveCard` for `communication__carnivorous`, `cooperation__fat_tissue`, `symbiosis`. Have 3 or 4 animals.
+2. Play a pairwise card: tap the card, its trait button, the first animal, then the second. A strip shows under the row, centered between the two, with colored lines up to both animals.
+3. Play more links (also between far animals and on the same pair with a different trait). Lanes stack, lines do not join, the same trait on the same pair is not offered.
+4. Symbiosis: the first animal is the symbiont. The arrow points at the protected animal. A link back the other way, or a ring, is not offered.
+5. Communication: take a red token for one animal. The partner gets a red token too, the bank goes down by 2. With a FED partner (no fat), the token stays in the bank.
+6. Communication pick: one animal with two Communication links, only 1 red token left after your take. You are asked to tap which animal gets it.
+7. Cooperation: the partner gets a blue token. A Carnivorous that eats gives its partner 2 blue (if it can take them).
+8. Symbiosis: the protected animal cannot be attacked and cannot take food until the symbiont is FED. Then Communication can feed it right after the symbiont's token.
+9. An eaten or starved animal: its links disappear, the discard count grows by the link cards too.
+10. Tail Loss on an animal with a link: the link strip can be picked and disappears.
+11. Phone: the row scrolls sideways with the lines. Tap a strip to zoom. F5 keeps links and lanes. Console: no errors.
+12. End: each pairwise card gives 1 point.
+
 ### Slice 7: Free feeding actions
 
 - Grazing (free, destroys a token).

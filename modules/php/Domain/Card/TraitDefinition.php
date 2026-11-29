@@ -17,6 +17,11 @@ final readonly class TraitDefinition
         public Placement $placement = Placement::OwnAnimal,
         public bool $unique = true,
         public array $excludes = [],
+        /**
+         * Pairwise traits only: the link has a direction (animal A to animal B, Symbiosis). Links of
+         * this trait may not form a loop, so A -> B -> A or A -> B -> C -> A are not allowed (items 46, 47).
+         */
+        public bool $directed = false,
     ) {
     }
 }

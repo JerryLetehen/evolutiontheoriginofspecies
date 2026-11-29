@@ -63,6 +63,7 @@ final class FullGameTest extends TestCase
         }
         self::assertContains('trait_played', $game->events->names());
         self::assertContains('animal_eaten', $game->events->names());
+        self::assertContains('pair_trait_played', $game->events->names());
     }
 
     private function realDeck(int $playerCount): InMemoryCardZones
@@ -87,7 +88,14 @@ final class FullGameTest extends TestCase
         while (($player = $game->nextActor->run(Phase::Development)) !== null) {
             $wantsToPlay = ($played[$player] ?? 0) < 2 || $game->passDevelopment->mustPlay($player);
             $traits = $game->playTrait->options($player);
-            if ($wantsToPlay && $traits !== []) {
+            $pairs = $game->playTrait->pairOptions($player);
+            if ($wantsToPlay && $pairs !== []) {
+                $cardId = array_key_first($pairs);
+                $face = array_key_first($pairs[$cardId]);
+                $first = array_key_first($pairs[$cardId][$face]);
+                $game->playTrait->runPair($player, $cardId, $first, $pairs[$cardId][$face][$first][0], Face::from($face));
+                $played[$player] = ($played[$player] ?? 0) + 1;
+            } elseif ($wantsToPlay && $traits !== []) {
                 $cardId = array_key_first($traits);
                 $face = array_key_first($traits[$cardId]);
                 $game->playTrait->run($player, $cardId, $traits[$cardId][$face][0], Face::from($face));
@@ -113,12 +121,21 @@ final class FullGameTest extends TestCase
                 }
                 self::assertNull($game->board()->attack, 'the attack is over before the next player');
             } elseif ($game->takeFood->hungryOptions($player) !== []) {
-                $game->takeFood->run($player, $game->takeFood->hungryOptions($player)[0]);
+                $this->share($game, $player, $game->takeFood->run($player, $game->takeFood->hungryOptions($player)[0]));
             } elseif ($game->takeFood->options($player) !== []) {
-                $game->takeFood->run($player, $game->takeFood->options($player)[0]);   // store fat
+                $this->share($game, $player, $game->takeFood->run($player, $game->takeFood->options($player)[0]));   // store fat
             } else {
                 $game->passFeeding->run($player);
             }
         }
+    }
+
+    /** Like ShareFood::zombie: picks the first animal until no pick waits. */
+    private function share(TestGame $game, int $player, bool $mustPick): void
+    {
+        while ($mustPick) {
+            $mustPick = $game->shareFood->zombie($player);
+        }
+        self::assertNull($game->board()->share);
     }
 }

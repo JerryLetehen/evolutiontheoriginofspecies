@@ -97,7 +97,7 @@ class Game extends \Bga\GameFramework\Table
             "SELECT `player_id` AS `id`, `player_score` AS `score` FROM `player`"
         );
 
-        $result['board'] = BoardSnapshot::of($this->services->boards->load());
+        $result['board'] = BoardSnapshot::of($this->services->boards->load(), $this->services->catalog);
 
         $result['hand'] = array_values(array_map(
             static fn (array $card): array => ['id' => (int) $card['id'], 'type' => $card['type']],
@@ -124,6 +124,9 @@ class Game extends \Bga\GameFramework\Table
                 'bottom' => $card->bottom,
                 'topPlayable' => $catalog->playableTrait($card->id, Face::Top) !== null,
                 'bottomPlayable' => $catalog->playableTrait($card->id, Face::Bottom) !== null,
+                // A directed pairwise trait (Symbiosis): the first animal picked is the start of the arrow.
+                'topDirected' => $card->top !== null && $catalog->trait($card->top)->directed,
+                'bottomDirected' => $card->bottom !== null && $catalog->trait($card->bottom)->directed,
             ];
         }
         $result['cardTypes'] = $cardTypes;

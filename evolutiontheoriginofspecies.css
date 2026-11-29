@@ -71,12 +71,51 @@
   background: rgba(0, 0, 0, 0.1);
 }
 
+.evo-row {
+  overflow-x: auto;
+}
+
+.evo-row-inner {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+}
+
 .evo-animals {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  overflow-x: auto;
   padding-bottom: 4px;
+}
+
+.evo-lanes {
+  position: relative;
+}
+
+.evo-link-strip {
+  position: absolute;
+  z-index: 2;
+  border: 2px solid transparent;
+}
+
+.evo-link-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.evo-link-lines path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.evo-arrow-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
 }
 
 .evo-empty {

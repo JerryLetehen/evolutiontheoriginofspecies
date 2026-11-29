@@ -19,6 +19,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PlayAnimal;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PlayTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RollFoodBank;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RunExtinction;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ShareFood;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\StartTurn;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TakeFood;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\UpdateLiveScore;
@@ -33,6 +34,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\DrawRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ExtinctionRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FatRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodChain;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FoodBankRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\PlacementRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Predation;
@@ -58,6 +61,7 @@ final class TestGame
     public readonly Attack $attack;
     public readonly Defend $defend;
     public readonly TakeFood $takeFood;
+    public readonly ShareFood $shareFood;
     public readonly UseFat $useFat;
     public readonly PassFeeding $passFeeding;
     public readonly RunExtinction $runExtinction;
@@ -79,10 +83,12 @@ final class TestGame
         $this->events = new RecordingEventBus();
         $this->scores = new RecordingScoreBoard();
         $this->catalog = BaseGame::catalog();
-        $attackRule = new AttackRule();
-        $feeding = new FeedingOptions($attackRule);
+        $gate = new FoodGate();
+        $food = new FoodChain($gate);
+        $attackRule = new AttackRule(gate: $gate);
+        $feeding = new FeedingOptions($attackRule, $gate);
         $resolver = new AttackResolver(
-            new Predation($attackRule),
+            new Predation($attackRule, $food),
             BaseGame::defenseRules($attackRule, new FixedDice($defenseDice)),
             BaseGame::defenseOrder(),
         );
@@ -98,7 +104,8 @@ final class TestGame
         $this->playTrait = new PlayTrait($this->boards, $this->cards, $this->events, $this->catalog, new PlacementRule($this->catalog));
         $this->attack = new Attack($this->boards, $this->events, $feeding, $resolver, $attackFlow);
         $this->defend = new Defend($this->boards, $resolver, $attackFlow);
-        $this->takeFood = new TakeFood($this->boards, $this->events, $feeding);
+        $this->takeFood = new TakeFood($this->boards, $this->events, $feeding, $food);
+        $this->shareFood = new ShareFood($this->boards, $this->events, $food);
         $this->useFat = new UseFat($this->boards, $this->events, $feeding);
         $this->passFeeding = new PassFeeding($this->boards, $this->events, $feeding, $leaveFeeding);
         $this->runExtinction = new RunExtinction($this->boards, $this->cards, $this->events, new ExtinctionRule());

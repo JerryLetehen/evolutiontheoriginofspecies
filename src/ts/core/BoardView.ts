@@ -23,6 +23,18 @@ export interface AnimalState {
     traits: TraitState[];
 }
 
+export interface LinkState {
+    cardId: number;
+    cardType: string;
+    traitId: string;
+    face: FaceId;
+    /** For Symbiosis: the symbiont. */
+    animalA: number;
+    animalB: number;
+    /** Drawn with an arrow from A to B (Symbiosis). */
+    directed: boolean;
+}
+
 export interface BoardState {
     turnNo: number;
     firstPlayerId: number;
@@ -33,6 +45,8 @@ export interface BoardState {
     animals: AnimalState[];
     /** Animals that ate a Poisonous animal this turn. */
     poisoned: number[];
+    /** Pairwise traits, in the order played. */
+    links: LinkState[];
     deckCount: number;
     handCounts: { [playerId: number]: number };
     discardCounts: { [playerId: number]: number };
@@ -47,6 +61,8 @@ export type BoardEvent =
     | { type: 'foodBankRolled'; size: number }
     | { type: 'animalPlayed'; playerId: number; animalId: number; position: number }
     | { type: 'traitPlayed'; playerId: number; animalId: number; trait: TraitState; foodNeed: number }
+    | { type: 'pairTraitPlayed'; playerId: number; link: LinkState }
+    | { type: 'foodShared'; animalId: number; red: boolean; toFat: boolean; foodBank: number }
     | { type: 'foodTaken'; animalId: number; foodBank: number; toFat: boolean }
     | { type: 'attackStarted'; attackerId: number }
     | {
@@ -70,6 +86,7 @@ export function fromSnapshot(data: EvolutionTheOriginofSpeciesGamedatas): BoardS
         lastTurn: data.board.lastTurn,
         animals: data.board.animals.map((a) => ({ ...a, traits: a.traits.map((t) => ({ ...t, fat: Boolean(t.fat) })) })),
         poisoned: [...(data.board.poisoned ?? [])],
+        links: (data.board.links ?? []).map((l) => ({ ...l, directed: Boolean(l.directed) })),
         deckCount: data.deckCount,
         handCounts: { ...data.handCounts },
         discardCounts: { ...data.discardCounts },
@@ -91,10 +108,19 @@ function findAnimal(state: BoardState, animalId: number): AnimalState | undefine
     return state.animals.find((a) => a.id === animalId);
 }
 
-/** An animal leaves the table: its card and its trait cards go to the owner's discard pile. */
+/** Links of one animal, in the order played. */
+export function linksOf(state: BoardState, animalId: number): LinkState[] {
+    return state.links.filter((l) => l.animalA === animalId || l.animalB === animalId);
+}
+
+/**
+ * An animal leaves the table: its card, its trait cards and its pairwise cards go to the owner's
+ * discard pile, like Board::removeAnimal.
+ */
 function removeAnimal(state: BoardState, animalId: number, ownerId: number): BoardState {
     const animal = findAnimal(state, animalId);
-    const cards = animal ? 1 + animal.traits.length : 1;
+    const links = linksOf(state, animalId);
+    const cards = (animal ? 1 + animal.traits.length : 1) + links.length;
     // Close the gap in the owner's row, like Board::removeAnimal, so places stay 1..n.
     const rest = state.animals.filter((a) => a.id !== animalId);
     const rank = new Map(
@@ -106,6 +132,7 @@ function removeAnimal(state: BoardState, animalId: number, ownerId: number): Boa
         ...state,
         animals: rest.map((a) => (rank.has(a.id) ? { ...a, position: rank.get(a.id) as number } : a)),
         poisoned: state.poisoned.filter((id) => id !== animalId),
+        links: state.links.filter((l) => !links.includes(l)),
         discardCounts: { ...state.discardCounts, [ownerId]: (state.discardCounts[ownerId] ?? 0) + cards },
     };
 }
@@ -197,6 +224,18 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
                 event.animalId,
                 (a) => ({ ...a, foodNeed: event.foodNeed, traits: [...a.traits, { ...event.trait }] }),
             );
+        case 'pairTraitPlayed':
+            return { ...leaveHand(state, event.playerId, event.link.cardId), links: [...state.links, { ...event.link }] };
+        case 'foodShared':
+            return {
+                ...updateAnimal(state, event.animalId, (a) => {
+                    if (event.toFat) {
+                        return storeFat(a, 1);
+                    }
+                    return event.red ? { ...a, red: a.red + 1 } : { ...a, blue: a.blue + 1 };
+                }),
+                foodBank: event.foodBank,
+            };
         case 'foodTaken':
             return {
                 ...updateAnimal(state, event.animalId, (a) => (event.toFat ? storeFat(a, 1) : { ...a, red: a.red + 1 })),
@@ -223,6 +262,7 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
             const withDiscard = dropped
                 ? {
                     ...defended,
+                    links: defended.links.filter((l) => l.cardId !== event.droppedCardId),
                     discardCounts: { ...defended.discardCounts, [event.ownerId]: (defended.discardCounts[event.ownerId] ?? 0) + 1 },
                 }
                 : defended;

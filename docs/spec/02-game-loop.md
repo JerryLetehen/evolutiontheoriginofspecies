@@ -130,6 +130,7 @@ IDs 1 and 99 are reserved by BGA.
 | 40 | `Feeding` | ACTIVE_PLAYER | Take food, use trait, or pass. |
 | 41 | `NextFeedingPlayer` | GAME | Next player who has not passed, or go to extinction. |
 | 42 | `AttackResponse` | ACTIVE_PLAYER (defender) | Defender picks the Mimicry target, uses Running, or picks the Tail Loss trait. |
+| 43 | `ShareFood` | ACTIVE_PLAYER (same player) | More Communication links want a red token than the food bank has. The player picks which animal gets it (open-questions.md, item 48). |
 | 50 | `Extinction` | GAME | Kill unfed and poisoned. Go to `EndScore` in the last turn, else `DrawCards`. |
 | 60 | `DrawCards` | GAME | Deal cards. Clear food tokens and used marks. Set the last-turn flag if the deck is empty. |
 | 98 | `EndScore` | GAME | Count VP, then go to 99. |

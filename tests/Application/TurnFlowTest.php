@@ -264,6 +264,7 @@ final class TurnFlowTest extends TestCase
                 'lastTurn' => false,
                 'animals' => [['id' => 5, 'ownerId' => 22, 'position' => 1, 'red' => 1, 'blue' => 0, 'foodNeed' => 1, 'traits' => []]],
                 'poisoned' => [],
+                'links' => [],
             ],
             BoardSnapshot::of($board)
         );

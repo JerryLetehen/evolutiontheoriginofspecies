@@ -25,6 +25,8 @@ final readonly class DefenseApplied
         public int $blueLost = 0,
         /** Trait id of the dropped card, if any. */
         public ?string $droppedTraitId = null,
+        /** @var list<\Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGiven> tokens the attacker's links passed on */
+        public array $shared = [],
     ) {
     }
 }

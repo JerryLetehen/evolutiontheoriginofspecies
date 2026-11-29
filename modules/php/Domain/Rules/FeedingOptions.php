@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
 
 /**
  * What a player may do in their feeding turn.
@@ -12,11 +13,14 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
  *   Forced while an unfed animal can take it (open-questions.md, items 6 and 34). Fat only is optional.
  * - Attack with an unused Carnivorous that can still take food. It may replace the forced take (item 40).
  * - Use fat of one unfed animal: turn fat tokens into blue tokens. It may replace the forced take too.
+ *   Fat use is not "getting food", so food gates (Symbiosis) do not block it.
+ * An animal blocked by a food gate cannot take food, so it does not force a take either.
  */
 final class FeedingOptions
 {
     public function __construct(
         private readonly AttackRule $attackRule = new AttackRule(),
+        private readonly FoodGate $gate = new FoodGate(),
     ) {
     }
 
@@ -28,7 +32,7 @@ final class FeedingOptions
         }
         $ids = [];
         foreach ($board->animalsOf($playerId) as $animal) {
-            if ($animal->canReceive()) {
+            if ($this->gate->canReceive($board, $animal)) {
                 $ids[] = $animal->id;
             }
         }
@@ -80,7 +84,7 @@ final class FeedingOptions
             return false;
         }
         foreach ($board->animalsOf($playerId) as $animal) {
-            if (!$animal->isFed()) {
+            if (!$animal->isFed() && $this->gate->open($board, $animal)) {
                 return true;
             }
         }

@@ -10,7 +10,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
  * End of game points (docs/spec/01-overview.md): 2 per surviving animal, 1 per trait on it,
  * plus the trait's food modifier (Carnivorous and High Body Weight +1, Parasite +2).
  * Traits score for the owner of the animal that carries them (open-questions.md, item 37).
- * Pairwise traits (1 point per card) come in slice 6.
+ * A pairwise trait scores once per card, not per animal (item 7).
  */
 final class Scoring
 {
@@ -29,6 +29,7 @@ final class Scoring
                     $total += self::POINTS_PER_TRAIT + $trait->foodModifier;
                 }
             }
+            $total += self::POINTS_PER_TRAIT * count($board->linksOwnedBy($playerId));
             $points[$playerId] = $total;
         }
 

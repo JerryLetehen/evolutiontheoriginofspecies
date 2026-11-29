@@ -87,15 +87,21 @@ final class AttackResolver
 
         $target = $board->animal($attack->targetId);
         $attacker = $board->animal($attack->attackerId);
+        // Trait id of every card on the animal, pairwise ones too (Tail Loss may drop either).
         $traitsBefore = [];
         foreach ($target->traits() as $trait) {
-            $traitsBefore[$trait->cardId] = $trait;
+            $traitsBefore[$trait->cardId] = $trait->traitId;
+        }
+        foreach ($board->linksOf($target->id) as $link) {
+            $traitsBefore[$link->cardId] = $link->traitId;
         }
         $result = $this->rules[$traitId]->apply($board, $attack, $choice);
 
         $gained = $fat = $lost = 0;
+        $shared = [];
         if ($result->outcome->endsAttack()) {
-            [$gained, $fat, $lost] = Predation::reward($attacker, $result->reward);
+            $reward = $this->predation->reward($board, $attacker->id, $result->reward);
+            [$gained, $fat, $lost, $shared] = [$reward->food, $reward->fat, $reward->lost, $reward->shared];
             $board->attack = null;
         } elseif ($result->outcome === DefenseOutcome::Redirected) {
             $board->attack = $attack->redirectTo((int) $result->newTargetId);
@@ -104,7 +110,7 @@ final class AttackResolver
         }
 
         // The defense card may be gone (Tail Loss can drop itself).
-        $card = $option->cardId === $result->droppedCardId ? null : $traitsBefore[$option->cardId];
+        $card = $option->cardId === $result->droppedCardId ? null : $target->trait($traitId);
         $dropped = $result->droppedCardId === null ? null : $traitsBefore[$result->droppedCardId] ?? null;
 
         return new DefenseApplied(
@@ -120,7 +126,8 @@ final class AttackResolver
             blueGained: $gained,
             fatGained: $fat,
             blueLost: $lost,
-            droppedTraitId: $dropped?->traitId,
+            droppedTraitId: $dropped,
+            shared: $shared,
         );
     }
 

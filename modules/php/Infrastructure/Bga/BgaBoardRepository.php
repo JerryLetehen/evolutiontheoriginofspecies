@@ -8,14 +8,17 @@ use Bga\GameFramework\Db\Globals;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\AttachedTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Link;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\CardCatalog;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\PendingAttack;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\ShareWave;
 use Closure;
 
 /**
- * Turn data lives in BGA globals, animals in the `animal` table, traits in `animal_trait` (dbmodel.sql).
+ * Turn data lives in BGA globals, animals in the `animal` table, traits in `animal_trait`, pairwise traits
+ * in `trait_link` (dbmodel.sql).
  * The only class that knows these names. Every value written to SQL is an int.
  */
 final class BgaBoardRepository implements BoardRepository
@@ -28,6 +31,7 @@ final class BgaBoardRepository implements BoardRepository
     private const LAST_TURN = 'last_turn';
     private const POISONED = 'poisoned';
     private const ATTACK = 'attack_context';
+    private const SHARE = 'share_context';
 
     /** @param Closure(): list<int> $playerOrder player ids, clockwise */
     public function __construct(
@@ -82,7 +86,30 @@ final class BgaBoardRepository implements BoardRepository
             lastTurn: (bool) $this->globals->get(self::LAST_TURN, false),
             poisoned: array_map('intval', (array) $this->globals->get(self::POISONED, [])),
             attack: $this->attack(),
+            links: array_map(
+                static fn (array $row): Link => new Link(
+                    (int) $row['trait_card_id'],
+                    (string) $row['card_type'],
+                    (string) $row['trait_id'],
+                    Face::from((string) $row['face']),
+                    (int) $row['animal_a'],
+                    (int) $row['animal_b'],
+                ),
+                $this->db->rows(
+                    'SELECT l.`trait_card_id`, l.`animal_a`, l.`animal_b`, l.`trait_id`, l.`face`, c.`card_type` '
+                    . 'FROM `trait_link` l JOIN `card` c ON c.`card_id` = l.`trait_card_id` '
+                    . 'ORDER BY l.`trait_card_id`'
+                )
+            ),
+            share: $this->share(),
         );
+    }
+
+    private function share(): ?ShareWave
+    {
+        $data = $this->globals->get(self::SHARE);
+
+        return is_array($data) ? ShareWave::fromArray($data) : null;
     }
 
     private function attack(): ?PendingAttack
@@ -105,6 +132,11 @@ final class BgaBoardRepository implements BoardRepository
             $this->globals->delete(self::ATTACK);
         } else {
             $this->globals->set(self::ATTACK, $board->attack->toArray());
+        }
+        if ($board->share === null) {
+            $this->globals->delete(self::SHARE);
+        } else {
+            $this->globals->set(self::SHARE, $board->share->toArray());
         }
 
         // The table is small (one row per animal), so rewriting it is simpler than diffing.
@@ -149,6 +181,19 @@ final class BgaBoardRepository implements BoardRepository
             $this->db->exec(
                 'INSERT INTO `animal_trait` (`trait_card_id`, `animal_id`, `trait_id`, `face`, `used`, `fat`) VALUES '
                 . implode(', ', $traitValues)
+            );
+        }
+
+        $this->db->exec('DELETE FROM `trait_link`');
+        $linkValues = [];
+        foreach ($board->links() as $l) {
+            $this->catalog->trait($l->traitId);
+            $linkValues[] = sprintf("(%d, %d, %d, '%s', '%s')", $l->cardId, $l->animalA, $l->animalB, $l->traitId, $l->face->value);
+        }
+        if ($linkValues !== []) {
+            $this->db->exec(
+                'INSERT INTO `trait_link` (`trait_card_id`, `animal_a`, `animal_b`, `trait_id`, `face`) VALUES '
+                . implode(', ', $linkValues)
             );
         }
     }

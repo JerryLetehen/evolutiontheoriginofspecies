@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Application\Turn;
 
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\FoodShared;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\FoodTaken;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodChain;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
 /**
  * Feeding: take one red token from the food bank and put it on one of your animals.
- * A FED animal with an empty Fat Tissue stores it as fat.
+ * A FED animal with an empty Fat Tissue stores it as fat. Communication and Cooperation then pass food on.
+ * If the owner must pick who gets a red token (item 48), the sharing waits on the board (ShareFood state).
  */
 final class TakeFood
 {
@@ -20,6 +23,7 @@ final class TakeFood
         private readonly BoardRepository $boards,
         private readonly EventBus $events,
         private readonly FeedingOptions $options,
+        private readonly FoodChain $food = new FoodChain(),
     ) {
     }
 
@@ -29,7 +33,8 @@ final class TakeFood
         return $this->options->takeFood($this->boards->load(), $playerId);
     }
 
-    public function run(int $playerId, int $animalId): void
+    /** Returns true if the owner must now pick who gets a shared red token. */
+    public function run(int $playerId, int $animalId): bool
     {
         $board = $this->boards->load();
         if (!in_array($animalId, $this->options->takeFood($board, $playerId), true)) {
@@ -37,10 +42,17 @@ final class TakeFood
         }
 
         $board->foodBank--;
-        $stored = $board->animal($animalId)->receive(red: true);
+        $wave = $this->food->give($board, $animalId, red: true);
+        $board->share = $wave->pending;
         $this->boards->save($board);
 
-        $this->events->publish(new FoodTaken($playerId, $animalId, $board->foodBank, toFat: $stored === 'fat'));
+        $first = $wave->first();
+        $this->events->publish(new FoodTaken($playerId, $animalId, (int) $first?->foodBank, toFat: $first?->outcome === 'fat'));
+        foreach ($wave->shared() as $given) {
+            $this->events->publish(new FoodShared($given));
+        }
+
+        return $wave->pending !== null;
     }
 
     /** Passing in feeding is allowed only when the player has no forced action. */

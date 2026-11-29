@@ -31,6 +31,18 @@ interface AnimalSnapshot {
     traits: TraitSnapshot[];
 }
 
+/** A pairwise trait between two animals. For Symbiosis, animalA is the symbiont. */
+interface LinkSnapshot {
+    cardId: number;
+    cardType: string;
+    traitId: string;
+    face: FaceId;
+    animalA: number;
+    animalB: number;
+    /** Symbiosis: an arrow from animalA to animalB. */
+    directed: boolean;
+}
+
 interface BoardSnapshot {
     turnNo: number;
     firstPlayerId: number;
@@ -39,6 +51,7 @@ interface BoardSnapshot {
     lastTurn: boolean;
     animals: AnimalSnapshot[];
     poisoned: number[];
+    links: LinkSnapshot[];
 }
 
 interface HandCard {
@@ -52,6 +65,9 @@ interface CardTypeInfo {
     bottom: string | null;
     topPlayable: boolean;
     bottomPlayable: boolean;
+    /** Directed pairwise trait (Symbiosis): the first animal picked is the symbiont. */
+    topDirected?: boolean;
+    bottomDirected?: boolean;
 }
 
 interface EvolutionTheOriginofSpeciesGamedatas extends Gamedatas<EvolutionTheOriginofSpeciesPlayer> {
@@ -72,7 +88,17 @@ interface DevelopmentArgs {
     /** The player has no animals and must play a card before passing. */
     mustPlay: boolean;
     /** Only for the active player: card id => face => animal ids it may go on. */
-    _private?: { traitTargets: { [cardId: number]: { [face: string]: number[] } } };
+    _private?: {
+        traitTargets: { [cardId: number]: { [face: string]: number[] } };
+        /** card id => face => first animal id (the symbiont for Symbiosis) => second animal ids */
+        pairTargets: { [cardId: number]: { [face: string]: { [animalId: number]: number[] } } };
+    };
+}
+
+/** ShareFood: pick which animal gets the red token through Communication. */
+interface ShareFoodArgs {
+    fromAnimalId: number;
+    animalIds: number[];
 }
 
 interface FeedingArgs {
@@ -137,6 +163,27 @@ interface TraitPlayedArgs extends PlayerArgs {
     trait_id: string;
     face: FaceId;
     food_need: number;
+}
+
+interface PairTraitPlayedArgs extends PlayerArgs {
+    card_id: number;
+    card_type: string;
+    trait_id: string;
+    face: FaceId;
+    animal_a: number;
+    animal_b: number;
+    directed: boolean;
+}
+
+interface FoodSharedArgs extends PlayerArgs {
+    animal_id: number;
+    from_animal_id: number;
+    link_card_id: number;
+    trait_id: string;
+    /** A red token from the food bank (Communication), else blue (Cooperation). */
+    red: boolean;
+    to_fat: boolean;
+    food_bank: number;
 }
 
 interface FoodTakenArgs extends PlayerArgs {

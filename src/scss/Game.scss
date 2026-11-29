@@ -96,12 +96,55 @@ $evo-strip-share: 0.2;
 
 // Animals sit in one row that scrolls sideways on narrow screens.
 // Animals line up at the bottom, so traits stacked above them do not shift the cards.
+// The row scrolls sideways and never wraps, so link lines never break across rows (11-frontend.md).
+.evo-row {
+    overflow-x: auto;
+}
+
+// Animals, link lanes and the line layer share one box, so they scroll together.
+.evo-row-inner {
+    position: relative;
+    width: max-content;
+    min-width: 100%;
+}
+
 .evo-animals {
     display: flex;
     align-items: flex-end;
     gap: $evo-gap;
-    overflow-x: auto;
     padding-bottom: 4px;
+}
+
+// Pairwise links: strips in lanes under the row, placed by TableView.layoutLinks.
+.evo-lanes {
+    position: relative;
+}
+
+.evo-link-strip {
+    position: absolute;
+    z-index: 2;
+    border: 2px solid transparent;
+}
+
+.evo-link-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    pointer-events: none;
+
+    path {
+        fill: none;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+}
+
+.evo-arrow-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
 }
 
 .evo-empty {

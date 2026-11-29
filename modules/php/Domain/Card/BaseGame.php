@@ -11,10 +11,16 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\DefenseRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\Mimicry;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\Running;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\TailLoss;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\CommunicationShare;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\CooperationShare;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGateRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodShareRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\SymbiosisGate;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\BurrowingTarget;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\CamouflageTarget;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\HighBodyWeightTarget;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\SwimmingTarget;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\SymbiosisTarget;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\TargetRule;
 
 /**
@@ -31,6 +37,7 @@ final class BaseGame
         'carnivorous', 'poisonous', 'scavenger', 'fat_tissue',
         'sharp_vision', 'camouflage', 'swimming', 'high_body_weight', 'burrowing',
         'running', 'tail_loss', 'mimicry',
+        'communication', 'cooperation', 'symbiosis',
     ];
 
     public static function catalog(): CardCatalog
@@ -51,7 +58,30 @@ final class BaseGame
             new SwimmingTarget(),
             new HighBodyWeightTarget(),
             new BurrowingTarget(),
+            new SymbiosisTarget(),
         ];
+    }
+
+    /**
+     * Who may get food right now (Symbiosis blocks the protected animal until the symbiont is FED).
+     *
+     * @return list<FoodGateRule>
+     */
+    public static function foodGateRules(): array
+    {
+        return [new SymbiosisGate()];
+    }
+
+    /**
+     * Pairwise traits that pass food on. Order matters: Communication runs before Cooperation, so the
+     * partner first takes a red token out of the food bank, and the free blue token comes after
+     * (docs/spec/03-traits.md, Timing details).
+     *
+     * @return list<FoodShareRule>
+     */
+    public static function foodShareRules(): array
+    {
+        return [new CommunicationShare(), new CooperationShare()];
     }
 
     /**
@@ -102,7 +132,7 @@ final class BaseGame
             new TraitDefinition('parasite', foodModifier: 2, placement: Placement::OpponentAnimal),
             new TraitDefinition('communication', placement: Placement::OwnPair, unique: false),
             new TraitDefinition('cooperation', placement: Placement::OwnPair, unique: false),
-            new TraitDefinition('symbiosis', placement: Placement::OwnPair, unique: false),
+            new TraitDefinition('symbiosis', placement: Placement::OwnPair, unique: false, directed: true),
         ];
     }
 

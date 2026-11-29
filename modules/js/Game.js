@@ -12,6 +12,7 @@ function fromSnapshot(data) {
         lastTurn: data.board.lastTurn,
         animals: data.board.animals.map((a) => ({ ...a, traits: a.traits.map((t) => ({ ...t, fat: Boolean(t.fat) })) })),
         poisoned: [...(data.board.poisoned ?? [])],
+        links: (data.board.links ?? []).map((l) => ({ ...l, directed: Boolean(l.directed) })),
         deckCount: data.deckCount,
         handCounts: { ...data.handCounts },
         discardCounts: { ...data.discardCounts },
@@ -29,10 +30,18 @@ function animalsOf(state, playerId) {
 function findAnimal(state, animalId) {
     return state.animals.find((a) => a.id === animalId);
 }
-/** An animal leaves the table: its card and its trait cards go to the owner's discard pile. */
+/** Links of one animal, in the order played. */
+function linksOf(state, animalId) {
+    return state.links.filter((l) => l.animalA === animalId || l.animalB === animalId);
+}
+/**
+ * An animal leaves the table: its card, its trait cards and its pairwise cards go to the owner's
+ * discard pile, like Board::removeAnimal.
+ */
 function removeAnimal(state, animalId, ownerId) {
     const animal = findAnimal(state, animalId);
-    const cards = animal ? 1 + animal.traits.length : 1;
+    const links = linksOf(state, animalId);
+    const cards = (animal ? 1 + animal.traits.length : 1) + links.length;
     // Close the gap in the owner's row, like Board::removeAnimal, so places stay 1..n.
     const rest = state.animals.filter((a) => a.id !== animalId);
     const rank = new Map(rest.filter((a) => a.ownerId === animal?.ownerId)
@@ -42,6 +51,7 @@ function removeAnimal(state, animalId, ownerId) {
         ...state,
         animals: rest.map((a) => (rank.has(a.id) ? { ...a, position: rank.get(a.id) } : a)),
         poisoned: state.poisoned.filter((id) => id !== animalId),
+        links: state.links.filter((l) => !links.includes(l)),
         discardCounts: { ...state.discardCounts, [ownerId]: (state.discardCounts[ownerId] ?? 0) + cards },
     };
 }
@@ -123,6 +133,18 @@ function applyEvent(state, event) {
         }
         case 'traitPlayed':
             return updateAnimal(leaveHand(state, event.playerId, event.trait.cardId), event.animalId, (a) => ({ ...a, foodNeed: event.foodNeed, traits: [...a.traits, { ...event.trait }] }));
+        case 'pairTraitPlayed':
+            return { ...leaveHand(state, event.playerId, event.link.cardId), links: [...state.links, { ...event.link }] };
+        case 'foodShared':
+            return {
+                ...updateAnimal(state, event.animalId, (a) => {
+                    if (event.toFat) {
+                        return storeFat(a, 1);
+                    }
+                    return event.red ? { ...a, red: a.red + 1 } : { ...a, blue: a.blue + 1 };
+                }),
+                foodBank: event.foodBank,
+            };
         case 'foodTaken':
             return {
                 ...updateAnimal(state, event.animalId, (a) => (event.toFat ? storeFat(a, 1) : { ...a, red: a.red + 1 })),
@@ -149,6 +171,7 @@ function applyEvent(state, event) {
             const withDiscard = dropped
                 ? {
                     ...defended,
+                    links: defended.links.filter((l) => l.cardId !== event.droppedCardId),
                     discardCounts: { ...defended.discardCounts, [event.ownerId]: (defended.discardCounts[event.ownerId] ?? 0) + 1 },
                 }
                 : defended;
@@ -301,7 +324,8 @@ class AttackResponse {
 /**
  * PHP state: Development. Tap a card in your hand, then choose how to play it:
  * - as an animal: tap the place in your row (before, between or after your animals),
- * - as a trait: tap the animal it goes on.
+ * - as a trait: tap the animal it goes on,
+ * - as a pairwise trait: tap the first animal, then the second (for Symbiosis the first is the symbiont).
  */
 class Development {
     constructor(game, bga) {
@@ -310,6 +334,9 @@ class Development {
         this.active = false;
         this.mustPlay = false;
         this.targets = {};
+        this.pairTargets = {};
+        /** Pairwise trait: the first animal already picked. */
+        this.pairFirst = null;
         this.selectedCardId = null;
         this.placingFace = null;
         /** Choosing where the new animal goes in my row. */
@@ -319,6 +346,8 @@ class Development {
         this.active = isCurrentPlayerActive;
         this.mustPlay = Boolean(args.mustPlay);
         this.targets = args._private?.traitTargets ?? {};
+        this.pairTargets = args._private?.pairTargets ?? {};
+        this.pairFirst = null;
         this.selectedCardId = null;
         this.placingFace = null;
         this.placingAnimal = false;
@@ -331,6 +360,7 @@ class Development {
     onCardClick(cardId) {
         this.selectedCardId = this.selectedCardId === cardId ? null : cardId;
         this.placingFace = null;
+        this.pairFirst = null;
         this.placingAnimal = false;
         this.show();
     }
@@ -353,13 +383,44 @@ class Development {
     onAnimalClick(animalId) {
         const cardId = this.selectedCardId;
         const face = this.placingFace;
-        if (cardId === null || face === null || !this.faceTargets(cardId, face).includes(animalId)) {
+        if (cardId === null || face === null) {
             return;
         }
-        this.game.send('actPlayTrait', { cardId, animalId, face }, () => this.show());
+        if (this.isPair(cardId, face)) {
+            if (this.pairFirst === null) {
+                if (this.pairStarts(cardId, face).includes(animalId)) {
+                    this.pairFirst = animalId;
+                    this.show();
+                }
+            }
+            else if (this.pairEnds(cardId, face, this.pairFirst).includes(animalId)) {
+                const first = this.pairFirst;
+                this.game.send('actPlayPairTrait', { cardId, animalId: first, partnerId: animalId, face }, () => {
+                    this.pairFirst = null;
+                    this.show();
+                });
+            }
+            return;
+        }
+        if (this.faceTargets(cardId, face).includes(animalId)) {
+            this.game.send('actPlayTrait', { cardId, animalId, face }, () => this.show());
+        }
     }
     faceTargets(cardId, face) {
         return (this.targets[cardId]?.[face] ?? []).map(Number);
+    }
+    isPair(cardId, face) {
+        return this.pairTargets[cardId]?.[face] !== undefined;
+    }
+    pairStarts(cardId, face) {
+        return Object.keys(this.pairTargets[cardId]?.[face] ?? {}).map(Number);
+    }
+    pairEnds(cardId, face, first) {
+        return (this.pairTargets[cardId]?.[face]?.[first] ?? []).map(Number);
+    }
+    isDirected(cardId, face) {
+        const info = this.game.cardInfo(cardId);
+        return Boolean(face === 'top' ? info?.topDirected : info?.bottomDirected);
     }
     show() {
         if (!this.active) {
@@ -372,6 +433,28 @@ class Development {
             this.bga.statusBar.setTitle(_('${you} must choose a place for the animal'));
             this.bga.statusBar.addActionButton(_('Cancel'), () => {
                 this.placingAnimal = false;
+                this.show();
+            }, { color: 'secondary' });
+        }
+        else if (cardId !== null && this.placingFace !== null && this.isPair(cardId, this.placingFace)) {
+            const face = this.placingFace;
+            const first = this.pairFirst;
+            const directed = this.isDirected(cardId, face);
+            if (first === null) {
+                this.pairStarts(cardId, face).forEach((id) => { marks[id] = 'place'; });
+                this.bga.statusBar.setTitle(directed
+                    ? _('${you} must choose the symbiont (the animal that protects)')
+                    : _('${you} must choose the first animal'));
+            }
+            else {
+                this.pairEnds(cardId, face, first).forEach((id) => { marks[id] = 'place'; });
+                this.bga.statusBar.setTitle(directed
+                    ? _('${you} must choose the animal it protects')
+                    : _('${you} must choose the second animal'));
+            }
+            this.bga.statusBar.addActionButton(_('Cancel'), () => {
+                this.placingFace = null;
+                this.pairFirst = null;
                 this.show();
             }, { color: 'secondary' });
         }
@@ -389,7 +472,7 @@ class Development {
             const info = this.game.cardInfo(cardId);
             ['top', 'bottom'].forEach((face) => {
                 const traitId = info?.[face] ?? null;
-                if (traitId !== null && this.faceTargets(cardId, face).length > 0) {
+                if (traitId !== null && (this.faceTargets(cardId, face).length > 0 || this.pairStarts(cardId, face).length > 0)) {
                     this.bga.statusBar.addActionButton(_('Play ${trait}').replace('${trait}', traitName(traitId)), () => {
                         this.placingFace = face;
                         this.show();
@@ -409,7 +492,7 @@ class Development {
             });
         }
         const choosing = this.placingFace !== null || this.placingAnimal;
-        this.game.setInput({ cards: !choosing, selectedCardId: cardId, animals: marks, selectedAnimalId: null, slots: this.placingAnimal }, {
+        this.game.setInput({ cards: !choosing, selectedCardId: cardId, animals: marks, selectedAnimalId: this.pairFirst, slots: this.placingAnimal }, {
             onCardClick: (id) => this.onCardClick(id),
             onAnimalClick: (id) => this.onAnimalClick(id),
             onSlotClick: (position) => this.onSlotClick(position),
@@ -540,6 +623,42 @@ class Feeding {
 }
 
 /**
+ * PHP state: ShareFood. Communication wants more red tokens than the food bank has, so the player taps
+ * the animal that gets the next one. The title comes from the PHP state description.
+ */
+class ShareFood {
+    constructor(game, bga) {
+        this.game = game;
+        this.bga = bga;
+        this.active = false;
+        this.options = { fromAnimalId: 0, animalIds: [] };
+    }
+    onEnteringState(args, isCurrentPlayerActive) {
+        this.active = isCurrentPlayerActive;
+        this.options = { fromAnimalId: Number(args.fromAnimalId), animalIds: (args.animalIds ?? []).map(Number) };
+        this.show();
+    }
+    onLeavingState() {
+        this.active = false;
+        this.game.clearInput();
+    }
+    show() {
+        if (!this.active) {
+            return;
+        }
+        const marks = {};
+        this.options.animalIds.forEach((id) => { marks[id] = 'feed'; });
+        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.fromAnimalId, slots: false }, {
+            onAnimalClick: (animalId) => {
+                if (this.options.animalIds.includes(animalId)) {
+                    this.game.send('actShareFood', { animalId }, () => this.show());
+                }
+            },
+        });
+    }
+}
+
+/**
  * Card art paths. English only for now (docs/spec/08-localization.md). When other languages come,
  * this is the one place that picks img/cards/<locale>/ and falls back to en/.
  */
@@ -592,6 +711,60 @@ class PanelView {
     }
 }
 
+/*
+ * Where pairwise links go under a row of animals (docs/spec/11-frontend.md, Pairwise links).
+ * Screen-only math, no DOM and no rules, so it can be tested on its own.
+ */
+function entryKey(cardId, animalId) {
+    return `${cardId}:${animalId}`;
+}
+/**
+ * Lanes: each link, in the order played, takes the highest lane where its span does not overlap a link
+ * already there. Spans that only touch at one animal may share a lane, because their lines enter that
+ * animal at different points (left partners on the left side, right partners on the right).
+ * Entry points: the lines into one animal are spread along its bottom edge, ordered by where the partner is.
+ */
+function layoutRow(order, links) {
+    const place = new Map(order.map((id, i) => [id, i]));
+    const span = (l) => {
+        const a = place.get(l.animalA) ?? 0;
+        const b = place.get(l.animalB) ?? 0;
+        return a < b ? [a, b] : [b, a];
+    };
+    const lanes = [];
+    const placed = new Map();
+    for (const link of links) {
+        const [from, to] = span(link);
+        let lane = lanes.findIndex((taken) => taken.every(([f, t]) => to <= f || from >= t));
+        if (lane < 0) {
+            lane = lanes.length;
+            lanes.push([]);
+        }
+        lanes[lane].push([from, to]);
+        placed.set(link.cardId, { lane });
+    }
+    const entries = new Map();
+    for (const animalId of order) {
+        const mine = links.filter((l) => l.animalA === animalId || l.animalB === animalId);
+        const me = place.get(animalId) ?? 0;
+        const partnerPlace = (l) => place.get(l.animalA === animalId ? l.animalB : l.animalA) ?? 0;
+        const lane = (l) => placed.get(l.cardId)?.lane ?? 0;
+        // Left partners on the left, right partners on the right. On each side the line of a deeper
+        // lane enters farther from its partner, so it does not cross the horizontal of a shallower one.
+        mine.sort((x, y) => {
+            const xRight = partnerPlace(x) > me ? 1 : 0;
+            const yRight = partnerPlace(y) > me ? 1 : 0;
+            if (xRight !== yRight) {
+                return xRight - yRight;
+            }
+            const byLane = xRight === 0 ? lane(x) - lane(y) : lane(y) - lane(x);
+            return byLane || x.cardId - y.cardId;
+        });
+        mine.forEach((l, index) => entries.set(entryKey(l.cardId, animalId), { index, count: mine.length }));
+    }
+    return { lanes: lanes.length, links: placed, entries };
+}
+
 const NO_SELECTION = {
     cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null, slots: false,
 };
@@ -613,6 +786,19 @@ function safeColor(color) {
  * already shows the name. The name stays in the title and aria-label, so screen readers still read it.
  */
 const SHOW_TRAIT_NAMES = false;
+/** Line color per pairwise trait (docs/spec/11-frontend.md, Pairwise links). Screen data only. */
+const LINK_COLORS = {
+    communication: '#3b7dd8',
+    cooperation: '#2e8b57',
+    symbiosis: '#d4a017',
+};
+const LINK_DEFAULT_COLOR = '#555555';
+/** Space between two lanes, and under the last one. */
+const LANE_GAP = 10;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function linkColor(traitId) {
+    return LINK_COLORS[traitId] ?? LINK_DEFAULT_COLOR;
+}
 /** Card types are ids from our own catalog: letters, digits and underscores only. */
 function safeType(type) {
     return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
@@ -627,11 +813,14 @@ class TableView {
     constructor(root, art, handlers) {
         this.root = root;
         this.art = art;
+        /** Links of the last render, per player row, for the layout pass and window resizes. */
+        this.lastInput = null;
         this.zoom = document.createElement('div');
         this.zoom.className = 'evo-zoom';
         this.zoom.hidden = true;
         document.body.appendChild(this.zoom);
         this.zoom.addEventListener('click', () => { this.zoom.hidden = true; });
+        window.addEventListener('resize', () => this.layoutLinks());
         this.root.addEventListener('click', (event) => {
             const target = event.target;
             const slot = target.closest('[data-slot]');
@@ -663,13 +852,86 @@ class TableView {
     }
     render(input) {
         const { board } = input;
+        this.lastInput = input;
         this.root.innerHTML = `
+            ${this.arrowDefs()}
             ${this.info(board)}
             <div class="evo-players">
                 ${input.seats.map((p) => this.player(input, p)).join('')}
             </div>
             ${input.meId === null ? '' : this.hand(input)}
         `;
+        this.layoutLinks();
+    }
+    /** One arrowhead per link color, shared by every row (Symbiosis points at the protected animal). */
+    arrowDefs() {
+        const colors = [...Object.entries(LINK_COLORS), ['default', LINK_DEFAULT_COLOR]];
+        const markers = colors.map(([id, color]) => `
+            <marker id="evo-arrow-${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="${color}"></path>
+            </marker>`).join('');
+        return `<svg class="evo-arrow-defs" width="0" height="0" aria-hidden="true"><defs>${markers}</defs></svg>`;
+    }
+    /**
+     * Second pass after the HTML is in the page: puts each link strip in its lane, centered between its
+     * animals, and draws the lines (sideways to under each animal, then up to its bottom edge).
+     */
+    layoutLinks() {
+        const input = this.lastInput;
+        if (input === null) {
+            return;
+        }
+        this.root.querySelectorAll('.evo-row-inner').forEach((inner) => {
+            const playerId = Number(inner.dataset.rowPlayer);
+            const animals = animalsOf(input.board, playerId);
+            const ids = new Set(animals.map((a) => a.id));
+            const links = input.board.links.filter((l) => ids.has(l.animalA) && ids.has(l.animalB));
+            const lanesBox = inner.querySelector('.evo-lanes');
+            const svg = inner.querySelector('.evo-link-lines');
+            if (links.length === 0 || lanesBox === null || svg === null) {
+                return;
+            }
+            const layout = layoutRow(animals.map((a) => a.id), links);
+            const base = inner.getBoundingClientRect();
+            const boxes = new Map();
+            inner.querySelectorAll('.evo-animal[data-animal-id]').forEach((el) => {
+                boxes.set(Number(el.dataset.animalId), el.getBoundingClientRect());
+            });
+            const firstStrip = lanesBox.querySelector('[data-link-card-id]');
+            const stripH = firstStrip?.offsetHeight ?? 20;
+            const stripW = firstStrip?.offsetWidth ?? 64;
+            const laneH = stripH + LANE_GAP;
+            lanesBox.style.height = `${layout.lanes * laneH + LANE_GAP}px`;
+            const lanesTop = lanesBox.getBoundingClientRect().top - base.top;
+            const paths = [];
+            for (const link of links) {
+                const a = boxes.get(link.animalA);
+                const b = boxes.get(link.animalB);
+                const strip = lanesBox.querySelector(`[data-link-card-id="${link.cardId}"]`);
+                if (!a || !b || !strip) {
+                    continue;
+                }
+                const lane = layout.links.get(link.cardId)?.lane ?? 0;
+                const entryX = (animalId, box) => {
+                    const slot = layout.entries.get(entryKey(link.cardId, animalId)) ?? { index: 0, count: 1 };
+                    return box.left - base.left + ((slot.index + 1) * box.width) / (slot.count + 1);
+                };
+                const xa = entryX(link.animalA, a);
+                const xb = entryX(link.animalB, b);
+                const center = (a.left + a.width / 2 + b.left + b.width / 2) / 2 - base.left;
+                const top = LANE_GAP + lane * laneH;
+                strip.style.left = `${center - stripW / 2}px`;
+                strip.style.top = `${top}px`;
+                const y = lanesTop + top + stripH / 2;
+                const color = linkColor(link.traitId);
+                const marker = LINK_COLORS[link.traitId] ? link.traitId : 'default';
+                const line = (x, box, arrow) => `<path d="M${center},${y} H${x} V${box.bottom - base.top + 2}" stroke="${color}"${arrow ? ` marker-end="url(#evo-arrow-${marker})"` : ''}></path>`;
+                paths.push(line(xa, a, false), line(xb, b, link.directed));
+            }
+            svg.setAttribute('width', String(inner.scrollWidth));
+            svg.setAttribute('height', String(inner.scrollHeight));
+            svg.innerHTML = paths.join('');
+        });
     }
     showZoom(type, bottom) {
         const url = this.art.front(safeType(type));
@@ -701,13 +963,39 @@ class TableView {
             : animals.length === 0
                 ? `<div class="evo-empty">${_('No animals')}</div>`
                 : animals.map((a) => this.animal(a, input)).join('');
+        const ids = new Set(animals.map((a) => a.id));
+        const links = board.links.filter((l) => ids.has(l.animalA) && ids.has(l.animalB));
+        const lanes = links.length === 0
+            ? ''
+            : `<div class="evo-lanes">${links.map((l) => this.linkStrip(l, input.selection.traits ?? [])).join('')}</div>
+               <svg class="evo-link-lines" xmlns="${SVG_NS}" aria-hidden="true"></svg>`;
         return `
             <div class="evo-player${me}" data-player-id="${p.id}">
                 <div class="evo-player-head" style="border-color: #${safeColor(p.color)}">
                     <b style="color: #${safeColor(p.color)}">${escapeHtml(p.name)}</b>
                     ${passed}
                 </div>
-                <div class="evo-animals">${body}</div>
+                <div class="evo-row">
+                    <div class="evo-row-inner" data-row-player="${p.id}">
+                        <div class="evo-animals">${body}</div>
+                        ${lanes}
+                    </div>
+                </div>
+            </div>`;
+    }
+    /** A pairwise card: its chosen face, as a strip in a lane under the row. Placed by layoutLinks. */
+    linkStrip(l, selectable) {
+        const type = safeType(l.cardType);
+        const url = this.art.front(type);
+        const face = l.face === 'bottom' ? ' evo-face-bottom' : '';
+        const pick = selectable.includes(l.cardId) ? ' evo-selectable' : '';
+        const name = traitName(l.traitId);
+        const picture = url === null ? `<span class="evo-trait-name">${name}</span>` : `<div class="evo-strip-art${face}" style="background-image: url('${url}')"></div>`;
+        return `
+            <div class="evo-trait evo-link-strip${pick}" data-link-card-id="${l.cardId}" data-trait-card-id="${l.cardId}"
+                 data-zoom-type="${type}" data-zoom-face="${l.face}" title="${name}" aria-label="${name}"
+                 style="border-color: ${linkColor(l.traitId)}">
+                ${picture}
             </div>`;
     }
     /** My row with a place marker before, between and after the animals. Positions are 1-based. */
@@ -813,6 +1101,7 @@ class Game {
         this.bga.states.register('Development', new Development(this, bga));
         this.bga.states.register('Feeding', new Feeding(this, bga));
         this.bga.states.register('AttackResponse', new AttackResponse(this, bga));
+        this.bga.states.register('ShareFood', new ShareFood(this, bga));
         // Uncomment to log every state change in the browser console. Remove before production.
         // this.bga.states.logger = console.log;
     }
@@ -914,6 +1203,30 @@ class Game {
             animalId: Number(args.animal_id),
             foodNeed: args.food_need,
             trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false, fat: false },
+        });
+    }
+    async notif_pairTraitPlayed(args) {
+        this.dispatch({
+            type: 'pairTraitPlayed',
+            playerId: Number(args.player_id),
+            link: {
+                cardId: Number(args.card_id),
+                cardType: args.card_type,
+                traitId: args.trait_id,
+                face: args.face,
+                animalA: Number(args.animal_a),
+                animalB: Number(args.animal_b),
+                directed: Boolean(args.directed),
+            },
+        });
+    }
+    async notif_foodShared(args) {
+        this.dispatch({
+            type: 'foodShared',
+            animalId: Number(args.animal_id),
+            red: Boolean(args.red),
+            toFat: Boolean(args.to_fat),
+            foodBank: Number(args.food_bank),
         });
     }
     async notif_foodTaken(args) {

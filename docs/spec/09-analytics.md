@@ -80,6 +80,8 @@ No names, no text, no personal data. Hands are not logged unless an event needs 
 | `attack_started` | attacker_id, attacker_owner_id, target_id, target_owner_id |
 | `defense_used` | trait_id, card_id, animal_id, owner_id, attacker_id, result (`escaped`, `failed`, `redirected`, `trait_dropped`), roll, new_target_id, dropped_card_id, dropped_trait_id, blue_gained, fat_gained, blue_lost |
 | `animal_eaten` | attacker_id, target_id, blue_gained |
+| `pair_trait_played` | player_id, card_id, trait_id, face, animal_a, animal_b, directed |
+| `food_shared` | animal_id, owner_id, from_animal_id, trait_id, link_card_id, red, to_fat, food_bank |
 | `animal_died` | animal_id, reason (`starved`, `poisoned`, `eaten`) |
 | `trait_used` | trait_id, animal_id |
 | `cards_dealt` | player_id, count |

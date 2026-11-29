@@ -89,6 +89,44 @@ final class NotificationSubscriber implements EventSubscriber
                     'i18n' => ['trait_name'],
                 ],
             ),
+            'pair_trait_played' => $this->notify->all(
+                'pairTraitPlayed',
+                clienttranslate('${player_name} plays ${trait_name} on two animals'),
+                [
+                    ...$this->player($d['player_id']),
+                    'card_id' => $d['card_id'],
+                    'card_type' => $d['card_type'],
+                    'trait_id' => $d['trait_id'],
+                    'face' => $d['face'],
+                    'animal_a' => $d['animal_a'],
+                    'animal_b' => $d['animal_b'],
+                    'directed' => $d['directed'],
+                    'trait_name' => TraitNames::name($d['trait_id']),
+                    'i18n' => ['trait_name'],
+                ],
+            ),
+            'food_shared' => $this->notify->all(
+                'foodShared',
+                $d['red']
+                    ? ($d['to_fat']
+                        ? clienttranslate('${trait_name}: an animal of ${player_name} takes a red token and stores it as fat. ${food_bank} red tokens are left')
+                        : clienttranslate('${trait_name}: an animal of ${player_name} takes a red token. ${food_bank} red tokens are left'))
+                    : ($d['to_fat']
+                        ? clienttranslate('${trait_name}: an animal of ${player_name} gets a blue token and stores it as fat')
+                        : clienttranslate('${trait_name}: an animal of ${player_name} gets a blue token')),
+                [
+                    ...$this->player($d['owner_id']),
+                    'animal_id' => $d['animal_id'],
+                    'from_animal_id' => $d['from_animal_id'],
+                    'link_card_id' => $d['link_card_id'],
+                    'trait_id' => $d['trait_id'],
+                    'red' => $d['red'],
+                    'to_fat' => $d['to_fat'],
+                    'food_bank' => $d['food_bank'],
+                    'trait_name' => TraitNames::name($d['trait_id']),
+                    'i18n' => ['trait_name'],
+                ],
+            ),
             'attack_started' => $this->notify->all(
                 'attackStarted',
                 clienttranslate('A Carnivorous of ${player_name} attacks an animal of ${player_name2}'),

@@ -41,6 +41,7 @@ class Development extends GameState
             '_private' => [
                 $activePlayerId => [
                     'traitTargets' => $this->game->services->playTrait->options($activePlayerId),
+                    'pairTargets' => $this->game->services->playTrait->pairOptions($activePlayerId),
                 ],
             ],
         ];
@@ -55,6 +56,24 @@ class Development extends GameState
         }
         try {
             $this->game->services->playTrait->run($activePlayerId, $cardId, $animalId, $side);
+        } catch (RuleViolation $e) {
+            throw UserMessages::exception($e);
+        }
+        $this->game->giveExtraTime($activePlayerId);
+
+        return NextDevelopmentPlayer::class;
+    }
+
+    /** A pairwise trait between two own animals. For Symbiosis, animalId is the symbiont. */
+    #[PossibleAction]
+    public function actPlayPairTrait(int $cardId, int $animalId, int $partnerId, string $face, int $activePlayerId): string
+    {
+        $side = Face::tryFrom($face);
+        if ($side === null) {
+            throw UserMessages::exception(new RuleViolation(RuleViolation::TRAIT_NOT_AVAILABLE));
+        }
+        try {
+            $this->game->services->playTrait->runPair($activePlayerId, $cardId, $animalId, $partnerId, $side);
         } catch (RuleViolation $e) {
             throw UserMessages::exception($e);
         }

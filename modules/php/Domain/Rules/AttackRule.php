@@ -7,11 +7,13 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\BaseGame;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\TargetRule;
 
 /**
  * Who may attack whom (docs/spec/03-traits.md, attack pipeline steps 1 and 2).
- * The attacker has an unused Carnivorous and can still take food: not FED, or an empty Fat Tissue.
+ * The attacker has an unused Carnivorous and can still take food: not FED or an empty Fat Tissue, and no
+ * food gate blocks it (a Symbiosis-protected animal waits for its symbiont).
  * A target is any other animal, own animals included, that every target rule allows
  * (Camouflage, Swimming, High Body Weight, Burrowing, ...).
  */
@@ -23,22 +25,24 @@ final class AttackRule
     private array $targetRules;
 
     /** @param list<TargetRule>|null $targetRules null = the base game rules */
-    public function __construct(?array $targetRules = null)
-    {
+    public function __construct(
+        ?array $targetRules = null,
+        private readonly FoodGate $gate = new FoodGate(),
+    ) {
         $this->targetRules = $targetRules ?? BaseGame::targetRules();
     }
 
-    public function canAttack(Animal $attacker): bool
+    public function canAttack(Board $board, Animal $attacker): bool
     {
         $carnivorous = $attacker->trait(self::CARNIVOROUS);
 
-        return $carnivorous !== null && !$carnivorous->used && $attacker->canReceive();
+        return $carnivorous !== null && !$carnivorous->used && $this->gate->canReceive($board, $attacker);
     }
 
     /** @return list<int> animal ids the attacker may attack */
     public function targets(Board $board, Animal $attacker): array
     {
-        if (!$this->canAttack($attacker)) {
+        if (!$this->canAttack($board, $attacker)) {
             return [];
         }
         $ids = [];
