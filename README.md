@@ -58,7 +58,8 @@ composer install
 ## Upload to BGA Studio
 
 Upload the files BGA runs: `modules/` (PHP and the built `modules/js/Game.js`), `evolutiontheoriginofspecies.css`,
-the root BGA config files (`gameinfos.inc.php`, `dbmodel.sql`, `stats.jsonc`, ...) and `img/`.
+the root BGA config files (`gameinfos.jsonc`, `gameoptions.jsonc`, `gamepreferences.jsonc`, `stats.jsonc`, `dbmodel.sql`)
+and `img/`.
 Not needed on the server: `src/`, `tests/`, `tools/`, `docs/`, `node_modules/`, `vendor/` and the build configs.
 
 - `./tools/bga-pull`: download files from Studio (system `sftp`).
