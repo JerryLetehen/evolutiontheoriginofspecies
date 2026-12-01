@@ -312,7 +312,7 @@ What slice 7 contains in code (as built):
 - `FreeActions` use case, `TurnStep` (SharePick, Continue, Done). Feeding gets `actGraze`, `actPirate`, `actHibernate`. A free action goes back to `Feeding`, unless nothing is left (then the next player; the player has not passed).
 - A player with only free actions left is not passed by the game, but may pass.
 - Events `food_destroyed`, `token_stolen`, `animal_hibernated`, one log line each.
-- Client: buttons "Use Grazing", "Use Piracy" (then tap the victim), "Use Hibernation" on the animal choice. A free action always shows its button, even when it is the animal's only move (a bare tap never uses it). A hibernating animal shows as FED.
+- Client: buttons "Use Grazing", "Use Piracy" (then tap the victim), "Use Hibernation" on the animal choice. A free action always shows its button, even when it is the animal's only move (a bare tap never uses it). Free actions also have buttons in the status bar without a tap: "Use Grazing" always (any grazing animal will do), "Use Piracy" and "Use Hibernation" when only one animal can use it. With nothing to feed or attack, the title says "may use a trait or pass". A hibernating animal shows as FED.
 - Tests: 193 PHPUnit tests (`FreeActionsTest`; full games now use Hibernation and Piracy).
 
 Studio acceptance checklist (slice 7):

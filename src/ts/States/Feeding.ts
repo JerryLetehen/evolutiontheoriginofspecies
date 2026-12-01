@@ -114,6 +114,36 @@ export class Feeding {
         return out;
     }
 
+    /**
+     * Free actions straight in the status bar, so they are found without tapping an animal.
+     * Grazing: one button, any grazing animal will do (all red tokens are the same).
+     * Piracy and Hibernation: a button only when one animal can do it; with more, tap the animal.
+     */
+    private freeActionButtons(): void {
+        const grazer = this.options.grazing[0];
+        if (grazer !== undefined) {
+            this.bga.statusBar.addActionButton(
+                _('Use Grazing (destroy 1 red token)'),
+                () => this.game.send('actGraze', { animalId: grazer }, () => this.reset()),
+            );
+        }
+        const pirates = Object.keys(this.options.piracy).map(Number).filter((id) => this.piracyVictims(id).length > 0);
+        if (pirates.length === 1) {
+            this.bga.statusBar.addActionButton(_('Use Piracy'), () => {
+                this.picked = pirates[0];
+                this.mode = 'pirate';
+                this.show();
+            });
+        }
+        if (this.options.hibernation.length === 1) {
+            const sleeper = this.options.hibernation[0];
+            this.bga.statusBar.addActionButton(
+                _('Use Hibernation'),
+                () => this.game.send('actHibernate', { animalId: sleeper }, () => this.reset()),
+            );
+        }
+    }
+
     private reset(): void {
         this.picked = null;
         this.mode = 'idle';
@@ -175,6 +205,13 @@ export class Feeding {
                     marks[id] = 'attacker';
                 }
             });
+            this.freeActionButtons();
+            const closing = this.options.animalIds.length > 0
+                || Object.keys(this.options.fat).length > 0
+                || Object.values(this.options.attacks).some((t) => t.length > 0);
+            this.bga.statusBar.setTitle(closing
+                ? _('${you} must feed an animal or attack')
+                : _('${you} may use a trait or pass'));
             if (this.options.canPass) {
                 const hasMoves = Object.keys(marks).length > 0;
                 this.bga.statusBar.addActionButton(_('Pass'), () => this.game.send('actPass', {}, () => this.reset()), {
