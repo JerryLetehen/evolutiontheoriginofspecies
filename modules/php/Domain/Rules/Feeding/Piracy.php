@@ -6,18 +6,25 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
 /**
  * Piracy: once per turn, take 1 token from another animal that got food this turn and is not FED, own
  * animals included (open-questions.md, items 11, 35, 36). A red token is taken first, then a blue one.
- * The pirate then gets 1 blue (the caller gives it through FoodChain, so Cooperation fires; if the pirate
- * cannot take it, it is lost). A free action, but the feeding turn must then close with take food or an
- * attack, never with fat use.
+ * The pirate then gets 1 blue (the caller gives it through FoodChain, so Cooperation fires). The pirate
+ * must be able to take it: not FED, or FED with an empty Fat Tissue, and not blocked by Symbiosis
+ * (item 52). A free action, but the feeding turn must then close with take food or an attack, never with
+ * fat use.
  */
 final class Piracy implements FreeAction
 {
     public const ID = 'piracy';
+
+    public function __construct(
+        private readonly FoodGate $gate = new FoodGate(),
+    ) {
+    }
 
     public function traitId(): string
     {
@@ -34,7 +41,7 @@ final class Piracy implements FreeAction
         $out = [];
         foreach ($board->animalsOf($playerId) as $pirate) {
             $trait = $pirate->trait(self::ID);
-            if ($trait === null || $trait->used) {
+            if ($trait === null || $trait->used || !$this->gate->canReceive($board, $pirate)) {
                 continue;
             }
             $ids = [];

@@ -313,14 +313,14 @@ What slice 7 contains in code (as built):
 - A player with only free actions left is not passed by the game, but may pass.
 - Events `food_destroyed`, `token_stolen`, `animal_hibernated`, one log line each.
 - Client: buttons "Graze", "Piracy" (then tap the victim), "Hibernate" on the animal choice. A hibernating animal shows as FED.
-- Tests: 192 PHPUnit tests (`FreeActionsTest`; full games now use Hibernation and Piracy).
+- Tests: 193 PHPUnit tests (`FreeActionsTest`; full games now use Hibernation and Piracy).
 
 Studio acceptance checklist (slice 7):
 
 1. Upload `modules/` and the CSS. Start a new 2-player table. Use `debug_giveCard` for `grazing__fat_tissue`, `piracy`, `hibernation_ability__carnivorous`.
 2. Grazing: tap the animal, "Graze". The bank goes down by 1, your turn goes on. With two Grazing animals you can graze twice in one turn, not more. Next turn it is offered again.
-3. Grazing and a hungry animal: with 1 red token left, Grazing is not offered (you must take it). With 2 or more it is.
-4. Piracy: an animal of anyone (yours too) that ate this turn and is not FED is highlighted. Tap it: it loses a red token (or blue), your pirate gets a blue token, the Piracy card is turned. Your turn goes on.
+3. Grazing and a hungry animal: with 1 red token left, Grazing is still offered. After it the bank is empty and the turn ends (item 51).
+4. Piracy is offered only on a pirate that can still eat (not FED, or FED with an empty Fat Tissue). An animal of anyone (yours too) that ate this turn and is not FED is highlighted. Tap it: it loses a red token (or blue), your pirate gets a blue token, the Piracy card is turned. Your turn goes on.
 5. After Piracy: no "Use fat" and no Pass while you can take food or attack. With nothing to take, the turn ends by itself.
 6. Hibernation: "Hibernate" on a hungry animal. It shows FED, it is not forced to eat, it survives extinction, the card is turned.
 7. Hibernation next turn: not offered. The turn after: offered again. In the last turn: not offered.

@@ -5,22 +5,16 @@ declare(strict_types=1);
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ForcedTake;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
 /**
  * Grazing: destroy 1 red token in the food bank. A free action. Each Grazing trait once per feeding turn
- * of its owner (open-questions.md, item 30). It may not replace a forced take, so while the player must
- * take food it may not take the last token: it needs 2 tokens then (item 51, working rule).
+ * of its owner (open-questions.md, item 30). It may take the last token, even when the player would
+ * otherwise have to take food: an empty bank may starve the player's own animals too (item 51).
  */
 final class Grazing implements FreeAction
 {
     public const ID = 'grazing';
-
-    public function __construct(
-        private readonly ForcedTake $forced = new ForcedTake(),
-    ) {
-    }
 
     public function traitId(): string
     {
@@ -30,8 +24,7 @@ final class Grazing implements FreeAction
     /** @return list<int> own animal ids that may graze now */
     public function options(Board $board, int $playerId): array
     {
-        $needed = $this->forced->applies($board, $playerId) ? 2 : 1;
-        if ($board->foodBank < $needed) {
+        if ($board->foodBank <= 0) {
             return [];
         }
         $ids = [];

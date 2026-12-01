@@ -21,7 +21,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\FreeAction;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Grazing;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Hibernation;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Piracy;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ForcedTake;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\BurrowingTarget;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\CamouflageTarget;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\HighBodyWeightTarget;
@@ -97,7 +96,7 @@ final class BaseGame
      */
     public static function freeActions(FoodGate $gate = new FoodGate()): array
     {
-        return [new Grazing(new ForcedTake($gate)), new Piracy(), new Hibernation()];
+        return [new Grazing(), new Piracy($gate), new Hibernation()];
     }
 
     /**

@@ -83,12 +83,13 @@ final class FreeActionsTest extends TestCase
         self::assertSame([1], $game->freeActions->options(11)['grazing']);
     }
 
-    public function testGrazingMayNotTakeTheLastTokenFromAForcedTake(): void
+    public function testGrazingMayTakeTheLastTokenEvenFromAHungryPlayer(): void
     {
-        $hungry = new Animal(1, 11, 1, traits: [$this->trait('grazing')]);
+        $game = $this->game([new Animal(1, 11, 1, traits: [$this->trait('grazing')])], foodBank: 1);
 
-        self::assertSame([], $this->game([$hungry], foodBank: 1)->freeActions->options(11)['grazing']);
-        self::assertSame([1], $this->game([new Animal(1, 11, 1, traits: [$this->trait('grazing')])], foodBank: 2)->freeActions->options(11)['grazing']);
+        self::assertSame(TurnStep::Done, $game->freeActions->graze(11, 1), 'item 51: the bank is empty, nothing left to do');
+        self::assertSame(0, $game->board()->foodBank);
+        self::assertFalse($game->takeFood->mustTake(11));
     }
 
     public function testWithAllFedGrazingMayEmptyTheBank(): void
@@ -178,6 +179,16 @@ final class FreeActionsTest extends TestCase
 
         self::assertSame(1, $game->board()->animal(3)->blue());
         self::assertSame(['token_stolen', 'food_shared'], $game->events->names());
+    }
+
+    public function testAPirateThatCannotEatHasNoPiracy(): void
+    {
+        $victim = new Animal(2, 22, 1, red: 1, traits: [$this->trait('carnivorous', 1)]);
+        $fed = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('piracy')]), $victim]);
+        $fedWithFat = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('piracy'), $this->trait('fat_tissue')]), $victim]);
+
+        self::assertSame([], $fed->freeActions->options(11)['piracy'], 'item 52: FED, no free fat');
+        self::assertSame([1 => [2]], $fedWithFat->freeActions->options(11)['piracy'], 'FED, but the token fits into fat');
     }
 
     public function testAUsedPiracyIsNotOffered(): void

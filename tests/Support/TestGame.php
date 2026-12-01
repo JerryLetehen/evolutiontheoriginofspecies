@@ -24,7 +24,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ShareFood;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Grazing;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Hibernation;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Piracy;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ForcedTake;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\StartTurn;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TakeFood;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\UpdateLiveScore;
@@ -116,8 +115,8 @@ final class TestGame
             $this->boards,
             $this->events,
             $feeding,
-            new Grazing(new ForcedTake($gate)),
-            new Piracy(),
+            new Grazing(),
+            new Piracy($gate),
             new Hibernation(),
             $food,
         );
