@@ -300,7 +300,7 @@ Studio acceptance checklist (slice 6):
 - Piracy (free, must close with take food or attack, `piracy` turn flag).
 - Hibernation (free, FED this turn, not two turns in a row, not in the last turn).
 
-Status: **built 2026-12-01, Studio checks pending.**
+Status: **done 2026-12-01.** All Studio checks passed (owner). Added during the slice: items 51, 52, 53 decided, item 35 reopened (free actions after the closing action), free action buttons in the status bar.
 
 What slice 7 contains in code (as built):
 

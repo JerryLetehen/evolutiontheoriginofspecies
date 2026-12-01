@@ -47,4 +47,4 @@ If two sources disagree, add the case to `open-questions.md`. Do not guess in co
 
 ## Status
 
-Slices 0 to 6 are done (skeleton, animals and food, Fat Tissue, Carnivorous, target rules, defenses, pairwise traits). Slice 7, free feeding actions, is built and waits for the Studio checks (spec/12-implementation-plan.md). Then refactor R1 (spec/refactor-list.md).
+Slices 0 to 7 are done (skeleton, animals and food, Fat Tissue, Carnivorous, target rules, defenses, pairwise traits, free feeding actions). Next: refactor R1 (spec/refactor-list.md), then slice 8, full base game (spec/12-implementation-plan.md).
