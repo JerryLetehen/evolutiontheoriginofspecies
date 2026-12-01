@@ -122,8 +122,10 @@ export class Feeding {
     private freeActionButtons(): void {
         const grazer = this.options.grazing[0];
         if (grazer !== undefined) {
+            // Uses left in this feeding turn: one per unused Grazing, never more than the tokens in the bank.
+            const left = Math.min(this.options.grazing.length, this.game.foodBank());
             this.bga.statusBar.addActionButton(
-                _('Use Grazing (destroy 1 red token)'),
+                _('Use Grazing (${count} left)').replace('${count}', String(left)),
                 () => this.game.send('actGraze', { animalId: grazer }, () => this.reset()),
             );
         }

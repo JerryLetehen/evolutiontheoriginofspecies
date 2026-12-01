@@ -626,7 +626,9 @@ class Feeding {
     freeActionButtons() {
         const grazer = this.options.grazing[0];
         if (grazer !== undefined) {
-            this.bga.statusBar.addActionButton(_('Use Grazing (destroy 1 red token)'), () => this.game.send('actGraze', { animalId: grazer }, () => this.reset()));
+            // Uses left in this feeding turn: one per unused Grazing, never more than the tokens in the bank.
+            const left = Math.min(this.options.grazing.length, this.game.foodBank());
+            this.bga.statusBar.addActionButton(_('Use Grazing (${count} left)').replace('${count}', String(left)), () => this.game.send('actGraze', { animalId: grazer }, () => this.reset()));
         }
         const pirates = Object.keys(this.options.piracy).map(Number).filter((id) => this.piracyVictims(id).length > 0);
         if (pirates.length === 1) {
@@ -1271,6 +1273,10 @@ class Game {
     }
     hand() {
         return this.board.hand;
+    }
+    /** Red tokens in the food bank now. */
+    foodBank() {
+        return this.board.foodBank;
     }
     /** How many animals I have. */
     myAnimalCount() {

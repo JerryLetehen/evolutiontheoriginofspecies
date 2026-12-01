@@ -106,6 +106,11 @@ export class Game {
         return this.board.hand;
     }
 
+    /** Red tokens in the food bank now. */
+    foodBank(): number {
+        return this.board.foodBank;
+    }
+
     /** How many animals I have. */
     myAnimalCount(): number {
         return this.meId === null ? 0 : this.board.animals.filter((a) => a.ownerId === this.meId).length;
