@@ -6,6 +6,8 @@ interface Choice {
     label: string;
     run: () => void;
     color?: 'primary' | 'secondary' | 'alert';
+    /** A free action: shown as a button even when it is the animal's only move. */
+    free?: boolean;
 }
 
 /**
@@ -80,13 +82,15 @@ export class Feeding {
         }
         if (this.options.grazing.includes(animalId)) {
             out.push({
-                label: _('Graze (destroy 1 red token)'),
+                label: _('Use Grazing (destroy 1 red token)'),
+                free: true,
                 run: () => this.game.send('actGraze', { animalId }, () => this.reset()),
             });
         }
         if (this.piracyVictims(animalId).length > 0) {
             out.push({
-                label: _('Piracy'),
+                label: _('Use Piracy'),
+                free: true,
                 run: () => {
                     this.picked = animalId;
                     this.mode = 'pirate';
@@ -96,7 +100,8 @@ export class Feeding {
         }
         if (this.options.hibernation.includes(animalId)) {
             out.push({
-                label: _('Hibernate'),
+                label: _('Use Hibernation'),
+                free: true,
                 run: () => this.game.send('actHibernate', { animalId }, () => this.reset()),
             });
         }
@@ -129,7 +134,8 @@ export class Feeding {
             return;
         }
         const choices = this.choices(animalId);
-        if (choices.length === 1) {
+        // A free action (Grazing, Piracy, Hibernation) never runs on a bare tap: it always shows its button.
+        if (choices.length === 1 && !choices[0].free) {
             choices[0].run();
         } else if (choices.length > 1) {
             this.picked = animalId;
