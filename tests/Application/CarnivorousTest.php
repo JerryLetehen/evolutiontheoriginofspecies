@@ -54,11 +54,11 @@ final class CarnivorousTest extends TestCase
         self::assertSame(['trait_played'], $game->events->names());
     }
 
-    public function testADisabledFaceCannotBePlayed(): void
+    public function testAFaceWithoutATraitCannotBePlayed(): void
     {
         $cards = new InMemoryCardZones([]);
         $cards->hands[11] = [70];
-        $cards->types[70] = 'parasite__fat_tissue';
+        $cards->types[70] = 'blank';
         $game = $this->game([new Animal(1, 11, 1)], cards: $cards);
 
         $this->expectExceptionObject(new RuleViolation(RuleViolation::TRAIT_NOT_AVAILABLE));

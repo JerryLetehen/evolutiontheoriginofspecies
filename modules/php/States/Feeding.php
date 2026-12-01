@@ -7,6 +7,7 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\States;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ZombieMove;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
@@ -145,18 +146,15 @@ class Feeding extends GameState
         return NextFeedingPlayer::class;
     }
 
-    /**
-     * A player who left the game passes when allowed (hungry animals then eat their fat),
-     * else feeds their first hungry animal. It never attacks.
-     */
+    /** A player who left attacks when it can, else feeds, else stores fat, else passes (ZombieMoves). */
     function zombie(int $playerId): string
     {
-        $services = $this->game->services;
-        if ($services->passFeeding->mayPass($playerId)) {
-            return $this->actPass($playerId);
-        }
-        $hungry = $services->takeFood->hungryOptions($playerId);
+        $move = $this->game->services->zombieMoves->feeding($playerId);
 
-        return $this->actTakeFood($hungry[0], $playerId);
+        return match ($move->kind) {
+            ZombieMove::ATTACK => $this->actAttack($move->a, $move->b, $playerId),
+            ZombieMove::TAKE_FOOD => $this->actTakeFood($move->a, $playerId),
+            default => $this->actPass($playerId),
+        };
     }
 }

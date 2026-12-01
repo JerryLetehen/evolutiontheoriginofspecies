@@ -35,8 +35,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\TargetRule;
 final class BaseGame
 {
     /**
-     * Traits that are switched on in the current slice (docs/spec/12-implementation-plan.md).
-     * The last slice lists every trait here and removes the blank filler.
+     * Traits that are switched on. Since slice 8 this is every trait of the base game, so the deck has
+     * no filler (docs/spec/12-implementation-plan.md). An extension may switch its own traits on.
      */
     public const ENABLED_TRAITS = [
         'carnivorous', 'poisonous', 'scavenger', 'fat_tissue',
@@ -44,6 +44,7 @@ final class BaseGame
         'running', 'tail_loss', 'mimicry',
         'communication', 'cooperation', 'symbiosis',
         'grazing', 'piracy', 'hibernation_ability',
+        'parasite',
     ];
 
     public static function catalog(): CardCatalog

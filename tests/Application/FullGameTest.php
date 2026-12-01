@@ -17,7 +17,7 @@ use Tests\Support\TestGame;
 
 /**
  * Plays whole games through the use cases, the same way the BGA states call them, with the real
- * deck (enabled cards plus blank filler, shuffled with a fixed seed).
+ * full deck (shuffled with a fixed seed).
  * Development: play a trait if one fits, else an animal, at most 2 cards per turn.
  * Feeding: attack if possible, else feed the first hungry animal, else store fat, else pass.
  * Defenders answer like a player who left: each defense in order, first choice.
@@ -29,7 +29,7 @@ final class FullGameTest extends TestCase
     /** @return array<string, array{int}> */
     public static function playerCounts(): array
     {
-        return ['2 players' => [2], '4 players' => [4], '5 players' => [5], '8 players' => [8]];
+        return ['2 players' => [2], '3 players' => [3], '4 players' => [4], '5 players' => [5], '8 players' => [8]];
     }
 
     #[DataProvider('playerCounts')]

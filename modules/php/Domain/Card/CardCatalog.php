@@ -13,7 +13,10 @@ use InvalidArgumentException;
  */
 final class CardCatalog
 {
-    /** Dev filler card: no traits, only playable as an animal. Removed in slice 8. */
+    /**
+     * Card with no traits, only playable as an animal. It was the deck filler until slice 8 and is never
+     * dealt now. Kept so Studio tables started before slice 8 and test fakes still load.
+     */
     public const BLANK = 'blank';
 
     /** @var array<string, CardDefinition> */

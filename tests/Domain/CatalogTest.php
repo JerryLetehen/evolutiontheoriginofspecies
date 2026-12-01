@@ -32,51 +32,45 @@ final class CatalogTest extends TestCase
         }
     }
 
-    public function testOnlyEnabledFacesArePlayable(): void
+    public function testEveryTraitIsSwitchedOn(): void
     {
         $catalog = BaseGame::catalog();
 
-        self::assertSame('carnivorous', $catalog->playableTrait('poisonous__carnivorous', Face::Bottom));
-        self::assertSame('poisonous', $catalog->playableTrait('poisonous__carnivorous', Face::Top));
-        self::assertSame('hibernation_ability', $catalog->playableTrait('hibernation_ability__carnivorous', Face::Top));
-        self::assertNull($catalog->playableTrait('parasite__fat_tissue', Face::Top), 'not enabled yet');
+        foreach (BaseGame::traits() as $trait) {
+            self::assertTrue($catalog->isEnabled($trait->id), "{$trait->id} is on");
+        }
+        self::assertSame('parasite', $catalog->playableTrait('parasite__fat_tissue', Face::Top));
         self::assertNull($catalog->playableTrait('scavenger', Face::Bottom), 'no bottom trait');
     }
 
-    public function testTheDeckHasTheRealSizeWithBlankFiller(): void
+    /** Deck-size guard (slice 8): the real cards make the whole deck, no filler. */
+    public function testTheDeckIsExactlyTheRealCards(): void
     {
-        foreach ([2, 4, 5, 8] as $players) {
+        foreach ([2, 3, 4, 5, 6, 7, 8] as $players) {
             $deck = (new DeckBuilder(BaseGame::catalog()))->build($players);
 
             self::assertSame(DeckSize::forPlayers($players), array_sum($deck));
+            self::assertArrayNotHasKey(CardCatalog::BLANK, $deck, 'no filler');
+            self::assertCount(20, $deck, 'all 20 designs');
         }
-    }
-
-    public function testTheDeckUsesOnlyCardsWithAnEnabledFace(): void
-    {
-        $deck = (new DeckBuilder(BaseGame::catalog()))->build(2);
-
-        self::assertSame(4, $deck['poisonous__carnivorous']);
-        self::assertSame(4, $deck['scavenger']);
-        self::assertSame(4, $deck['hibernation_ability__carnivorous'], 'its bottom (Carnivorous) is enabled');
-        self::assertSame(4, $deck['camouflage__fat_tissue'], 'its bottom (Fat Tissue) is enabled');
-        self::assertSame(8, $deck['swimming']);
-        self::assertSame(4, $deck['tail_loss']);
-        self::assertSame(4, $deck['running']);
-        self::assertSame(4, $deck['mimicry']);
-        self::assertSame(4, $deck['piracy']);
-        self::assertSame(4, $deck['grazing__fat_tissue']);
-        $real = array_sum($deck) - ($deck[CardCatalog::BLANK] ?? 0);
-        self::assertSame(84 - $real, $deck[CardCatalog::BLANK] ?? 0, 'blank fills the rest');
     }
 
     public function testTwoSetsDoubleEveryCard(): void
     {
-        $deck = (new DeckBuilder(BaseGame::catalog()))->build(5);
+        $one = (new DeckBuilder(BaseGame::catalog()))->build(4);
+        $two = (new DeckBuilder(BaseGame::catalog()))->build(5);
 
-        $oneSet = (new DeckBuilder(BaseGame::catalog()))->build(2);
+        foreach ($one as $cardId => $copies) {
+            self::assertSame(2 * $copies, $two[$cardId], $cardId);
+        }
+    }
 
-        self::assertSame(8, $deck['scavenger']);
-        self::assertSame(2 * ($oneSet[CardCatalog::BLANK] ?? 0), $deck[CardCatalog::BLANK] ?? 0);
+    public function testADeckWithMissingCardsIsRefused(): void
+    {
+        $traits = array_values(array_filter(BaseGame::ENABLED_TRAITS, static fn (string $t): bool => $t !== 'running'));
+        $catalog = new CardCatalog(BaseGame::cards(), BaseGame::traits(), $traits);
+
+        $this->expectException(\LogicException::class);
+        (new DeckBuilder($catalog))->build(2);
     }
 }

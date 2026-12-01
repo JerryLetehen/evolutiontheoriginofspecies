@@ -8,6 +8,7 @@ use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ZombieMove;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
@@ -107,13 +108,13 @@ class Development extends GameState
         return NextDevelopmentPlayer::class;
     }
 
-    /** A player who left the game plays a card if they must, otherwise passes. */
+    /** A player who left plays its cards as animals, then passes (ZombieMoves). */
     function zombie(int $playerId): string
     {
-        if ($this->game->services->passDevelopment->mustPlay($playerId)) {
-            return $this->actPlayAnimal($this->game->services->cards->hand($playerId)[0], 1, $playerId);
-        }
+        $move = $this->game->services->zombieMoves->development($playerId);
 
-        return $this->actPass($playerId);
+        return $move->kind === ZombieMove::ANIMAL
+            ? $this->actPlayAnimal($move->a, $move->b, $playerId)
+            : $this->actPass($playerId);
     }
 }

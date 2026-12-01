@@ -8,8 +8,9 @@ use LogicException;
 
 /**
  * Which cards go in the deck: one set for 2-4 players, two sets for 5-8 (docs/spec/07-cards.md).
- * Only cards with an enabled face are used. While some traits are off, the rest of the deck is
- * filled with blank cards, so the deck always has the real size.
+ * Only cards with an enabled face are used. Since slice 8 every trait is on, so the cards make the
+ * full deck. Deck-size guard: if they do not (a trait switched off, a card count changed), setup fails
+ * instead of starting a game with the wrong deck.
  */
 final class DeckBuilder
 {
@@ -27,12 +28,9 @@ final class DeckBuilder
             $deck[$card->id] = $card->copies * $sets;
         }
 
-        $filler = DeckSize::forPlayers($playerCount) - array_sum($deck);
-        if ($filler < 0) {
-            throw new LogicException('The enabled cards are more than one set holds');
-        }
-        if ($filler > 0) {
-            $deck[CardCatalog::BLANK] = $filler;
+        $expected = DeckSize::forPlayers($playerCount);
+        if (array_sum($deck) !== $expected) {
+            throw new LogicException(sprintf('The deck has %d cards, it must have %d', array_sum($deck), $expected));
         }
 
         return $deck;

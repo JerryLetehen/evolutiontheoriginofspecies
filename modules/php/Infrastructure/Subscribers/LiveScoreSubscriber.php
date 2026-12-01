@@ -11,7 +11,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\EventSubscriber;
 /** Recounts the live score after every event that changes what is on the table. */
 final class LiveScoreSubscriber implements EventSubscriber
 {
-    private const CHANGES_SCORE = ['animal_played', 'trait_played', 'animal_eaten', 'animal_died'];
+    /** pair_trait_played: a pairwise card scores 1. defense_used: Tail Loss drops a trait (and adds a discard). */
+    private const CHANGES_SCORE = ['animal_played', 'trait_played', 'pair_trait_played', 'animal_eaten', 'animal_died', 'defense_used'];
 
     public function __construct(
         private readonly UpdateLiveScore $liveScore,

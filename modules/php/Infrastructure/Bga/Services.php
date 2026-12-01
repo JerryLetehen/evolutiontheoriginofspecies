@@ -22,6 +22,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PlayTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RollFoodBank;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RunExtinction;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\FreeActions;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ZombieMoves;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ShareFood;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Grazing;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Hibernation;
@@ -73,6 +74,7 @@ final class Services
     public readonly TakeFood $takeFood;
     public readonly ShareFood $shareFood;
     public readonly FreeActions $freeActions;
+    public readonly ZombieMoves $zombieMoves;
     public readonly UseFat $useFat;
     public readonly PassFeeding $passFeeding;
     public readonly RunExtinction $runExtinction;
@@ -124,6 +126,7 @@ final class Services
         $this->defend = new Defend($this->boards, $resolver, $attackFlow);
         $this->takeFood = new TakeFood($this->boards, $events, $feeding, $food);
         $this->shareFood = new ShareFood($this->boards, $events, $food, $feeding);
+        $this->zombieMoves = new ZombieMoves($this->boards, $this->cards, $feeding);
         $this->freeActions = new FreeActions(
             $this->boards,
             $events,

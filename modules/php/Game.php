@@ -168,7 +168,7 @@ class Game extends \Bga\GameFramework\Table
             0
         );
 
-        // Cards with an enabled trait, the rest blank filler (docs/spec/12-implementation-plan.md).
+        // The full deck: 84 cards, or 168 for 5-8 players (docs/spec/07-cards.md).
         $playerIds = array_keys($players);
         $deck = (new DeckBuilder($this->services->catalog))->build(count($playerIds));
         $this->cards->createCards(
@@ -221,7 +221,7 @@ class Game extends \Bga\GameFramework\Table
     }
 
     /**
-     * Puts a card of the given design into a player's hand, taken from the deck (or the filler if none
+     * Puts a card of the given design into a player's hand, taken from the deck (or a new copy if none
      * is left there). For example: debug_giveCard('poisonous__carnivorous', <your player id>).
      */
     public function debug_giveCard(string $cardType, int $playerId): void
