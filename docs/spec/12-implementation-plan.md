@@ -349,6 +349,16 @@ Status: **in progress (2026-12-01).** Done so far:
 
 Still to do: item 14 (decline a defense), the owner's play-tests in Studio.
 
+Studio acceptance checklist (slice 8):
+
+1. Upload `modules/` and the CSS. Start a new 2-player table. Deck count is 84 - 12 = 72. No "Blank card" in any hand.
+2. Parasite (`parasite__fat_tissue` or `parasite__carnivorous`, top face): only the opponent's animals are highlighted. After playing it, that animal needs 2 more food (label x/3), and the opponent's live score goes up by 3.
+3. Live score: playing a pairwise card adds 1. Tail Loss dropping a trait takes its points away.
+4. Zombie: in a Friendly table, one player quits (or use the arrow button in the Debug menu on their turn). In development the zombie plays its cards as animals, in feeding it attacks when it can, else eats, else passes. The game goes on to the end.
+5. Play a whole game to the end (`debug_drainDeck` to make it short). Final scores are right; on equal points, more cards in the discard pile wins.
+6. Start a 5-player table: deck count is 168 - 30 = 138.
+7. F5, phone, console: no problems.
+
 ### Slice 9: Release preparation
 
 - Localization check: no hard-coded text. English card art resolver with fallback.
