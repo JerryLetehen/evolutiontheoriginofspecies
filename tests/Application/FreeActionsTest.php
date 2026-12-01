@@ -132,6 +132,29 @@ final class FreeActionsTest extends TestCase
         }
     }
 
+    /** Item 53: everyone else passed and all own animals are FED, so Grazing would change nothing. */
+    public function testGrazingIsNotOfferedWhenNobodyElseCanEat(): void
+    {
+        $game = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]), new Animal(2, 22, 1)], foodBank: 3);
+        $board = $game->board();
+        $board->pass(22);
+        $board->cursor = 22;
+        $game->boards->save($board);
+
+        self::assertSame([], $game->freeActions->options(11)['grazing']);
+        self::assertNull($game->nextActor->run(Phase::Feeding), 'the player is passed by the game, the phase ends');
+    }
+
+    public function testGrazingIsStillOfferedWithAnOwnHungryAnimalWhenOthersPassed(): void
+    {
+        $game = $this->game([new Animal(1, 11, 1, traits: [$this->trait('grazing')]), new Animal(2, 22, 1)], foodBank: 3);
+        $board = $game->board();
+        $board->pass(22);
+        $game->boards->save($board);
+
+        self::assertSame([1], $game->freeActions->options(11)['grazing'], 'item 51: it may starve its own animals');
+    }
+
     // ---- Piracy
 
     public function testPiracyTakesARedTokenFirstAndGivesThePirateABlueToken(): void

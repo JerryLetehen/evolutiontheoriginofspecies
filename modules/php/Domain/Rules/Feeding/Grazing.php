@@ -24,7 +24,7 @@ final class Grazing implements FreeAction
     /** @return list<int> own animal ids that may graze now */
     public function options(Board $board, int $playerId): array
     {
-        if ($board->foodBank <= 0) {
+        if ($board->foodBank <= 0 || !$this->matters($board, $playerId)) {
             return [];
         }
         $ids = [];
@@ -36,6 +36,27 @@ final class Grazing implements FreeAction
         }
 
         return $ids;
+    }
+
+    /**
+     * Destroying a token only matters if someone could still eat it: another player who has not passed,
+     * or one of the player's own hungry animals (item 51). If everyone else passed and all own animals are
+     * FED, the leftover tokens are thrown away at the end of feeding anyway (item 53).
+     */
+    private function matters(Board $board, int $playerId): bool
+    {
+        foreach ($board->players() as $other) {
+            if ($other !== $playerId && !$board->hasPassed($other)) {
+                return true;
+            }
+        }
+        foreach ($board->animalsOf($playerId) as $animal) {
+            if (!$animal->isFed()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function available(Board $board, int $playerId): bool

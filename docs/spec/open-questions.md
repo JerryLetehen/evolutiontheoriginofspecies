@@ -56,6 +56,7 @@ Status: **Open** or **Decided**. A decided item wins over every other source. Ad
 | 50 | Tail Loss on an animal with a pairwise trait: may it drop the pairwise card? | Open | Card text: "discard this card or another trait card of this animal". Working rule (owner, 2026-11-29): no, Tail Loss drops only a single trait card of the animal. |
 | 51 | Grazing while a take is forced: may it destroy the last red token? | Decided 2026-12-01 (owner) | Yes. Grazing may be used while the bank has 1 token, so the bank is empty after it. It can be worth it even if it starves the player's own animals. |
 | 52 | Piracy when the pirate cannot eat the blue token (FED with no free fat, or blocked by Symbiosis). Allowed? | Decided 2026-12-01 (owner) | No. Piracy needs a pirate that can take the token: not FED, or FED with an empty Fat Tissue (like Carnivorous). |
+| 53 | Grazing when every other player has passed and all the player's animals are FED. Offer it? | Decided 2026-12-01 (owner) | No. Nobody can eat the tokens, and leftovers are thrown away at the end of feeding. Grazing is not offered, so it does not keep the player in the phase, and the game passes them. With an own hungry animal it is still offered (item 51). |
 
 ## How to close an item
 
