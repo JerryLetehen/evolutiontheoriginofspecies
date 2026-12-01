@@ -300,6 +300,33 @@ Studio acceptance checklist (slice 6):
 - Piracy (free, must close with take food or attack, `piracy` turn flag).
 - Hibernation (free, FED this turn, not two turns in a row, not in the last turn).
 
+Status: **built 2026-12-01, Studio checks pending.**
+
+What slice 7 contains in code (as built):
+
+- Traits switched on: Grazing, Piracy, Hibernation Ability. Now every card face of the base game is on except Parasite, so one set has no `blank` filler left.
+- `Domain/Rules/Feeding/`: `FreeAction` interface, `Grazing`, `Piracy`, `Hibernation`, listed in `BaseGame::freeActions()`. `ForcedTake` holds the forced-take check (shared by `FeedingOptions` and `Grazing`).
+- `Domain/Board/FeedingAct`: what the active player did in this feeding turn (Grazing cards used, the Piracy flag). Saved in the `feeding_act` global, new on every feeding turn.
+- Hibernation: `TraitDefinition::fedWhenUsed`. `Animal::isFed()` is true while such a trait is used, so extinction, Burrowing, Symbiosis, forced take and fat use all see it. `last_used_turn` is stored and blocks two turns in a row.
+- Piracy: the victim loses a red token first, then blue. The pirate's blue token goes through `FoodChain` (Cooperation fires, a share pick may follow, then the turn goes on). The flag `FeedingOptions::CLOSE_WITH_FOOD_OR_ATTACK` then forbids fat use and passing while food or an attack is possible, and ends the turn by itself when neither is.
+- `FreeActions` use case, `TurnStep` (SharePick, Continue, Done). Feeding gets `actGraze`, `actPirate`, `actHibernate`. A free action goes back to `Feeding`, unless nothing is left (then the next player; the player has not passed).
+- A player with only free actions left is not passed by the game, but may pass.
+- Events `food_destroyed`, `token_stolen`, `animal_hibernated`, one log line each.
+- Client: buttons "Graze", "Piracy" (then tap the victim), "Hibernate" on the animal choice. A hibernating animal shows as FED.
+- Tests: 192 PHPUnit tests (`FreeActionsTest`; full games now use Hibernation and Piracy).
+
+Studio acceptance checklist (slice 7):
+
+1. Upload `modules/` and the CSS. Start a new 2-player table. Use `debug_giveCard` for `grazing__fat_tissue`, `piracy`, `hibernation_ability__carnivorous`.
+2. Grazing: tap the animal, "Graze". The bank goes down by 1, your turn goes on. With two Grazing animals you can graze twice in one turn, not more. Next turn it is offered again.
+3. Grazing and a hungry animal: with 1 red token left, Grazing is not offered (you must take it). With 2 or more it is.
+4. Piracy: an animal of anyone (yours too) that ate this turn and is not FED is highlighted. Tap it: it loses a red token (or blue), your pirate gets a blue token, the Piracy card is turned. Your turn goes on.
+5. After Piracy: no "Use fat" and no Pass while you can take food or attack. With nothing to take, the turn ends by itself.
+6. Hibernation: "Hibernate" on a hungry animal. It shows FED, it is not forced to eat, it survives extinction, the card is turned.
+7. Hibernation next turn: not offered. The turn after: offered again. In the last turn: not offered.
+8. F5 in the middle of a turn after Grazing or Piracy: the same choices come back (Grazing not offered twice).
+9. Phone, console: no problems.
+
 ### Slice 8: Full base game
 
 - To do (open-questions.md, item 14, reopened): let the defender use no defense again. Choice to make: Running and Tail Loss both optional (suggested), or only Tail Loss. Mimicry stays forced. Bring back the "Use no defense" button, `Defend::decline()` and `actDecline`, and the zombie rule.

@@ -8,6 +8,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\FoodShared;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodChain;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodWave;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\ShareWave;
@@ -18,6 +19,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
  * (open-questions.md, item 48):
  * - order: more than one pairwise trait would fire, so the owner picks which runs first;
  * - animal: more Communication links want a red token than the food bank has, so the owner picks who gets it.
+ * When the sharing is over, the feeding turn ends (the food came from a closing action), or goes on
+ * (it came from a free action, Piracy).
  */
 final class ShareFood
 {
@@ -25,6 +28,7 @@ final class ShareFood
         private readonly BoardRepository $boards,
         private readonly EventBus $events,
         private readonly FoodChain $food = new FoodChain(),
+        private readonly FeedingOptions $options = new FeedingOptions(),
     ) {
     }
 
@@ -42,24 +46,26 @@ final class ShareFood
         ];
     }
 
-    /** The owner picked the animal that gets the red token. Returns true if another pick waits. */
-    public function run(int $playerId, int $animalId): bool
+    /** The owner picked the animal that gets the red token. */
+    public function run(int $playerId, int $animalId): TurnStep
     {
         $board = $this->loadFor($playerId);
+        $wave = $this->pending($board);
 
-        return $this->finish($board, $this->food->resume($board, $this->pending($board), $animalId));
+        return $this->finish($board, $playerId, $wave->afterFreeAction, $this->food->resume($board, $wave, $animalId));
     }
 
-    /** The owner picked which pairwise trait runs first. Returns true if another pick waits. */
-    public function runOrder(int $playerId, string $traitId): bool
+    /** The owner picked which pairwise trait runs first. */
+    public function runOrder(int $playerId, string $traitId): TurnStep
     {
         $board = $this->loadFor($playerId);
+        $wave = $this->pending($board);
 
-        return $this->finish($board, $this->food->resumeOrder($board, $this->pending($board), $traitId));
+        return $this->finish($board, $playerId, $wave->afterFreeAction, $this->food->resumeOrder($board, $wave, $traitId));
     }
 
-    /** A player who left takes the first choice (default order: Communication first). Returns like run(). */
-    public function zombie(int $playerId): bool
+    /** A player who left takes the first choice (default order: Communication first). */
+    public function zombie(int $playerId): TurnStep
     {
         $options = $this->options();
 
@@ -68,7 +74,7 @@ final class ShareFood
             : $this->run($playerId, $options['animalIds'][0]);
     }
 
-    private function finish(Board $board, FoodWave $result): bool
+    private function finish(Board $board, int $playerId, bool $afterFreeAction, FoodWave $result): TurnStep
     {
         $board->share = $result->pending;
         $this->boards->save($board);
@@ -76,7 +82,14 @@ final class ShareFood
             $this->events->publish(new FoodShared($given));
         }
 
-        return $result->pending !== null;
+        if ($result->pending !== null) {
+            return TurnStep::SharePick;
+        }
+        if (!$afterFreeAction) {
+            return TurnStep::Done;
+        }
+
+        return $this->options->turnOver($board, $playerId) ? TurnStep::Done : TurnStep::Continue;
     }
 
     private function loadFor(int $playerId): Board

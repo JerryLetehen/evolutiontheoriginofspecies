@@ -58,7 +58,7 @@ final class CarnivorousTest extends TestCase
     {
         $cards = new InMemoryCardZones([]);
         $cards->hands[11] = [70];
-        $cards->types[70] = 'hibernation_ability__carnivorous';
+        $cards->types[70] = 'parasite__fat_tissue';
         $game = $this->game([new Animal(1, 11, 1)], cards: $cards);
 
         $this->expectExceptionObject(new RuleViolation(RuleViolation::TRAIT_NOT_AVAILABLE));

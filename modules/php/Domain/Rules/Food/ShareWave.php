@@ -32,6 +32,8 @@ final class ShareWave
         public array $got = [],
         public array $choice = [],
         public string $choiceKind = '',
+        /** The token came from a free action (Piracy), so the feeding turn goes on after the picks. */
+        public bool $afterFreeAction = false,
     ) {
     }
 
@@ -78,6 +80,7 @@ final class ShareWave
             'got' => $this->got,
             'choice' => $this->choice,
             'choice_kind' => $this->choiceKind,
+            'after_free_action' => $this->afterFreeAction,
         ];
     }
 
@@ -100,6 +103,7 @@ final class ShareWave
             got: $got,
             choice: $ints($data['choice'] ?? []),
             choiceKind: (string) ($data['choice_kind'] ?? ''),
+            afterFreeAction: (bool) ($data['after_free_action'] ?? false),
         );
     }
 }

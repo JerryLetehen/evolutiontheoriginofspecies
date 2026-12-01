@@ -24,14 +24,16 @@ final class PassFeeding
 
     public function mayPass(int $playerId): bool
     {
-        return !$this->options->hasForcedAction($this->boards->load(), $playerId);
+        return $this->options->mayPass($this->boards->load(), $playerId);
     }
 
     public function run(int $playerId): void
     {
         $board = $this->boards->load();
-        if ($this->options->hasForcedAction($board, $playerId)) {
-            throw new RuleViolation(RuleViolation::MUST_TAKE_FOOD);
+        if (!$this->options->mayPass($board, $playerId)) {
+            throw new RuleViolation(
+                $this->options->hasForcedAction($board, $playerId) ? RuleViolation::MUST_TAKE_FOOD : RuleViolation::MUST_CLOSE_TURN
+            );
         }
 
         $events = $this->leave->apply($board, $playerId);

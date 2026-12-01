@@ -11,14 +11,15 @@ interface Choice {
 /**
  * PHP state: Feeding. Tap a highlighted animal of yours. If it has one move, it happens at once.
  * If it has more (take food, store fat, attack, use fat), buttons let you choose.
- * Attack: then tap the animal to attack.
+ * Attack and Piracy: then tap the animal to attack or rob.
+ * Grazing, Piracy and Hibernation are free: the turn goes on, and the server sends the choices again.
  */
 export class Feeding {
     private active = false;
-    private options: FeedingArgs = { animalIds: [], attacks: {}, fat: {}, canPass: false };
+    private options: FeedingArgs = { animalIds: [], attacks: {}, fat: {}, canPass: false, grazing: [], piracy: {}, hibernation: [] };
     /** The animal the player tapped. */
     private picked: number | null = null;
-    private mode: 'idle' | 'choose' | 'target' = 'idle';
+    private mode: 'idle' | 'choose' | 'target' | 'pirate' = 'idle';
 
     constructor(
         private readonly game: Game,
@@ -33,6 +34,9 @@ export class Feeding {
             attacks: args.attacks ?? {},
             fat: args.fat ?? {},
             canPass: Boolean(args.canPass),
+            grazing: (args.grazing ?? []).map(Number),
+            piracy: args.piracy ?? {},
+            hibernation: (args.hibernation ?? []).map(Number),
         };
         this.reset();
     }
@@ -44,6 +48,10 @@ export class Feeding {
 
     private attackTargets(attackerId: number): number[] {
         return (this.options.attacks[attackerId] ?? []).map(Number);
+    }
+
+    private piracyVictims(pirateId: number): number[] {
+        return (this.options.piracy[pirateId] ?? []).map(Number);
     }
 
     private maxFat(animalId: number): number {
@@ -70,6 +78,28 @@ export class Feeding {
                 },
             });
         }
+        if (this.options.grazing.includes(animalId)) {
+            out.push({
+                label: _('Graze (destroy 1 red token)'),
+                run: () => this.game.send('actGraze', { animalId }, () => this.reset()),
+            });
+        }
+        if (this.piracyVictims(animalId).length > 0) {
+            out.push({
+                label: _('Piracy'),
+                run: () => {
+                    this.picked = animalId;
+                    this.mode = 'pirate';
+                    this.show();
+                },
+            });
+        }
+        if (this.options.hibernation.includes(animalId)) {
+            out.push({
+                label: _('Hibernate'),
+                run: () => this.game.send('actHibernate', { animalId }, () => this.reset()),
+            });
+        }
         for (let count = 1; count <= this.maxFat(animalId); count++) {
             out.push({
                 label: _('Use ${count} fat').replace('${count}', String(count)),
@@ -89,6 +119,12 @@ export class Feeding {
         if (this.mode === 'target' && this.picked !== null) {
             if (this.attackTargets(this.picked).includes(animalId)) {
                 this.game.send('actAttack', { attackerId: this.picked, targetId: animalId }, () => this.reset());
+            }
+            return;
+        }
+        if (this.mode === 'pirate' && this.picked !== null) {
+            if (this.piracyVictims(this.picked).includes(animalId)) {
+                this.game.send('actPirate', { pirateId: this.picked, victimId: animalId }, () => this.reset());
             }
             return;
         }
@@ -114,6 +150,11 @@ export class Feeding {
             this.attackTargets(picked).forEach((id) => { marks[id] = 'target'; });
             this.bga.statusBar.setTitle(_('${you} must choose an animal to attack'));
             this.bga.statusBar.addActionButton(_('Cancel'), () => this.reset(), { color: 'secondary' });
+        } else if (this.mode === 'pirate' && picked !== null) {
+            marks[picked] = 'attacker';
+            this.piracyVictims(picked).forEach((id) => { marks[id] = 'target'; });
+            this.bga.statusBar.setTitle(_('${you} must choose an animal to steal a token from'));
+            this.bga.statusBar.addActionButton(_('Cancel'), () => this.reset(), { color: 'secondary' });
         } else if (this.mode === 'choose' && picked !== null) {
             marks[picked] = 'attacker';
             this.choices(picked).forEach((c) => this.bga.statusBar.addActionButton(c.label, c.run, { color: c.color ?? 'primary' }));
@@ -121,6 +162,8 @@ export class Feeding {
         } else {
             this.options.animalIds.forEach((id) => { marks[id] = 'feed'; });
             Object.keys(this.options.fat).map(Number).forEach((id) => { marks[id] = 'feed'; });
+            [...this.options.grazing, ...this.options.hibernation, ...Object.keys(this.options.piracy).map(Number)]
+                .forEach((id) => { marks[id] = marks[id] ?? 'feed'; });
             Object.keys(this.options.attacks).map(Number).forEach((id) => {
                 if (this.attackTargets(id).length > 0) {
                     marks[id] = 'attacker';

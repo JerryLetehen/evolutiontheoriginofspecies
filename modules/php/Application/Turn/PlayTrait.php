@@ -109,6 +109,7 @@ final class PlayTrait
             $traitId,
             $face,
             $this->catalog->trait($traitId)->foodModifier,
+            fedWhenUsed: $this->catalog->trait($traitId)->fedWhenUsed,
         ));
         $this->cards->toTrait($cardId, $animalId);
         $this->boards->save($board);

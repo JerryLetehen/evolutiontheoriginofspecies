@@ -71,9 +71,22 @@ final class Animal
         return $need;
     }
 
+    /** Enough food, or a trait that makes it FED was used this turn (Hibernation). */
     public function isFed(): bool
     {
-        return $this->food() >= $this->foodNeed();
+        return $this->food() >= $this->foodNeed() || $this->fedByTrait();
+    }
+
+    /** A used trait counts as FED for this turn. "Used" is reset in the draw phase. */
+    public function fedByTrait(): bool
+    {
+        foreach ($this->traits as $trait) {
+            if ($trait->fedWhenUsed && $trait->used) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function addRed(): void
@@ -89,7 +102,23 @@ final class Animal
     /** Food still missing to be FED (0 when FED). */
     public function missingFood(): int
     {
-        return max(0, $this->foodNeed() - $this->food());
+        return $this->isFed() ? 0 : $this->foodNeed() - $this->food();
+    }
+
+    /** Takes one token away (Piracy): a red one first, then a blue one. Returns true if it was red. */
+    public function loseToken(): bool
+    {
+        if ($this->red > 0) {
+            $this->red--;
+
+            return true;
+        }
+        if ($this->blue > 0) {
+            $this->blue--;
+
+            return false;
+        }
+        throw new InvalidArgumentException("Animal {$this->id} has no token to lose");
     }
 
     public function fatTokens(): int

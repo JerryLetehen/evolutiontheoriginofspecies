@@ -139,6 +139,33 @@ final class NotificationSubscriber implements EventSubscriber
                 ],
             ),
             'defense_used' => $this->defenseUsed($d),
+            'food_destroyed' => $this->notify->all(
+                'foodDestroyed',
+                clienttranslate('Grazing: an animal of ${player_name} destroys a red token. ${food_bank} red tokens are left'),
+                [...$this->player($d['player_id']), 'animal_id' => $d['animal_id'], 'card_id' => $d['card_id'], 'food_bank' => $d['food_bank']],
+            ),
+            'token_stolen' => $this->notify->all(
+                'tokenStolen',
+                match ($d['outcome']) {
+                    'fat' => clienttranslate('Piracy: an animal of ${player_name} steals a token from an animal of ${player_name2} and stores it as fat'),
+                    'lost' => clienttranslate('Piracy: an animal of ${player_name} steals a token from an animal of ${player_name2}, but cannot eat it'),
+                    default => clienttranslate('Piracy: an animal of ${player_name} steals a token from an animal of ${player_name2}'),
+                },
+                [
+                    ...$this->player($d['player_id']),
+                    'player_name2' => ($this->playerName)($d['victim_owner_id']),
+                    'pirate_id' => $d['pirate_id'],
+                    'card_id' => $d['card_id'],
+                    'victim_id' => $d['victim_id'],
+                    'red' => $d['red'],
+                    'outcome' => $d['outcome'],
+                ],
+            ),
+            'animal_hibernated' => $this->notify->all(
+                'animalHibernated',
+                clienttranslate('Hibernation: an animal of ${player_name} sleeps and counts as fed this turn'),
+                [...$this->player($d['player_id']), 'animal_id' => $d['animal_id'], 'card_id' => $d['card_id']],
+            ),
             'animal_eaten' => $this->notify->all(
                 'animalEaten',
                 $d['fat_gained'] > 0

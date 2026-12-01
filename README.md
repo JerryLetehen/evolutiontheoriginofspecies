@@ -22,7 +22,7 @@ Built in vertical slices. Each slice is tagged (`slice-0` ... `slice-6`).
 | 4 | Target rules: Camouflage, Sharp Vision, Swimming, High Body Weight, Burrowing | Done |
 | 5 | Defenses: Running, Tail Loss, Mimicry | Done |
 | 6 | Pairwise traits: Communication, Cooperation, Symbiosis | Done |
-| 7 | Free feeding actions: Grazing, Piracy, Hibernation | Next |
+| 7 | Free feeding actions: Grazing, Piracy, Hibernation | Built, Studio checks pending |
 | 8 | Full base game, zombie mode | Planned |
 | 9 | Release preparation | Planned |
 

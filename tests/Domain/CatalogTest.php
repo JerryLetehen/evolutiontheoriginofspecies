@@ -38,7 +38,8 @@ final class CatalogTest extends TestCase
 
         self::assertSame('carnivorous', $catalog->playableTrait('poisonous__carnivorous', Face::Bottom));
         self::assertSame('poisonous', $catalog->playableTrait('poisonous__carnivorous', Face::Top));
-        self::assertNull($catalog->playableTrait('hibernation_ability__carnivorous', Face::Top), 'not enabled yet');
+        self::assertSame('hibernation_ability', $catalog->playableTrait('hibernation_ability__carnivorous', Face::Top));
+        self::assertNull($catalog->playableTrait('parasite__fat_tissue', Face::Top), 'not enabled yet');
         self::assertNull($catalog->playableTrait('scavenger', Face::Bottom), 'no bottom trait');
     }
 
@@ -63,9 +64,10 @@ final class CatalogTest extends TestCase
         self::assertSame(4, $deck['tail_loss']);
         self::assertSame(4, $deck['running']);
         self::assertSame(4, $deck['mimicry']);
-        self::assertArrayNotHasKey('piracy', $deck, 'Piracy is not enabled yet');
-        $real = array_sum($deck) - $deck[CardCatalog::BLANK];
-        self::assertSame(84 - $real, $deck[CardCatalog::BLANK], 'blank fills the rest');
+        self::assertSame(4, $deck['piracy']);
+        self::assertSame(4, $deck['grazing__fat_tissue']);
+        $real = array_sum($deck) - ($deck[CardCatalog::BLANK] ?? 0);
+        self::assertSame(84 - $real, $deck[CardCatalog::BLANK] ?? 0, 'blank fills the rest');
     }
 
     public function testTwoSetsDoubleEveryCard(): void
@@ -75,6 +77,6 @@ final class CatalogTest extends TestCase
         $oneSet = (new DeckBuilder(BaseGame::catalog()))->build(2);
 
         self::assertSame(8, $deck['scavenger']);
-        self::assertSame(2 * $oneSet[CardCatalog::BLANK], $deck[CardCatalog::BLANK]);
+        self::assertSame(2 * ($oneSet[CardCatalog::BLANK] ?? 0), $deck[CardCatalog::BLANK] ?? 0);
     }
 }

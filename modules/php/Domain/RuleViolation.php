@@ -23,6 +23,8 @@ final class RuleViolation extends DomainException
     public const ATTACK_NOT_ALLOWED = 'attack_not_allowed';
     public const WRONG_PLACE = 'wrong_place';
     public const FAT_NOT_ALLOWED = 'fat_not_allowed';
+    public const ACTION_NOT_ALLOWED = 'action_not_allowed';
+    public const MUST_CLOSE_TURN = 'must_close_turn';
     public const PAIR_TRAIT_ALREADY_THERE = 'pair_trait_already_there';
     public const PAIR_LOOP = 'pair_loop';
     public const NO_SHARE = 'no_share';

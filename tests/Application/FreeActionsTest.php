@@ -1,0 +1,271 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Application;
+
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TurnStep;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\AttachedTrait;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Link;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Phase;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\InMemoryCardZones;
+use Tests\Support\TestGame;
+
+/** Slice 7: Grazing, Piracy, Hibernation Ability (docs/spec/03-traits.md, open-questions.md 30, 35, 36, 51). */
+final class FreeActionsTest extends TestCase
+{
+    private int $nextCard = 500;
+
+    private function trait(string $traitId, int $foodModifier = 0, ?int $lastUsedTurn = null): AttachedTrait
+    {
+        return new AttachedTrait(
+            $this->nextCard++,
+            'x',
+            $traitId,
+            Face::Top,
+            $foodModifier,
+            lastUsedTurn: $lastUsedTurn,
+            fedWhenUsed: $traitId === 'hibernation_ability',
+        );
+    }
+
+    /** @param list<Animal> $animals */
+    private function game(array $animals, int $foodBank = 5, int $turnNo = 3, bool $lastTurn = false, array $links = []): TestGame
+    {
+        return new TestGame(
+            new Board([11, 22], firstPlayerId: 11, turnNo: $turnNo, foodBank: $foodBank, animals: $animals, lastTurn: $lastTurn, links: $links),
+            new InMemoryCardZones([]),
+        );
+    }
+
+    // ---- Grazing
+
+    public function testGrazingDestroysARedTokenAndTheTurnGoesOn(): void
+    {
+        $game = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing'), $this->trait('fat_tissue')])], foodBank: 3);
+
+        self::assertSame(TurnStep::Continue, $game->freeActions->graze(11, 1), 'it may still store fat');
+
+        self::assertSame(2, $game->board()->foodBank);
+        self::assertSame(['food_destroyed'], $game->events->names());
+    }
+
+    public function testEachGrazingOncePerFeedingTurn(): void
+    {
+        $game = $this->game([
+            new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]),
+            new Animal(2, 11, 2, red: 1, traits: [$this->trait('grazing')]),
+        ], foodBank: 5);
+
+        $game->freeActions->graze(11, 1);
+        self::assertSame([2], $game->freeActions->options(11)['grazing'], 'two animals with Grazing: up to 2 tokens');
+        $game->freeActions->graze(11, 2);
+
+        self::assertSame([], $game->freeActions->options(11)['grazing']);
+        self::assertSame(3, $game->board()->foodBank);
+    }
+
+    public function testGrazingIsReadyAgainInTheNextFeedingTurn(): void
+    {
+        $game = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]), new Animal(2, 22, 1, red: 1)], foodBank: 5);
+        $game->freeActions->graze(11, 1);
+
+        $board = $game->board();
+        $board->cursor = 22;
+        $game->boards->save($board);
+        $game->nextActor->run(Phase::Feeding);
+
+        self::assertSame([1], $game->freeActions->options(11)['grazing']);
+    }
+
+    public function testGrazingMayNotTakeTheLastTokenFromAForcedTake(): void
+    {
+        $hungry = new Animal(1, 11, 1, traits: [$this->trait('grazing')]);
+
+        self::assertSame([], $this->game([$hungry], foodBank: 1)->freeActions->options(11)['grazing']);
+        self::assertSame([1], $this->game([new Animal(1, 11, 1, traits: [$this->trait('grazing')])], foodBank: 2)->freeActions->options(11)['grazing']);
+    }
+
+    public function testWithAllFedGrazingMayEmptyTheBank(): void
+    {
+        $game = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')])], foodBank: 1);
+
+        self::assertSame(TurnStep::Done, $game->freeActions->graze(11, 1), 'nothing left to do');
+        self::assertSame(0, $game->board()->foodBank);
+    }
+
+    public function testGrazingKeepsAFedPlayerInThePhase(): void
+    {
+        $game = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]), new Animal(2, 22, 1)], foodBank: 3);
+        $board = $game->board();
+        $board->cursor = 22;
+        $game->boards->save($board);
+
+        self::assertSame(11, $game->nextActor->run(Phase::Feeding), 'not passed by the game');
+        self::assertTrue($game->passFeeding->mayPass(11), 'but may pass (item 34c)');
+    }
+
+    // ---- Piracy
+
+    public function testPiracyTakesARedTokenFirstAndGivesThePirateABlueToken(): void
+    {
+        $victim = new Animal(2, 22, 1, red: 1, blue: 1, traits: [$this->trait('carnivorous', 1), $this->trait('high_body_weight', 1)]);
+        $game = $this->game([new Animal(1, 11, 1, traits: [$this->trait('piracy'), $this->trait('carnivorous', 1)]), $victim]);
+
+        self::assertSame([1 => [2]], $game->freeActions->options(11)['piracy']);
+        self::assertSame(TurnStep::Continue, $game->freeActions->pirate(11, 1, 2));
+
+        $board = $game->board();
+        self::assertSame([0, 1], [$board->animal(2)->red(), $board->animal(2)->blue()]);
+        self::assertSame(1, $board->animal(1)->blue());
+        self::assertTrue($board->animal(1)->trait('piracy')->used, 'once per turn');
+        self::assertSame(['token_stolen'], $game->events->names());
+        self::assertTrue($game->events->events[0]->data()['red']);
+    }
+
+    public function testPiracyNeedsAVictimThatAteAndIsNotFed(): void
+    {
+        $game = $this->game([
+            new Animal(1, 11, 1, traits: [$this->trait('piracy')]),
+            new Animal(2, 22, 1),                                               // ate nothing
+            new Animal(3, 22, 2, red: 1),                                       // FED
+            new Animal(4, 11, 2, red: 1, traits: [$this->trait('carnivorous', 1)]),   // own, hungry, ate
+        ]);
+
+        self::assertSame([1 => [4]], $game->freeActions->options(11)['piracy'], 'own animals count (item 11)');
+    }
+
+    public function testAfterPiracyNoFatAndNoPassWhileFoodCanBeTaken(): void
+    {
+        $fat = new AttachedTrait($this->nextCard++, 'x', 'fat_tissue', Face::Top, fat: true);
+        $pirate = new Animal(1, 11, 1, red: 1, traits: [$this->trait('piracy'), $this->trait('carnivorous', 1), $this->trait('high_body_weight', 1)]);
+        $hungry = new Animal(3, 11, 2, traits: [$fat]);
+        $victim = new Animal(2, 22, 1, red: 1, traits: [$this->trait('carnivorous', 1)]);
+        $game = $this->game([$pirate, $hungry, $victim], foodBank: 3);
+        self::assertNotSame([], $game->useFat->options(11));
+
+        $game->freeActions->pirate(11, 1, 2);
+
+        self::assertSame([], $game->useFat->options(11), 'item 35: never close with fat after Piracy');
+        self::assertFalse($game->passFeeding->mayPass(11));
+    }
+
+    public function testAfterPiracyWithNoFoodOrAttackTheTurnEndsByItself(): void
+    {
+        $game = $this->game([
+            new Animal(1, 11, 1, traits: [$this->trait('piracy')]),
+            new Animal(2, 22, 1, red: 1, traits: [$this->trait('carnivorous', 1)]),
+        ], foodBank: 0);
+
+        self::assertSame(TurnStep::Done, $game->freeActions->pirate(11, 1, 2));
+    }
+
+    public function testThePirateBlueTokenFiresCooperation(): void
+    {
+        $link = new Link($this->nextCard++, 'x', 'cooperation', Face::Top, 1, 3);
+        $game = $this->game([
+            new Animal(1, 11, 1, traits: [$this->trait('piracy')]),
+            new Animal(3, 11, 2),
+            new Animal(2, 22, 1, red: 1, traits: [$this->trait('carnivorous', 1)]),
+        ], links: [$link]);
+
+        $game->freeActions->pirate(11, 1, 2);
+
+        self::assertSame(1, $game->board()->animal(3)->blue());
+        self::assertSame(['token_stolen', 'food_shared'], $game->events->names());
+    }
+
+    public function testAUsedPiracyIsNotOffered(): void
+    {
+        $game = $this->game([
+            new Animal(1, 11, 1, traits: [$this->trait('piracy')]),
+            new Animal(2, 22, 1, red: 1, traits: [$this->trait('carnivorous', 1), $this->trait('high_body_weight', 1)]),
+        ]);
+        $game->freeActions->pirate(11, 1, 2);
+
+        $this->expectExceptionObject(new RuleViolation(RuleViolation::ACTION_NOT_ALLOWED));
+        $game->freeActions->pirate(11, 1, 2);
+    }
+
+    // ---- Hibernation
+
+    public function testHibernationMakesTheAnimalFedAndTheTurnGoesOn(): void
+    {
+        $game = $this->game([new Animal(1, 11, 1, traits: [$this->trait('hibernation_ability')]), new Animal(2, 11, 2)]);
+
+        self::assertSame(TurnStep::Continue, $game->freeActions->hibernate(11, 1));
+
+        $animal = $game->board()->animal(1);
+        self::assertTrue($animal->isFed());
+        self::assertSame(3, $animal->trait('hibernation_ability')->lastUsedTurn);
+        self::assertSame([2], $game->takeFood->hungryOptions(11), 'only the other animal still must eat');
+    }
+
+    public function testAHibernatingAnimalSurvivesExtinction(): void
+    {
+        $game = $this->game([new Animal(1, 11, 1, traits: [$this->trait('hibernation_ability')])]);
+        $game->freeActions->hibernate(11, 1);
+
+        $game->runExtinction->run();
+
+        self::assertTrue($game->board()->hasAnimal(1));
+    }
+
+    public function testNotTwoTurnsInARow(): void
+    {
+        $lastTurn = $this->game([new Animal(1, 11, 1, traits: [$this->trait('hibernation_ability', lastUsedTurn: 2)])], turnNo: 3);
+        $twoAgo = $this->game([new Animal(1, 11, 1, traits: [$this->trait('hibernation_ability', lastUsedTurn: 1)])], turnNo: 3);
+
+        self::assertSame([], $lastTurn->freeActions->options(11)['hibernation']);
+        self::assertSame([1], $twoAgo->freeActions->options(11)['hibernation']);
+    }
+
+    public function testNotInTheLastTurn(): void
+    {
+        $game = $this->game([new Animal(1, 11, 1, traits: [$this->trait('hibernation_ability')])], lastTurn: true);
+
+        self::assertSame([], $game->freeActions->options(11)['hibernation']);
+    }
+
+    public function testAFedAnimalDoesNotHibernate(): void
+    {
+        $game = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('hibernation_ability')])]);
+
+        self::assertSame([], $game->freeActions->options(11)['hibernation']);
+    }
+
+    public function testAHibernatingBurrowerIsProtected(): void
+    {
+        $game = $this->game([
+            new Animal(1, 11, 1, traits: [$this->trait('hibernation_ability'), $this->trait('burrowing')]),
+            new Animal(2, 22, 1, traits: [$this->trait('carnivorous', 1)]),
+        ]);
+        self::assertSame([2 => [1]], $game->attack->options(22));
+
+        $game->freeActions->hibernate(11, 1);
+
+        self::assertSame([], $game->attack->options(22), 'Hibernation counts as FED (item 28)');
+    }
+
+    public function testHibernationEndsInTheDrawPhaseButIsRemembered(): void
+    {
+        $cards = new InMemoryCardZones(range(1, 20));
+        $game = new TestGame(
+            new Board([11, 22], firstPlayerId: 11, turnNo: 3, foodBank: 5, animals: [new Animal(1, 11, 1, traits: [$this->trait('hibernation_ability')])]),
+            $cards,
+        );
+        $game->freeActions->hibernate(11, 1);
+        $game->runExtinction->run();
+        $game->dealCards->run();
+
+        $trait = $game->board()->animal(1)->trait('hibernation_ability');
+        self::assertFalse($trait->used);
+        self::assertSame(3, $trait->lastUsedTurn);
+        self::assertFalse($game->board()->animal(1)->isFed());
+    }
+}

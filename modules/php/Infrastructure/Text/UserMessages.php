@@ -26,6 +26,8 @@ final class UserMessages
             RuleViolation::FAT_NOT_ALLOWED => clienttranslate('This animal cannot use that much fat'),
             RuleViolation::WRONG_PLACE => clienttranslate('An animal cannot go there'),
             RuleViolation::ATTACK_NOT_ALLOWED => clienttranslate('This attack is not allowed'),
+            RuleViolation::ACTION_NOT_ALLOWED => clienttranslate('This trait cannot be used now'),
+            RuleViolation::MUST_CLOSE_TURN => clienttranslate('After Piracy you must take food or attack'),
             RuleViolation::PAIR_TRAIT_ALREADY_THERE => clienttranslate('These two animals already share this trait'),
             RuleViolation::PAIR_LOOP => clienttranslate('This would make a loop of Symbiosis, so no animal could eat'),
             RuleViolation::NO_SHARE => clienttranslate('There is no food to share'),

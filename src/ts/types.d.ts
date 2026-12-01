@@ -28,6 +28,8 @@ interface AnimalSnapshot {
     red: number;
     blue: number;
     foodNeed: number;
+    /** FED by a used trait this turn (Hibernation), whatever its tokens. */
+    fedByTrait: boolean;
     traits: TraitSnapshot[];
 }
 
@@ -113,6 +115,10 @@ interface FeedingArgs {
     /** animal id => most fat tokens it may use now */
     fat: { [animalId: number]: number };
     canPass: boolean;
+    /** Free actions. Grazing and Hibernation: animal ids. Piracy: pirate id => victim ids. */
+    grazing: number[];
+    piracy: { [pirateId: number]: number[] };
+    hibernation: number[];
 }
 
 /** One defense the defender can use now (AttackResponse). */
@@ -189,6 +195,27 @@ interface FoodSharedArgs extends PlayerArgs {
     red: boolean;
     to_fat: boolean;
     food_bank: number;
+}
+
+interface FoodDestroyedArgs extends PlayerArgs {
+    animal_id: number;
+    card_id: number;
+    food_bank: number;
+}
+
+interface TokenStolenArgs extends PlayerArgs {
+    pirate_id: number;
+    card_id: number;
+    victim_id: number;
+    /** The victim lost a red token, else a blue one. */
+    red: boolean;
+    /** What the pirate did with its blue token. */
+    outcome: 'food' | 'fat' | 'lost';
+}
+
+interface AnimalHibernatedArgs extends PlayerArgs {
+    animal_id: number;
+    card_id: number;
 }
 
 interface FoodTakenArgs extends PlayerArgs {

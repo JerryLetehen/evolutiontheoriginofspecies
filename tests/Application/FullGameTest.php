@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Application;
 
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TurnStep;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Phase;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\BaseGame;
@@ -64,6 +65,8 @@ final class FullGameTest extends TestCase
         self::assertContains('trait_played', $game->events->names());
         self::assertContains('animal_eaten', $game->events->names());
         self::assertContains('pair_trait_played', $game->events->names());
+        self::assertContains('animal_hibernated', $game->events->names());
+        self::assertContains('token_stolen', $game->events->names());
     }
 
     private function realDeck(int $playerCount): InMemoryCardZones
@@ -112,6 +115,9 @@ final class FullGameTest extends TestCase
     private function feeding(TestGame $game): void
     {
         while (($player = $game->nextActor->run(Phase::Feeding)) !== null) {
+            if ($this->freeActions($game, $player) === TurnStep::Done) {
+                continue;
+            }
             $attacks = $game->attack->options($player);
             if ($attacks !== []) {
                 $attacker = array_key_first($attacks);
@@ -130,11 +136,36 @@ final class FullGameTest extends TestCase
         }
     }
 
-    /** Like ShareFood::zombie: picks the first animal until no pick waits. */
+    /** Uses Hibernation, then Piracy, when offered. Returns Done if the feeding turn ended by itself. */
+    private function freeActions(TestGame $game, int $player): TurnStep
+    {
+        $options = $game->freeActions->options($player);
+        if ($options['hibernation'] !== []) {
+            $step = $game->freeActions->hibernate($player, $options['hibernation'][0]);
+            if ($step === TurnStep::Done) {
+                return $step;
+            }
+            $options = $game->freeActions->options($player);
+        }
+        if ($options['piracy'] !== []) {
+            $pirate = array_key_first($options['piracy']);
+            $step = $game->freeActions->pirate($player, $pirate, $options['piracy'][$pirate][0]);
+            while ($step === TurnStep::SharePick) {
+                $step = $game->shareFood->zombie($player);
+            }
+
+            return $step;
+        }
+
+        return TurnStep::Continue;
+    }
+
+    /** Like ShareFood::zombie: takes the first choice until no pick waits. */
     private function share(TestGame $game, int $player, bool $mustPick): void
     {
-        while ($mustPick) {
-            $mustPick = $game->shareFood->zombie($player);
+        $step = $mustPick ? TurnStep::SharePick : TurnStep::Done;
+        while ($step === TurnStep::SharePick) {
+            $step = $game->shareFood->zombie($player);
         }
         self::assertNull($game->board()->share);
     }

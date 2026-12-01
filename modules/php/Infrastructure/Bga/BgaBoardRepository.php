@@ -8,6 +8,7 @@ use Bga\GameFramework\Db\Globals;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\AttachedTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\FeedingAct;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Link;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\CardCatalog;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
@@ -32,6 +33,7 @@ final class BgaBoardRepository implements BoardRepository
     private const POISONED = 'poisoned';
     private const ATTACK = 'attack_context';
     private const SHARE = 'share_context';
+    private const ACT = 'feeding_act';
 
     /** @param Closure(): list<int> $playerOrder player ids, clockwise */
     public function __construct(
@@ -46,20 +48,23 @@ final class BgaBoardRepository implements BoardRepository
     {
         $traits = [];
         $rows = $this->db->rows(
-            'SELECT t.`trait_card_id`, t.`animal_id`, t.`trait_id`, t.`face`, t.`used`, t.`fat`, c.`card_type` '
+            'SELECT t.`trait_card_id`, t.`animal_id`, t.`trait_id`, t.`face`, t.`used`, t.`fat`, t.`last_used_turn`, c.`card_type` '
             . 'FROM `animal_trait` t JOIN `card` c ON c.`card_id` = t.`trait_card_id` '
             . 'ORDER BY t.`trait_card_id`'
         );
         foreach ($rows as $row) {
             $traitId = (string) $row['trait_id'];
+            $definition = $this->catalog->trait($traitId);
             $traits[(int) $row['animal_id']][] = new AttachedTrait(
                 (int) $row['trait_card_id'],
                 (string) $row['card_type'],
                 $traitId,
                 Face::from((string) $row['face']),
-                $this->catalog->trait($traitId)->foodModifier,
+                $definition->foodModifier,
                 (bool) (int) $row['used'],
                 (bool) (int) $row['fat'],
+                $row['last_used_turn'] === null ? null : (int) $row['last_used_turn'],
+                $definition->fedWhenUsed,
             );
         }
 
@@ -102,6 +107,7 @@ final class BgaBoardRepository implements BoardRepository
                 )
             ),
             share: $this->share(),
+            act: FeedingAct::fromArray((array) $this->globals->get(self::ACT, [])),
         );
     }
 
@@ -138,6 +144,7 @@ final class BgaBoardRepository implements BoardRepository
         } else {
             $this->globals->set(self::SHARE, $board->share->toArray());
         }
+        $this->globals->set(self::ACT, $board->act->toArray());
 
         // The table is small (one row per animal), so rewriting it is simpler than diffing.
         // BGA runs each action in one transaction, so a failure rolls this back too.
@@ -167,19 +174,20 @@ final class BgaBoardRepository implements BoardRepository
             foreach ($animal->traits() as $t) {
                 $this->catalog->trait($t->traitId);
                 $traitValues[] = sprintf(
-                    "(%d, %d, '%s', '%s', %d, %d)",
+                    "(%d, %d, '%s', '%s', %d, %d, %s)",
                     $t->cardId,
                     $animal->id,
                     $t->traitId,
                     $t->face->value,
                     $t->used ? 1 : 0,
                     $t->fat ? 1 : 0,
+                    $t->lastUsedTurn === null ? 'NULL' : (string) (int) $t->lastUsedTurn,
                 );
             }
         }
         if ($traitValues !== []) {
             $this->db->exec(
-                'INSERT INTO `animal_trait` (`trait_card_id`, `animal_id`, `trait_id`, `face`, `used`, `fat`) VALUES '
+                'INSERT INTO `animal_trait` (`trait_card_id`, `animal_id`, `trait_id`, `face`, `used`, `fat`, `last_used_turn`) VALUES '
                 . implode(', ', $traitValues)
             );
         }

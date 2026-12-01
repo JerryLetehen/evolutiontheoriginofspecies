@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Application;
 
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TurnStep;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\AttachedTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
@@ -195,7 +196,7 @@ final class PairwiseTest extends TestCase
         self::assertTrue($game->takeFood->run(11, 1), 'two links, one token left');
         self::assertSame(['kind' => 'animal', 'fromAnimalId' => 1, 'animalIds' => [2, 3], 'traitIds' => []], $game->shareFood->options());
 
-        self::assertFalse($game->shareFood->run(11, 3));
+        self::assertSame(TurnStep::Done, $game->shareFood->run(11, 3));
 
         $board = $game->board();
         self::assertSame([1, 0, 1], [$board->animal(1)->red(), $board->animal(2)->red(), $board->animal(3)->red()]);
@@ -247,7 +248,7 @@ final class PairwiseTest extends TestCase
         $game = $this->orderGame();
         $game->takeFood->run(11, 1);
 
-        self::assertFalse($game->shareFood->runOrder(11, 'communication'));
+        self::assertSame(TurnStep::Done, $game->shareFood->runOrder(11, 'communication'));
 
         $board = $game->board();
         self::assertSame(0, $board->foodBank, 'the other player gets nothing');
@@ -259,7 +260,7 @@ final class PairwiseTest extends TestCase
         $game = $this->orderGame();
         $game->takeFood->run(11, 1);
 
-        self::assertFalse($game->shareFood->runOrder(11, 'cooperation'));
+        self::assertSame(TurnStep::Done, $game->shareFood->runOrder(11, 'cooperation'));
 
         $board = $game->board();
         self::assertSame(1, $board->foodBank, 'the partner is FED, so Communication has nothing to do');
@@ -290,7 +291,7 @@ final class PairwiseTest extends TestCase
         $game = $this->orderGame();
         $game->takeFood->run(11, 1);
 
-        self::assertFalse($game->shareFood->zombie(11));
+        self::assertSame(TurnStep::Done, $game->shareFood->zombie(11));
 
         self::assertSame(0, $game->board()->foodBank);
     }

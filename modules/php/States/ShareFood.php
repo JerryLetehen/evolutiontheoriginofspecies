@@ -8,6 +8,7 @@ use Bga\GameFramework\Actions\Types\StringParam;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TurnStep;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
@@ -40,29 +41,38 @@ class ShareFood extends GameState
     public function actShareFood(int $animalId, int $activePlayerId): string
     {
         try {
-            $again = $this->game->services->shareFood->run($activePlayerId, $animalId);
+            $step = $this->game->services->shareFood->run($activePlayerId, $animalId);
         } catch (RuleViolation $e) {
             throw UserMessages::exception($e);
         }
 
-        return $again ? ShareFood::class : NextFeedingPlayer::class;
+        return self::next($step);
     }
 
     #[PossibleAction]
     public function actShareOrder(#[StringParam(alphanum: true)] string $traitId, int $activePlayerId): string
     {
         try {
-            $again = $this->game->services->shareFood->runOrder($activePlayerId, $traitId);
+            $step = $this->game->services->shareFood->runOrder($activePlayerId, $traitId);
         } catch (RuleViolation $e) {
             throw UserMessages::exception($e);
         }
 
-        return $again ? ShareFood::class : NextFeedingPlayer::class;
+        return self::next($step);
     }
 
     /** A player who left takes the first choice. */
     function zombie(int $playerId): string
     {
-        return $this->game->services->shareFood->zombie($playerId) ? ShareFood::class : NextFeedingPlayer::class;
+        return self::next($this->game->services->shareFood->zombie($playerId));
+    }
+
+    public static function next(TurnStep $step): string
+    {
+        return match ($step) {
+            TurnStep::SharePick => ShareFood::class,
+            TurnStep::Continue => Feeding::class,
+            TurnStep::Done => NextFeedingPlayer::class,
+        };
     }
 }

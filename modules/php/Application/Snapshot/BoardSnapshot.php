@@ -56,6 +56,7 @@ final class BoardSnapshot
             'red' => $a->red(),
             'blue' => $a->blue(),
             'foodNeed' => $a->foodNeed(),
+            'fedByTrait' => $a->fedByTrait(),
             'traits' => array_map(
                 static fn (AttachedTrait $t): array => [
                     'cardId' => $t->cardId,

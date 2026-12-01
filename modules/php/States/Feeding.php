@@ -13,6 +13,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
 
 /**
  * Feeding phase: take one red token, attack with a Carnivorous, or use fat. All three end the turn.
+ * Grazing, Piracy and Hibernation are free: the turn goes on (item 35).
  * Taking food is forced while an unfed animal can take it, but an attack or using fat may replace it
  * (open-questions.md, item 40). Passing lets hungry animals eat their fat (item 33).
  * A player without a possible move is passed by NextFeedingPlayer.
@@ -34,12 +35,16 @@ class Feeding extends GameState
     public function getArgs(int $activePlayerId): array
     {
         $services = $this->game->services;
+        $free = $services->freeActions->options($activePlayerId);
 
         return [
             'animalIds' => $services->takeFood->options($activePlayerId),
             'attacks' => (object) $services->attack->options($activePlayerId),
             'fat' => (object) $services->useFat->options($activePlayerId),
             'canPass' => $services->passFeeding->mayPass($activePlayerId),
+            'grazing' => $free['grazing'],
+            'piracy' => (object) $free['piracy'],
+            'hibernation' => $free['hibernation'],
         ];
     }
 
@@ -87,6 +92,45 @@ class Feeding extends GameState
         $this->game->giveExtraTime($activePlayerId);
 
         return NextFeedingPlayer::class;
+    }
+
+    /** Free action: Grazing destroys a red token in the food bank. */
+    #[PossibleAction]
+    public function actGraze(int $animalId, int $activePlayerId): string
+    {
+        try {
+            $step = $this->game->services->freeActions->graze($activePlayerId, $animalId);
+        } catch (RuleViolation $e) {
+            throw UserMessages::exception($e);
+        }
+
+        return ShareFood::next($step);
+    }
+
+    /** Free action: Piracy takes a token from the victim and gives the pirate 1 blue. */
+    #[PossibleAction]
+    public function actPirate(int $pirateId, int $victimId, int $activePlayerId): string
+    {
+        try {
+            $step = $this->game->services->freeActions->pirate($activePlayerId, $pirateId, $victimId);
+        } catch (RuleViolation $e) {
+            throw UserMessages::exception($e);
+        }
+
+        return ShareFood::next($step);
+    }
+
+    /** Free action: Hibernation Ability makes the animal FED for this turn. */
+    #[PossibleAction]
+    public function actHibernate(int $animalId, int $activePlayerId): string
+    {
+        try {
+            $step = $this->game->services->freeActions->hibernate($activePlayerId, $animalId);
+        } catch (RuleViolation $e) {
+            throw UserMessages::exception($e);
+        }
+
+        return ShareFood::next($step);
     }
 
     #[PossibleAction]

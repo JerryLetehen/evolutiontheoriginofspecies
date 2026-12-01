@@ -20,6 +20,8 @@ export interface AnimalState {
     red: number;
     blue: number;
     foodNeed: number;
+    /** FED by a used trait this turn (Hibernation). Cleared when the next turn starts. */
+    fedByTrait: boolean;
     traits: TraitState[];
 }
 
@@ -63,6 +65,9 @@ export type BoardEvent =
     | { type: 'traitPlayed'; playerId: number; animalId: number; trait: TraitState; foodNeed: number }
     | { type: 'pairTraitPlayed'; playerId: number; link: LinkState }
     | { type: 'foodShared'; animalId: number; red: boolean; toFat: boolean; foodBank: number }
+    | { type: 'foodDestroyed'; foodBank: number }
+    | { type: 'tokenStolen'; pirateId: number; cardId: number; victimId: number; red: boolean; outcome: string }
+    | { type: 'animalHibernated'; animalId: number; cardId: number }
     | { type: 'foodTaken'; animalId: number; foodBank: number; toFat: boolean }
     | { type: 'attackStarted'; attackerId: number }
     | {
@@ -84,7 +89,11 @@ export function fromSnapshot(data: EvolutionTheOriginofSpeciesGamedatas): BoardS
         foodBank: data.board.foodBank,
         passed: [...data.board.passed],
         lastTurn: data.board.lastTurn,
-        animals: data.board.animals.map((a) => ({ ...a, traits: a.traits.map((t) => ({ ...t, fat: Boolean(t.fat) })) })),
+        animals: data.board.animals.map((a) => ({
+            ...a,
+            fedByTrait: Boolean(a.fedByTrait),
+            traits: a.traits.map((t) => ({ ...t, fat: Boolean(t.fat) })),
+        })),
         poisoned: [...(data.board.poisoned ?? [])],
         links: (data.board.links ?? []).map((l) => ({ ...l, directed: Boolean(l.directed) })),
         deckCount: data.deckCount,
@@ -95,7 +104,12 @@ export function fromSnapshot(data: EvolutionTheOriginofSpeciesGamedatas): BoardS
 }
 
 export function isFed(animal: AnimalState): boolean {
-    return animal.red + animal.blue >= animal.foodNeed;
+    return animal.fedByTrait || animal.red + animal.blue >= animal.foodNeed;
+}
+
+/** Marks one trait card as used this turn (drawn turned). */
+function useCard(animal: AnimalState, cardId: number): AnimalState {
+    return { ...animal, traits: animal.traits.map((t) => (t.cardId === cardId ? { ...t, used: true } : t)) };
 }
 
 export function animalsOf(state: BoardState, playerId: number): AnimalState[] {
@@ -195,6 +209,7 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
                     ...a,
                     red: 0,
                     blue: 0,
+                    fedByTrait: false,
                     traits: a.traits.map((t) => ({ ...t, used: false })),
                 })),
             };
@@ -214,7 +229,7 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
                 return place === undefined ? a : { ...a, position: place >= event.position ? place + 1 : place };
             });
             const added: AnimalState = {
-                id: event.animalId, ownerId: event.playerId, position: event.position, red: 0, blue: 0, foodNeed: 1, traits: [],
+                id: event.animalId, ownerId: event.playerId, position: event.position, red: 0, blue: 0, foodNeed: 1, fedByTrait: false, traits: [],
             };
             return { ...leaveHand(state, event.playerId, event.animalId), animals: [...moved, added] };
         }
@@ -236,6 +251,20 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
                 }),
                 foodBank: event.foodBank,
             };
+        case 'foodDestroyed':
+            return { ...state, foodBank: event.foodBank };
+        case 'tokenStolen': {
+            const robbed = updateAnimal(state, event.victimId, (a) => (event.red ? { ...a, red: a.red - 1 } : { ...a, blue: a.blue - 1 }));
+            return updateAnimal(robbed, event.pirateId, (a) => {
+                const used = useCard(a, event.cardId);
+                if (event.outcome === 'fat') {
+                    return storeFat(used, 1);
+                }
+                return event.outcome === 'food' ? { ...used, blue: used.blue + 1 } : used;
+            });
+        }
+        case 'animalHibernated':
+            return updateAnimal(state, event.animalId, (a) => ({ ...useCard(a, event.cardId), fedByTrait: true }));
         case 'foodTaken':
             return {
                 ...updateAnimal(state, event.animalId, (a) => (event.toFat ? storeFat(a, 1) : { ...a, red: a.red + 1 })),

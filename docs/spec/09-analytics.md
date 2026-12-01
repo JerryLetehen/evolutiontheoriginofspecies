@@ -82,6 +82,9 @@ No names, no text, no personal data. Hands are not logged unless an event needs 
 | `animal_eaten` | attacker_id, target_id, blue_gained |
 | `pair_trait_played` | player_id, card_id, trait_id, face, animal_a, animal_b, directed |
 | `food_shared` | animal_id, owner_id, from_animal_id, trait_id, link_card_id, red, to_fat, food_bank |
+| `food_destroyed` | player_id, animal_id, card_id, food_bank |
+| `token_stolen` | player_id, pirate_id, card_id, victim_id, victim_owner_id, red, outcome (`food`, `fat`, `lost`) |
+| `animal_hibernated` | player_id, animal_id, card_id, turn_no |
 | `animal_died` | animal_id, reason (`starved`, `poisoned`, `eaten`) |
 | `trait_used` | trait_id, animal_id |
 | `cards_dealt` | player_id, count |

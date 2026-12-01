@@ -15,7 +15,13 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\CommunicationShare;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\CooperationShare;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGateRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodShareRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\SymbiosisGate;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\FreeAction;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Grazing;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Hibernation;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Piracy;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ForcedTake;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\BurrowingTarget;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\CamouflageTarget;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\HighBodyWeightTarget;
@@ -38,6 +44,7 @@ final class BaseGame
         'sharp_vision', 'camouflage', 'swimming', 'high_body_weight', 'burrowing',
         'running', 'tail_loss', 'mimicry',
         'communication', 'cooperation', 'symbiosis',
+        'grazing', 'piracy', 'hibernation_ability',
     ];
 
     public static function catalog(): CardCatalog
@@ -84,6 +91,16 @@ final class BaseGame
     }
 
     /**
+     * Feeding actions that do not end the feeding turn (open-questions.md, item 35).
+     *
+     * @return list<FreeAction>
+     */
+    public static function freeActions(FoodGate $gate = new FoodGate()): array
+    {
+        return [new Grazing(new ForcedTake($gate)), new Piracy(), new Hibernation()];
+    }
+
+    /**
      * Defenses of the base game. The order comes from defenseOrder().
      *
      * @return list<DefenseRule>
@@ -127,7 +144,7 @@ final class BaseGame
             new TraitDefinition('grazing'),
             new TraitDefinition('piracy'),
             new TraitDefinition('scavenger', excludes: ['carnivorous']),
-            new TraitDefinition('hibernation_ability'),
+            new TraitDefinition('hibernation_ability', fedWhenUsed: true),
             new TraitDefinition('parasite', foodModifier: 2, placement: Placement::OpponentAnimal),
             new TraitDefinition('communication', placement: Placement::OwnPair, unique: false),
             new TraitDefinition('cooperation', placement: Placement::OwnPair, unique: false),

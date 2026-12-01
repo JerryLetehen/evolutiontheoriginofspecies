@@ -1,4 +1,4 @@
-import { applyEvent, BoardEvent, BoardState, fromSnapshot } from './core/BoardView';
+import { applyEvent, BoardEvent, BoardState, fromSnapshot, isFed } from './core/BoardView';
 import { AttackResponse } from './States/AttackResponse';
 import { Development } from './States/Development';
 import { Feeding } from './States/Feeding';
@@ -114,7 +114,7 @@ export class Game {
     /** Is the animal on the table FED right now? */
     isAnimalFed(animalId: number): boolean {
         const a = this.board.animals.find((x) => x.id === animalId);
-        return a !== undefined && a.red + a.blue >= a.foodNeed;
+        return a !== undefined && isFed(a);
     }
 
     /** Static data of the card in my hand with this id. */
@@ -187,6 +187,25 @@ export class Game {
             toFat: Boolean(args.to_fat),
             foodBank: Number(args.food_bank),
         });
+    }
+
+    async notif_foodDestroyed(args: FoodDestroyedArgs): Promise<void> {
+        this.dispatch({ type: 'foodDestroyed', foodBank: Number(args.food_bank) });
+    }
+
+    async notif_tokenStolen(args: TokenStolenArgs): Promise<void> {
+        this.dispatch({
+            type: 'tokenStolen',
+            pirateId: Number(args.pirate_id),
+            cardId: Number(args.card_id),
+            victimId: Number(args.victim_id),
+            red: Boolean(args.red),
+            outcome: String(args.outcome),
+        });
+    }
+
+    async notif_animalHibernated(args: AnimalHibernatedArgs): Promise<void> {
+        this.dispatch({ type: 'animalHibernated', animalId: Number(args.animal_id), cardId: Number(args.card_id) });
     }
 
     async notif_foodTaken(args: FoodTakenArgs): Promise<void> {

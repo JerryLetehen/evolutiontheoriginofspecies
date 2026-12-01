@@ -21,7 +21,12 @@ use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PlayAnimal;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\PlayTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RollFoodBank;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RunExtinction;
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\FreeActions;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ShareFood;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Grazing;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Hibernation;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Piracy;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ForcedTake;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\StartTurn;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TakeFood;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\UpdateLiveScore;
@@ -68,6 +73,7 @@ final class Services
     public readonly Defend $defend;
     public readonly TakeFood $takeFood;
     public readonly ShareFood $shareFood;
+    public readonly FreeActions $freeActions;
     public readonly UseFat $useFat;
     public readonly PassFeeding $passFeeding;
     public readonly RunExtinction $runExtinction;
@@ -118,7 +124,16 @@ final class Services
         $this->attack = new Attack($this->boards, $events, $feeding, $resolver, $attackFlow);
         $this->defend = new Defend($this->boards, $resolver, $attackFlow);
         $this->takeFood = new TakeFood($this->boards, $events, $feeding, $food);
-        $this->shareFood = new ShareFood($this->boards, $events, $food);
+        $this->shareFood = new ShareFood($this->boards, $events, $food, $feeding);
+        $this->freeActions = new FreeActions(
+            $this->boards,
+            $events,
+            $feeding,
+            new Grazing(new ForcedTake($gate)),
+            new Piracy(),
+            new Hibernation(),
+            $food,
+        );
         $this->useFat = new UseFat($this->boards, $events, $feeding);
         $this->passFeeding = new PassFeeding($this->boards, $events, $feeding, $leaveFeeding);
         $this->runExtinction = new RunExtinction($this->boards, $this->cards, $events, new ExtinctionRule());

@@ -51,6 +51,8 @@ final class Board
         array $links = [],
         /** Food sharing that waits for the owner's pick (ShareFood state). null: none. */
         public ?ShareWave $share = null,
+        /** What the active player did so far in this feeding turn (free actions). New on every turn. */
+        public FeedingAct $act = new FeedingAct(),
     ) {
         if ($players === []) {
             throw new InvalidArgumentException('A board needs at least one player');
@@ -275,6 +277,10 @@ final class Board
         foreach ($this->animals as $id => $animal) {
             $this->animals[$id] = clone $animal;
         }
+        $this->act = clone $this->act;
+        if ($this->share !== null) {
+            $this->share = clone $this->share;
+        }
     }
 
     public function startTurn(): void
@@ -291,6 +297,7 @@ final class Board
     {
         $this->passed = [];
         $this->cursor = $this->playerBefore($this->firstPlayerId);
+        $this->act = new FeedingAct();
     }
 
     public function playerAfter(int $playerId): int
@@ -340,6 +347,7 @@ final class Board
             $candidate = $this->playerAfter($candidate);
             if (!$this->hasPassed($candidate)) {
                 $this->cursor = $candidate;
+                $this->act = new FeedingAct();
 
                 return $candidate;
             }
