@@ -111,6 +111,27 @@ final class FreeActionsTest extends TestCase
         self::assertTrue($game->passFeeding->mayPass(11), 'but may pass (item 34c)');
     }
 
+    /** Owner report 2026-12-01: after A hibernates, B must still be offered Grazing. */
+    public function testGrazingIsOfferedToTheNextPlayerAfterAHibernation(): void
+    {
+        foreach ([1, 3] as $bank) {
+            foreach ([0, 1] as $bRed) {
+                $game = $this->game([
+                    new Animal(1, 11, 1, traits: [$this->trait('hibernation_ability')]),
+                    new Animal(2, 22, 1, red: $bRed, traits: [$this->trait('grazing')]),
+                ], foodBank: $bank, turnNo: 2);
+                $board = $game->board();
+                $board->beginPhase();
+                $game->boards->save($board);
+
+                self::assertSame(11, $game->nextActor->run(Phase::Feeding));
+                self::assertSame(TurnStep::Done, $game->freeActions->hibernate(11, 1));
+                self::assertSame(22, $game->nextActor->run(Phase::Feeding));
+                self::assertSame([2], $game->freeActions->options(22)['grazing'], "bank $bank, B red $bRed");
+            }
+        }
+    }
+
     // ---- Piracy
 
     public function testPiracyTakesARedTokenFirstAndGivesThePirateABlueToken(): void
