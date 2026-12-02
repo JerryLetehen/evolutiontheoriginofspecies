@@ -338,7 +338,7 @@ Studio acceptance checklist (slice 7):
 - Full scoring and tie break. Game progression number.
 - Play-test full games with 2, 3, 4, 5 and 8 players.
 
-Status: **in progress (2026-12-01).** Done so far:
+Status: **done 2026-12-02.** All Studio checks passed (owner). What slice 8 contains in code (as built):
 
 - Parasite switched on, so every trait of the base game is on. The `blank` filler is gone from the deck. Deck-size guard: `DeckBuilder` refuses a deck that is not exactly 84 or 168 cards (`CatalogTest`). `blank` stays in the catalog only so older Studio tables and test fakes still load.
 - Parasite: only on an opponent's animal, +2 food need for the carrier, its points go to the carrier's owner (`ParasiteTest`).
@@ -347,7 +347,7 @@ Status: **in progress (2026-12-01).** Done so far:
 - `FullGameTest` also runs 3 players.
 - Scoring and tie break (discard pile, then shared) and game progression were already in place.
 
-Still to do: item 14 (decline a defense), the owner's play-tests in Studio.
+Not done in slice 8: item 14 (decline a defense) is still open and waits for the owner's choice (open-questions.md, item 14).
 
 Studio acceptance checklist (slice 8):
 
