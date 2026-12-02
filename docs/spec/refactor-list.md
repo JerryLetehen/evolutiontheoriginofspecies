@@ -7,6 +7,7 @@ except imports and names.
 | # | Refactor | Why | When | Status |
 |---|---|---|---|---|
 | R1 | One class per trait (`TraitModule`) | See below. | After slice 6 passes | Planned |
+| R2 | Remove all explanation comments | See below. | Any time, after R1 | Planned |
 
 ## R1: One class per trait (`TraitModule`)
 
@@ -55,3 +56,19 @@ final class Symbiosis implements TraitModule
 
 **Done when.** About 20 small trait classes. A test checks that every enabled trait id has a module, and that
 no rule class outside `Traits/` uses a trait string literal. All existing tests pass unchanged.
+
+## R2: Remove all explanation comments
+
+Added 2026-12-02 (owner).
+
+**Goal.** Delete comments that explain what the code does. Names and small functions carry the meaning.
+
+- Remove inline and block comments that restate or narrate the code, in `modules/`, `src/ts/` and `tools/`.
+- Keep: license headers, PHPDoc type annotations that tools need (`@return list<...>`, `@param`),
+  and `@see` / rule links to `docs/spec/` that point to a rule source.
+- If a comment hides a real rule or a reason that the code cannot show, move it to the matching spec file
+  instead of deleting it.
+- Rename or split code where a comment was the only thing making it readable.
+
+**Done when.** No explanation comments remain. All existing tests pass unchanged. No code change except comments,
+and any rename needed for clarity.
