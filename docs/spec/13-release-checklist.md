@@ -11,7 +11,7 @@ Status: **Done**, **Owner** (only the owner can do it), **To do**, **Open** (wai
 | Item | Where | Status |
 |---|---|---|
 | BGA has a license for the game | Owner, with BGA | Owner (the owner has the authors' permission; BGA needs it too) |
-| `gameinfos.jsonc` is correct: publisher, BGG ids, players, duration, tie breaker | Code | To do: publisher fields still have a TODO comment; duration is a guess (45 min) |
+| `gameinfos.jsonc` is correct: publisher, BGG ids, players, duration, tie breaker | Code | Done for publisher (Rightgames RBG SIA, BGG 17748). Duration is still a guess (45 min); BGA adjusts it from beta on |
 | 3D box art with a transparent background, publisher icon | Game Metadata Manager | Owner |
 | Game page images in the Game Metadata Manager | Game Metadata Manager | Owner |
 | No unused images in `img/` | Code | Done (card art, back, README only; remove `.DS_Store` files before upload) |

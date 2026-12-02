@@ -2,11 +2,11 @@
   // Game name. Capitalized (BGA code guideline).
   "game_name": "Evolution: The Origin of Species",
 
-  // Publisher. TODO (owner): fill in the real publisher, its website and its BGG id.
+  // Publisher (owner, 2026-12-02). BGG id from the publisher's BGG page.
   // Special BGG ids: 171 public domain, 4 self-published, 772 prototype / looking for a publisher.
   "publisher": "Rightgames RBG SIA",
   "publisher_website": "https://boardgamegeek.com/boardgamepublisher/17748/rightgames-rbg-sia",
-  "publisher_bgg_id": 772,
+  "publisher_bgg_id": 17748,
 
   // BoardGameGeek id of the game (https://boardgamegeek.com/boardgame/71021).
   "bgg_id": 71021,
