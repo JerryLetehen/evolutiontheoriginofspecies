@@ -366,7 +366,7 @@ Studio acceptance checklist (slice 8):
 
 Moved to `todo-list.md` (owner, 2026-12-02): analytics (T1), color-blind tokens (T2), animations (T3), final `game_interface_width.min` (T4).
 
-Status: **in progress (2026-12-02).** Done so far:
+Status: **done 2026-12-02** (owner closed the slice; the Studio checks below were not run yet). What slice 9 contains in code (as built):
 
 - Localization check: `tests/Domain/LocalizationTest` (literal strings for `clienttranslate()` and `_()`, no text in rules code, no bare text in client HTML, every trait named on both sides, every listed art locale complete).
 - Card art resolver: `CardArtLocale` on the server, `CardArt(imgRoot, locale)` on the client, falls back to `en`.
@@ -375,7 +375,7 @@ Status: **in progress (2026-12-02).** Done so far:
 - `gameinfos.jsonc`: publisher BGG id 17748.
 - The card sprite sheet moved to `todo-list.md` (T8).
 
-Still to do: the owner's Studio items (13-release-checklist.md) and the alpha request.
+Left for the release (owner): the Studio rows of `13-release-checklist.md` and the alpha request.
 
 Studio acceptance checklist (slice 9):
 

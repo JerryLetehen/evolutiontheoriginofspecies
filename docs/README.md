@@ -49,4 +49,4 @@ If two sources disagree, add the case to `open-questions.md`. Do not guess in co
 
 ## Status
 
-Slices 0 to 8 are done (skeleton, animals and food, Fat Tissue, Carnivorous, target rules, defenses, pairwise traits, free feeding actions, full base game). Next: refactor R1 (spec/refactor-list.md), then slice 9, release preparation (spec/12-implementation-plan.md).
+Slices 0 to 9 are done (skeleton, animals and food, Fat Tissue, Carnivorous, target rules, defenses, pairwise traits, free feeding actions, full base game, release preparation). Next: the Studio checks and the alpha request (spec/13-release-checklist.md), refactor R1 (spec/refactor-list.md), and the to-do list (spec/todo-list.md).

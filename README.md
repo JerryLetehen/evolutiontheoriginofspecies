@@ -12,7 +12,7 @@ Digital version of the board game *Evolution: The Origin of Species* (D. Knorre,
 
 ## Status
 
-Built in vertical slices. Each slice is tagged (`slice-0` ... `slice-8`).
+Built in vertical slices. Each slice is tagged (`slice-0` ... `slice-9`).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -25,7 +25,7 @@ Built in vertical slices. Each slice is tagged (`slice-0` ... `slice-8`).
 | 6 | Pairwise traits: Communication, Cooperation, Symbiosis | Done |
 | 7 | Free feeding actions: Grazing, Piracy, Hibernation | Done |
 | 8 | Full base game, zombie mode | Done |
-| 9 | Release preparation | Next |
+| 9 | Release preparation | Done (Studio checks and alpha request left) |
 
 ## Layout
 
