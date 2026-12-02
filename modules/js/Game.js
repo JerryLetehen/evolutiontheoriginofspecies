@@ -777,16 +777,18 @@ class ShareFood {
 }
 
 /**
- * Card art paths. English only for now (docs/spec/08-localization.md). When other languages come,
- * this is the one place that picks img/cards/<locale>/ and falls back to en/.
+ * Card art paths (docs/spec/08-localization.md, Card faces). The server picks the art language
+ * (Infrastructure/Text/CardArtLocale) only from folders that hold every card, and falls back to en.
+ * Files with no text are shared: img/cards/card_back.png.
  */
 class CardArt {
-    constructor(imgRoot) {
+    constructor(imgRoot, locale = 'en') {
         this.imgRoot = imgRoot;
+        this.locale = locale;
     }
-    /** URL of a card front, or null for the blank filler card (no art). */
+    /** URL of a card front, or null for a card with no art (the old blank card). */
     front(cardType) {
-        return cardType === 'blank' ? null : `${this.imgRoot}cards/en/${cardType}.png`;
+        return cardType === 'blank' ? null : `${this.imgRoot}cards/${this.locale}/${cardType}.png`;
     }
     back() {
         return `${this.imgRoot}cards/card_back.png`;
@@ -1140,8 +1142,8 @@ class TableView {
             ? `<div class="evo-poisoned" title="${_('Will die of poison')}">☠</div>`
             : '';
         const tokens = [
-            ...Array(a.red).fill('<span class="evo-token evo-token-red" aria-hidden="true"></span>'),
-            ...Array(a.blue).fill('<span class="evo-token evo-token-blue" aria-hidden="true"></span>'),
+            ...Array(a.red).fill(`<span class="evo-token evo-token-red" title="${_('Red food token (from the food bank)')}" aria-hidden="true"></span>`),
+            ...Array(a.blue).fill(`<span class="evo-token evo-token-blue" title="${_('Blue food token (from a trait)')}" aria-hidden="true"></span>`),
         ].join('');
         const label = `${a.red + a.blue}/${a.foodNeed}`;
         // Traits sit above the animal, the newest on top (owner decision, 2026-11-27).
@@ -1164,7 +1166,7 @@ class TableView {
         const used = t.used ? ' evo-used' : '';
         const pick = selectable.includes(t.cardId) ? ' evo-selectable' : '';
         const fat = t.traitId === 'fat_tissue' && t.fat
-            ? `<span class="evo-token evo-token-fat" aria-label="${_('Fat')}"></span>`
+            ? `<span class="evo-token evo-token-fat" title="${_('Fat token: can become food later')}" aria-label="${_('Fat')}"></span>`
             : '';
         const picture = url === null ? '' : `<div class="evo-strip-art${face}" style="background-image: url('${url}')"></div>`;
         const name = traitName(t.traitId);
@@ -1232,7 +1234,7 @@ class Game {
         this.seats = this.seatOrder(gamedatas);
         this.panels = new PanelView(this.bga, this.seats.map((p) => p.id));
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
-        this.view = new TableView(document.getElementById('evo-table'), new CardArt(this.bga.images.getImgUrl()), {
+        this.view = new TableView(document.getElementById('evo-table'), new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en'), {
             onCardClick: (cardId) => this.input.onCardClick?.(cardId),
             onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
             onSlotClick: (position) => this.input.onSlotClick?.(position),

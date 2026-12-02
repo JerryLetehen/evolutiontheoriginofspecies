@@ -2,7 +2,7 @@
 /**
  *------
  * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
- * EvolutionTheOriginofSpecies implementation : © <Your name here> <Your email address here>
+ * EvolutionTheOriginofSpecies implementation : © Ruslan Dudnikov
  *
  * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
@@ -27,6 +27,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga\BgaCardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga\Db;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga\Services;
+use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\CardArtLocale;
 use Bga\Games\EvolutionTheOriginofSpecies\States\NewTurn;
 
 class Game extends \Bga\GameFramework\Table
@@ -130,6 +131,8 @@ class Game extends \Bga\GameFramework\Table
             ];
         }
         $result['cardTypes'] = $cardTypes;
+        // Table language for card art comes with the language dependent games API (open-questions.md, item 24).
+        $result['cardArtLocale'] = CardArtLocale::pick(null);
 
         return $result;
     }

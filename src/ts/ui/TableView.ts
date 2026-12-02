@@ -325,8 +325,8 @@ export class TableView {
             ? `<div class="evo-poisoned" title="${_('Will die of poison')}">☠</div>`
             : '';
         const tokens = [
-            ...Array(a.red).fill('<span class="evo-token evo-token-red" aria-hidden="true"></span>'),
-            ...Array(a.blue).fill('<span class="evo-token evo-token-blue" aria-hidden="true"></span>'),
+            ...Array(a.red).fill(`<span class="evo-token evo-token-red" title="${_('Red food token (from the food bank)')}" aria-hidden="true"></span>`),
+            ...Array(a.blue).fill(`<span class="evo-token evo-token-blue" title="${_('Blue food token (from a trait)')}" aria-hidden="true"></span>`),
         ].join('');
         const label = `${a.red + a.blue}/${a.foodNeed}`;
         // Traits sit above the animal, the newest on top (owner decision, 2026-11-27).
@@ -350,7 +350,7 @@ export class TableView {
         const used = t.used ? ' evo-used' : '';
         const pick = selectable.includes(t.cardId) ? ' evo-selectable' : '';
         const fat = t.traitId === 'fat_tissue' && t.fat
-            ? `<span class="evo-token evo-token-fat" aria-label="${_('Fat')}"></span>`
+            ? `<span class="evo-token evo-token-fat" title="${_('Fat token: can become food later')}" aria-label="${_('Fat')}"></span>`
             : '';
         const picture = url === null ? '' : `<div class="evo-strip-art${face}" style="background-image: url('${url}')"></div>`;
         const name = traitName(t.traitId);

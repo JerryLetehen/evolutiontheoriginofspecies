@@ -53,6 +53,8 @@ Rules:
 - Check the file list of each language in a test (all ids from the card data must exist in `en/`).
 - For speed, we can pack each language into one sprite sheet at build time. The resolver hides that.
 
+As built (slice 9): `Infrastructure/Text/CardArtLocale` lists the locales whose folder holds every card (today `en`) and picks one, else `en`. `getAllDatas` sends it as `cardArtLocale`; the client `CardArt` builds `img/cards/<locale>/<card id>.png`. Because a locale is listed only when complete (`LocalizationTest` checks the files), there is no per-card fallback at run time. `LocalizationTest` also checks that `clienttranslate()` and `_()` get literal strings, that rules code has no text, that the client HTML has no bare text, and that every trait has a name in PHP and TS.
+
 ## Choosing the language
 
 - BGA has a "language dependent games" API. It sets a game language per table. `getGameLanguage()` exists in `_ide_helper.php` and `bga-framework.d.ts`. It returns an index defined in `gameinfos`. Before we use it, read the live page "Language dependent games API" and record the exact settings here.

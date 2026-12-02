@@ -79,6 +79,8 @@ interface EvolutionTheOriginofSpeciesGamedatas extends Gamedatas<EvolutionTheOri
     discardCounts: { [playerId: number]: number };
     deckCount: number;
     cardTypes: { [cardType: string]: CardTypeInfo };
+    /** Language folder of the card art, img/cards/<locale>/. */
+    cardArtLocale?: string;
 }
 
 type EvolutionBga = Bga<EvolutionTheOriginofSpeciesPlayer, EvolutionTheOriginofSpeciesGamedatas>;

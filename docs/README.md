@@ -19,6 +19,7 @@ Digital version of the board game *Evolution: The Origin of Species* (D. Knorre,
 | 11 | [spec/11-frontend.md](spec/11-frontend.md) | Screen layout, input, phone rules |
 | 12 | [spec/12-implementation-plan.md](spec/12-implementation-plan.md) | Build in slices, one trait at a time |
 | 13 | [spec/open-questions.md](spec/open-questions.md) | Decisions we still owe |
+| 13a | [spec/13-release-checklist.md](spec/13-release-checklist.md) | BGA pre-release checklist and our status |
 | 13b | [spec/refactor-list.md](spec/refactor-list.md) | Planned refactors (no rule changes) |
 | 13c | [spec/todo-list.md](spec/todo-list.md) | Features for after the first release |
 | 14 | [CODING_GUIDELINES.md](CODING_GUIDELINES.md) | PHP and SOLID rules for all code |

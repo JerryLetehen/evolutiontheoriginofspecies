@@ -54,7 +54,7 @@ export class Game {
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
         this.view = new TableView(
             document.getElementById('evo-table') as HTMLElement,
-            new CardArt(this.bga.images.getImgUrl()),
+            new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en'),
             {
                 onCardClick: (cardId) => this.input.onCardClick?.(cardId),
                 onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),

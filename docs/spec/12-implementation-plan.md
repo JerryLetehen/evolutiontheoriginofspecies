@@ -366,6 +366,20 @@ Studio acceptance checklist (slice 8):
 
 Moved to `todo-list.md` (owner, 2026-12-02): analytics (T1), color-blind tokens (T2), animations (T3), final `game_interface_width.min` (T4).
 
+Status: **in progress (2026-12-02).** Done so far:
+
+- Localization check: `tests/Domain/LocalizationTest` (literal strings for `clienttranslate()` and `_()`, no text in rules code, no bare text in client HTML, every trait named on both sides, every listed art locale complete).
+- Card art resolver: `CardArtLocale` on the server, `CardArt(imgRoot, locale)` on the client, falls back to `en`.
+- Release checklist with our status: `13-release-checklist.md`. Code items done there: copyright headers, tooltips on tokens.
+
+Still to do: the sprite sheet for the cards and the `gameinfos.jsonc` publisher and duration fields (13-release-checklist.md), then the owner's Studio items and the alpha request.
+
+Studio acceptance checklist (slice 9):
+
+1. Upload `modules/` and the CSS. Cards still show their art (now from `cardArtLocale`).
+2. Hover (or long-press) a red, blue and fat token: each shows a tooltip.
+3. Go through the "Owner" rows of `13-release-checklist.md` that are Studio checks (minified JS and CSS, spectator, replay, browsers, phone, realtime, waiting screen, dark mode).
+
 ## Zombie mode (a player who left)
 
 BGA calls `zombie()` of the current state for a player who quit or ran out of time. BGA asks for level 1 (a random legal move) or level 2 (the move with the best immediate gain), and the level is set in the Game Metadata Manager. Test it with the arrow button in the Studio debug menu, or by quitting a Friendly table as one player.
