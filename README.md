@@ -7,6 +7,7 @@ Digital version of the board game *Evolution: The Origin of Species* (D. Knorre,
 - Build plan and slice checklists: [docs/spec/12-implementation-plan.md](docs/spec/12-implementation-plan.md)
 - Open rule questions: [docs/spec/open-questions.md](docs/spec/open-questions.md)
 - Planned refactors: [docs/spec/refactor-list.md](docs/spec/refactor-list.md)
+- To-do after release: [docs/spec/todo-list.md](docs/spec/todo-list.md)
 - Coding rules: [docs/CODING_GUIDELINES.md](docs/CODING_GUIDELINES.md)
 
 ## Status

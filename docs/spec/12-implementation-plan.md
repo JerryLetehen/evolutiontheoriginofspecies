@@ -362,9 +362,9 @@ Studio acceptance checklist (slice 8):
 ### Slice 9: Release preparation
 
 - Localization check: no hard-coded text. English card art resolver with fallback.
-- Analytics subscriber and event list (09), if BGA allows storage (open-questions.md, item 23).
-- Color-blind support for tokens. Animations. Final `game_interface_width.min`.
 - BGA review checklist, alpha publication.
+
+Moved to `todo-list.md` (owner, 2026-12-02): analytics (T1), color-blind tokens (T2), animations (T3), final `game_interface_width.min` (T4).
 
 ## Zombie mode (a player who left)
 

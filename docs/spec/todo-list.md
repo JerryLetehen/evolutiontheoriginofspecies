@@ -1,0 +1,14 @@
+# To-do list
+
+Features we want, but not before the first release. Each one gets its own small step later.
+Rule questions go to `open-questions.md`, code clean-ups to `refactor-list.md`.
+
+| # | To-do | Notes | Moved from | Status |
+|---|---|---|---|---|
+| T1 | Analytics subscriber and event list | See `09-analytics.md`. Only if BGA allows storage (open-questions.md, item 23). | Slice 9 | Later |
+| T2 | Color-blind support for tokens | Red, blue and fat tokens must differ by shape or mark, not only by color. | Slice 9 | Later |
+| T3 | Animations | Card moves, tokens flying, attacks. Needs stable DOM elements or `bga-cards` (11-frontend.md). | Slice 9 | Later |
+| T4 | Final `game_interface_width.min` | Today 740. Planned about 540 for phones (11-frontend.md). | Slice 9 | Later |
+| T5 | Redesign of the pairwise link drawing | The owner plans a new design (slice 6). | Slice 6 | Later |
+| T6 | Free actions after the closing action | Only if item 35 is decided that way (open-questions.md, item 35). | Slice 7 | Waits for item 35 |
+| T7 | Decline a defense ("Use no defense") | Waits for the owner's choice (open-questions.md, item 14). | Slice 8 | Waits for item 14 |
