@@ -6,14 +6,14 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\Dice;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Running;
 
 /**
  * Running: roll one die. 4, 5 or 6: the animal escapes. Once per attack on this animal.
  * The attacker cannot attack again this turn: the attack already used its Carnivorous (03-traits.md).
  */
-final class Running implements DefenseRule
+final class RunningDefense implements DefenseRule
 {
-    public const ID = 'running';
     public const ESCAPE_FROM = 4;
 
     public function __construct(
@@ -23,7 +23,7 @@ final class Running implements DefenseRule
 
     public function traitId(): string
     {
-        return self::ID;
+        return Running::ID;
     }
 
     public function choiceKind(): ChoiceKind
@@ -35,7 +35,7 @@ final class Running implements DefenseRule
     {
         $target = $board->animal($attack->targetId);
 
-        return $target->has(self::ID) && !$attack->hasTried(self::ID) ? [0] : [];
+        return $target->has(Running::ID) && !$attack->hasTried(Running::ID) ? [0] : [];
     }
 
     public function apply(Board $board, PendingAttack $attack, int $choice): DefenseResult

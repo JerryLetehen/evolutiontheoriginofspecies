@@ -22,9 +22,9 @@ use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\RunExtinction;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\FreeActions;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ZombieMoves;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\ShareFood;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Grazing;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Hibernation;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Piracy;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\GrazingAction;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\HibernationAction;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\PiracyAction;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\StartTurn;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TakeFood;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\UpdateLiveScore;
@@ -118,9 +118,9 @@ final class TestGame
             $this->boards,
             $this->events,
             $feeding,
-            new Grazing(),
-            new Piracy($gate),
-            new Hibernation(),
+            new GrazingAction(),
+            new PiracyAction($gate),
+            new HibernationAction(),
             $food,
         );
         $this->useFat = new UseFat($this->boards, $this->events, $feeding);

@@ -6,6 +6,7 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Burrowing;
 
 /**
  * Burrowing: cannot be attacked while it is FED. Fat tokens alone do not count as FED
@@ -15,6 +16,6 @@ final class BurrowingTarget implements TargetRule
 {
     public function allows(Board $board, Animal $attacker, Animal $target): bool
     {
-        return !($target->has('burrowing') && $target->isFed());
+        return !($target->has(Burrowing::ID) && $target->isFed());
     }
 }

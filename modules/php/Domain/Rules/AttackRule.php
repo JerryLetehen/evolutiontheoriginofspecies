@@ -9,6 +9,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\BaseGame;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\TargetRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Carnivorous;
 
 /**
  * Who may attack whom (docs/spec/03-traits.md, attack pipeline steps 1 and 2).
@@ -19,8 +20,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\TargetRule;
  */
 final class AttackRule
 {
-    public const CARNIVOROUS = 'carnivorous';
-
     /** @var list<TargetRule> */
     private array $targetRules;
 
@@ -34,7 +33,7 @@ final class AttackRule
 
     public function canAttack(Board $board, Animal $attacker): bool
     {
-        $carnivorous = $attacker->trait(self::CARNIVOROUS);
+        $carnivorous = $attacker->trait(Carnivorous::ID);
 
         return $carnivorous !== null && !$carnivorous->used && $this->gate->canReceive($board, $attacker);
     }

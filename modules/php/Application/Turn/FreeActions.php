@@ -12,9 +12,9 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\TokenStolen;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Grazing;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Hibernation;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Piracy;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\GrazingAction;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\HibernationAction;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\PiracyAction;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodChain;
 
 /**
@@ -27,9 +27,9 @@ final class FreeActions
         private readonly BoardRepository $boards,
         private readonly EventBus $events,
         private readonly FeedingOptions $options,
-        private readonly Grazing $grazing = new Grazing(),
-        private readonly Piracy $piracy = new Piracy(),
-        private readonly Hibernation $hibernation = new Hibernation(),
+        private readonly GrazingAction $grazing = new GrazingAction(),
+        private readonly PiracyAction $piracy = new PiracyAction(),
+        private readonly HibernationAction $hibernation = new HibernationAction(),
         private readonly FoodChain $food = new FoodChain(),
     ) {
     }

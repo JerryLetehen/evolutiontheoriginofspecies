@@ -8,25 +8,31 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\Dice;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\AttackRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\DefenseOrder;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\DefenseRule;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\Mimicry;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\Running;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\TailLoss;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\CommunicationShare;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\CooperationShare;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\FreeAction;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGateRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodShareRule;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\SymbiosisGate;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\FreeAction;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Grazing;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Hibernation;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\Piracy;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\BurrowingTarget;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\CamouflageTarget;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\HighBodyWeightTarget;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\SwimmingTarget;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\SymbiosisTarget;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\TargetRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Burrowing;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Camouflage;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Carnivorous;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Communication;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Cooperation;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\FatTissue;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Grazing;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\HibernationAbility;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\HighBodyWeight;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Mimicry;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Parasite;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Piracy;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Poisonous;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Running;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Scavenger;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\SharpVision;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Swimming;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Symbiosis;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\TailLoss;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\TraitModule;
 
 /**
  * Card and trait data of the base game (docs/spec/03-traits.md, 07-cards.md).
@@ -39,17 +45,33 @@ final class BaseGame
      * no filler (docs/spec/12-implementation-plan.md). An extension may switch its own traits on.
      */
     public const ENABLED_TRAITS = [
-        'carnivorous', 'poisonous', 'scavenger', 'fat_tissue',
-        'sharp_vision', 'camouflage', 'swimming', 'high_body_weight', 'burrowing',
-        'running', 'tail_loss', 'mimicry',
-        'communication', 'cooperation', 'symbiosis',
-        'grazing', 'piracy', 'hibernation_ability',
-        'parasite',
+        Carnivorous::ID, Poisonous::ID, Scavenger::ID, FatTissue::ID,
+        SharpVision::ID, Camouflage::ID, Swimming::ID, HighBodyWeight::ID, Burrowing::ID,
+        Running::ID, TailLoss::ID, Mimicry::ID,
+        Communication::ID, Cooperation::ID, Symbiosis::ID,
+        Grazing::ID, Piracy::ID, HibernationAbility::ID,
+        Parasite::ID,
     ];
 
     public static function catalog(): CardCatalog
     {
         return new CardCatalog(self::cards(), self::traits(), self::ENABLED_TRAITS);
+    }
+
+    /**
+     * Base game traits, one class each (refactor R1). This order is the order of every hook list built
+     * from it, so it is also the default order of food share rules for a player who left (item 48).
+     *
+     * @return list<TraitModule>
+     */
+    public static function traitModules(): array
+    {
+        return [
+            new Carnivorous(), new FatTissue(), new HighBodyWeight(), new Burrowing(), new SharpVision(),
+            new Camouflage(), new Swimming(), new Running(), new Mimicry(), new TailLoss(), new Poisonous(),
+            new Grazing(), new Piracy(), new Scavenger(), new HibernationAbility(), new Parasite(),
+            new Communication(), new Cooperation(), new Symbiosis(),
+        ];
     }
 
     /**
@@ -60,13 +82,7 @@ final class BaseGame
      */
     public static function targetRules(): array
     {
-        return [
-            new CamouflageTarget(),
-            new SwimmingTarget(),
-            new HighBodyWeightTarget(),
-            new BurrowingTarget(),
-            new SymbiosisTarget(),
-        ];
+        return self::collect(static fn (TraitModule $m): array => $m->targetRules());
     }
 
     /**
@@ -76,7 +92,7 @@ final class BaseGame
      */
     public static function foodGateRules(): array
     {
-        return [new SymbiosisGate()];
+        return self::collect(static fn (TraitModule $m): array => $m->foodGateRules());
     }
 
     /**
@@ -87,7 +103,7 @@ final class BaseGame
      */
     public static function foodShareRules(): array
     {
-        return [new CommunicationShare(), new CooperationShare()];
+        return self::collect(static fn (TraitModule $m): array => $m->foodShareRules());
     }
 
     /**
@@ -97,7 +113,7 @@ final class BaseGame
      */
     public static function freeActions(FoodGate $gate = new FoodGate()): array
     {
-        return [new Grazing(), new Piracy($gate), new Hibernation()];
+        return self::collect(static fn (TraitModule $m): array => $m->freeActions($gate));
     }
 
     /**
@@ -107,11 +123,7 @@ final class BaseGame
      */
     public static function defenseRules(AttackRule $attackRule, Dice $dice): array
     {
-        return [
-            new Mimicry($attackRule),
-            new Running($dice),
-            new TailLoss(),
-        ];
+        return self::collect(static fn (TraitModule $m): array => $m->defenseRules($attackRule, $dice));
     }
 
     /**
@@ -129,53 +141,43 @@ final class BaseGame
     /** @return list<TraitDefinition> */
     public static function traits(): array
     {
-        return [
-            new TraitDefinition('carnivorous', foodModifier: 1, excludes: ['scavenger']),
-            new TraitDefinition('fat_tissue', unique: false),
-            new TraitDefinition('high_body_weight', foodModifier: 1),
-            new TraitDefinition('burrowing'),
-            new TraitDefinition('sharp_vision'),
-            new TraitDefinition('camouflage'),
-            new TraitDefinition('swimming'),
-            new TraitDefinition('running'),
-            new TraitDefinition('mimicry'),
-            new TraitDefinition('tail_loss'),
-            new TraitDefinition('poisonous'),
-            new TraitDefinition('grazing'),
-            new TraitDefinition('piracy'),
-            new TraitDefinition('scavenger', excludes: ['carnivorous']),
-            new TraitDefinition('hibernation_ability', fedWhenUsed: true),
-            new TraitDefinition('parasite', foodModifier: 2, placement: Placement::OpponentAnimal),
-            new TraitDefinition('communication', placement: Placement::OwnPair, unique: false),
-            new TraitDefinition('cooperation', placement: Placement::OwnPair, unique: false),
-            new TraitDefinition('symbiosis', placement: Placement::OwnPair, unique: false, directed: true),
-        ];
+        return array_map(static fn (TraitModule $m): TraitDefinition => $m->definition(), self::traitModules());
     }
 
     /** @return list<CardDefinition> one set, 84 cards */
     public static function cards(): array
     {
         return [
-            new CardDefinition('camouflage__fat_tissue', 'camouflage', 'fat_tissue', 4),
-            new CardDefinition('burrowing__fat_tissue', 'burrowing', 'fat_tissue', 4),
-            new CardDefinition('sharp_vision__fat_tissue', 'sharp_vision', 'fat_tissue', 4),
-            new CardDefinition('symbiosis', 'symbiosis', null, 4),
-            new CardDefinition('piracy', 'piracy', null, 4),
-            new CardDefinition('grazing__fat_tissue', 'grazing', 'fat_tissue', 4),
-            new CardDefinition('tail_loss', 'tail_loss', null, 4),
-            new CardDefinition('hibernation_ability__carnivorous', 'hibernation_ability', 'carnivorous', 4),
-            new CardDefinition('poisonous__carnivorous', 'poisonous', 'carnivorous', 4),
-            new CardDefinition('communication__carnivorous', 'communication', 'carnivorous', 4),
-            new CardDefinition('scavenger', 'scavenger', null, 4),
-            new CardDefinition('running', 'running', null, 4),
-            new CardDefinition('mimicry', 'mimicry', null, 4),
-            new CardDefinition('swimming', 'swimming', null, 8),
-            new CardDefinition('parasite__fat_tissue', 'parasite', 'fat_tissue', 4),
-            new CardDefinition('parasite__carnivorous', 'parasite', 'carnivorous', 4),
-            new CardDefinition('cooperation__fat_tissue', 'cooperation', 'fat_tissue', 4),
-            new CardDefinition('cooperation__carnivorous', 'cooperation', 'carnivorous', 4),
-            new CardDefinition('high_body_weight__fat_tissue', 'high_body_weight', 'fat_tissue', 4),
-            new CardDefinition('high_body_weight__carnivorous', 'high_body_weight', 'carnivorous', 4),
+            new CardDefinition('camouflage__fat_tissue', Camouflage::ID, FatTissue::ID, 4),
+            new CardDefinition('burrowing__fat_tissue', Burrowing::ID, FatTissue::ID, 4),
+            new CardDefinition('sharp_vision__fat_tissue', SharpVision::ID, FatTissue::ID, 4),
+            new CardDefinition('symbiosis', Symbiosis::ID, null, 4),
+            new CardDefinition('piracy', Piracy::ID, null, 4),
+            new CardDefinition('grazing__fat_tissue', Grazing::ID, FatTissue::ID, 4),
+            new CardDefinition('tail_loss', TailLoss::ID, null, 4),
+            new CardDefinition('hibernation_ability__carnivorous', HibernationAbility::ID, Carnivorous::ID, 4),
+            new CardDefinition('poisonous__carnivorous', Poisonous::ID, Carnivorous::ID, 4),
+            new CardDefinition('communication__carnivorous', Communication::ID, Carnivorous::ID, 4),
+            new CardDefinition('scavenger', Scavenger::ID, null, 4),
+            new CardDefinition('running', Running::ID, null, 4),
+            new CardDefinition('mimicry', Mimicry::ID, null, 4),
+            new CardDefinition('swimming', Swimming::ID, null, 8),
+            new CardDefinition('parasite__fat_tissue', Parasite::ID, FatTissue::ID, 4),
+            new CardDefinition('parasite__carnivorous', Parasite::ID, Carnivorous::ID, 4),
+            new CardDefinition('cooperation__fat_tissue', Cooperation::ID, FatTissue::ID, 4),
+            new CardDefinition('cooperation__carnivorous', Cooperation::ID, Carnivorous::ID, 4),
+            new CardDefinition('high_body_weight__fat_tissue', HighBodyWeight::ID, FatTissue::ID, 4),
+            new CardDefinition('high_body_weight__carnivorous', HighBodyWeight::ID, Carnivorous::ID, 4),
         ];
+    }
+
+    /**
+     * @template T
+     * @param callable(TraitModule): list<T> $hooks
+     * @return list<T>
+     */
+    private static function collect(callable $hooks): array
+    {
+        return array_merge(...array_map($hooks, self::traitModules()));
     }
 }

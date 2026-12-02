@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Piracy;
 
 /**
  * Piracy: once per turn, take 1 token from another animal that got food this turn and is not FED, own
@@ -17,10 +18,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
  * (item 52). A free action, but the feeding turn must then close with take food or an attack, never with
  * fat use.
  */
-final class Piracy implements FreeAction
+final class PiracyAction implements FreeAction
 {
-    public const ID = 'piracy';
-
     public function __construct(
         private readonly FoodGate $gate = new FoodGate(),
     ) {
@@ -28,7 +27,7 @@ final class Piracy implements FreeAction
 
     public function traitId(): string
     {
-        return self::ID;
+        return Piracy::ID;
     }
 
     /** @return array<int, list<int>> pirate id => victim ids */
@@ -40,7 +39,7 @@ final class Piracy implements FreeAction
         ));
         $out = [];
         foreach ($board->animalsOf($playerId) as $pirate) {
-            $trait = $pirate->trait(self::ID);
+            $trait = $pirate->trait(Piracy::ID);
             if ($trait === null || $trait->used || !$this->gate->canReceive($board, $pirate)) {
                 continue;
             }
@@ -69,7 +68,7 @@ final class Piracy implements FreeAction
         if (!in_array($victimId, $this->options($board, $playerId)[$pirateId] ?? [], true)) {
             throw new RuleViolation(RuleViolation::ACTION_NOT_ALLOWED);
         }
-        $trait = $board->animal($pirateId)->trait(self::ID);
+        $trait = $board->animal($pirateId)->trait(Piracy::ID);
         $trait->used = true;
         $red = $board->animal($victimId)->loseToken();
         $board->act->flag(FeedingOptions::CLOSE_WITH_FOOD_OR_ATTACK);

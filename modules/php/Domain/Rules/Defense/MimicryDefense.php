@@ -6,16 +6,15 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\AttackRule;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Mimicry;
 
 /**
  * Mimicry: the owner must send the attack to another of their animals that the attacker may attack.
  * Once per turn per animal, and used up only when it redirects. No legal animal: it does nothing.
  * Two Mimicry animals may send the attack back once, never in a loop (open-questions.md, items 29, 32).
  */
-final class Mimicry implements DefenseRule
+final class MimicryDefense implements DefenseRule
 {
-    public const ID = 'mimicry';
-
     public function __construct(
         private readonly AttackRule $attackRule,
     ) {
@@ -23,7 +22,7 @@ final class Mimicry implements DefenseRule
 
     public function traitId(): string
     {
-        return self::ID;
+        return Mimicry::ID;
     }
 
     public function choiceKind(): ChoiceKind
@@ -34,7 +33,7 @@ final class Mimicry implements DefenseRule
     public function choices(Board $board, PendingAttack $attack): array
     {
         $target = $board->animal($attack->targetId);
-        $mimicry = $target->trait(self::ID);
+        $mimicry = $target->trait(Mimicry::ID);
         if ($mimicry === null || $mimicry->used) {
             return [];
         }
@@ -54,7 +53,7 @@ final class Mimicry implements DefenseRule
 
     public function apply(Board $board, PendingAttack $attack, int $choice): DefenseResult
     {
-        $board->animal($attack->targetId)->trait(self::ID)->used = true;
+        $board->animal($attack->targetId)->trait(Mimicry::ID)->used = true;
 
         return DefenseResult::redirected($choice);
     }

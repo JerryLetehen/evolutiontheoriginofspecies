@@ -6,20 +6,20 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\AttachedTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\TailLoss;
 
 /**
  * Tail Loss: the animal drops one of its trait cards, Tail Loss itself included (open-questions.md,
  * item 13). Not a pairwise card (item 50, working rule). It survives.
  * The attacker gets 1 blue instead of 2.
  */
-final class TailLoss implements DefenseRule
+final class TailLossDefense implements DefenseRule
 {
-    public const ID = 'tail_loss';
     public const REWARD = 1;
 
     public function traitId(): string
     {
-        return self::ID;
+        return TailLoss::ID;
     }
 
     public function choiceKind(): ChoiceKind
@@ -30,7 +30,7 @@ final class TailLoss implements DefenseRule
     public function choices(Board $board, PendingAttack $attack): array
     {
         $target = $board->animal($attack->targetId);
-        if (!$target->has(self::ID)) {
+        if (!$target->has(TailLoss::ID)) {
             return [];
         }
 

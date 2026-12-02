@@ -113,6 +113,8 @@ interface DefenseRule     // reaction when attacked (Domain/Rules/Defense)
 
 `TraitBehavior` classes (examples): `Camouflage` (TargetRule), `SharpVision` (marker read by `Camouflage`), `Running` (DefenseRule), `Mimicry` (DefenseRule), `TailLoss` (DefenseRule), `Poisonous` (AfterEatRule), `Scavenger` (AfterEatRule), `Parasite` (FoodNeedRule, ScoreRule), `Fat Tissue` (FeedingActionRule).
 
+As built (refactor R1): one class per trait in `Domain/Traits/`, implementing `TraitModule` (`definition()`, `targetRules()`, `foodGateRules()`, `foodShareRules()`, `freeActions(FoodGate)`, `defenseRules(AttackRule, Dice)`). `NoHooks` gives empty lists, so a trait overrides only the hooks it has. Each module holds its id as `<Trait>::ID` (`Symbiosis::ID = 'symbiosis'`). `BaseGame::traitModules()` lists them; `BaseGame::traits()` and every hook list are built from that list, in that order. Hook classes keep their place under `Domain/Rules/` and use the module id: `MimicryDefense`, `RunningDefense`, `TailLossDefense`, `GrazingAction`, `PiracyAction`, `HibernationAction`, `CommunicationShare`, `CooperationShare`, `SymbiosisGate`, `*Target`. Rule code under `Domain/Rules/` and `Domain/Board/` has no raw trait strings (checked by `TraitModulesTest`).
+
 `GameContext` is a read model: animals, bank size, turn, players. It is the only thing rules receive.
 
 Results are value objects (`DefenseResult::survived()`, `::redirected($target)`, `::notHandled()`), not exceptions.

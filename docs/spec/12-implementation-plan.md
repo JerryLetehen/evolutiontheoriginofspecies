@@ -232,7 +232,7 @@ Status: **done 2026-11-28.** Studio checks passed (owner), except check 9 (zombi
 What slice 5 contains in code (as built):
 
 - Traits switched on: Running, Tail Loss, Mimicry (4 cards each per set).
-- `Domain/Rules/Defense/`: `DefenseRule` interface, one class per defense (`Running`, `TailLoss`, `Mimicry`), `DefenseOrder` (data: first [mimicry], anyOrder [running, tail_loss]), `AttackResolver`, `PendingAttack` (saved in the `attack_context` global).
+- `Domain/Rules/Defense/`: `DefenseRule` interface, one class per defense (`Running`, `TailLoss`, `Mimicry`; since R1 `RunningDefense`, `TailLossDefense`, `MimicryDefense`), `DefenseOrder` (data: first [mimicry], anyOrder [running, tail_loss]), `AttackResolver`, `PendingAttack` (saved in the `attack_context` global).
 - `Predation` is split: `begin()` checks the attack and uses the Carnivorous, `eat()` eats the final target.
 - Application: `Attack` starts the attack and returns the defender id when the defender must choose. `Defend` answers it (`run`, `zombie`). Every usable defense must be used, so there is no decline (owner, 2026-11-28). `AttackFlow` is shared: it applies a lone defense with one choice, and eats when no defense is left.
 - `Feeding::actAttack` makes the defender active and goes to `AttackResponse`. `AttackResponse` comes back to itself while a choice is left (for example Tail Loss after a failed Running), else to `NextFeedingPlayer`, which goes on from the attacker.
@@ -305,7 +305,7 @@ Status: **done 2026-12-01.** All Studio checks passed (owner). Added during the 
 What slice 7 contains in code (as built):
 
 - Traits switched on: Grazing, Piracy, Hibernation Ability. Now every card face of the base game is on except Parasite, so one set has no `blank` filler left.
-- `Domain/Rules/Feeding/`: `FreeAction` interface, `Grazing`, `Piracy`, `Hibernation`, listed in `BaseGame::freeActions()`. `ForcedTake` holds the forced-take check (shared by `FeedingOptions` and `Grazing`).
+- `Domain/Rules/Feeding/`: `FreeAction` interface, `Grazing`, `Piracy`, `Hibernation` (since R1 `GrazingAction`, `PiracyAction`, `HibernationAction`), listed in `BaseGame::freeActions()`. `ForcedTake` holds the forced-take check (shared by `FeedingOptions` and `Grazing`).
 - `Domain/Board/FeedingAct`: what the active player did in this feeding turn (Grazing cards used, the Piracy flag). Saved in the `feeding_act` global, new on every feeding turn.
 - Hibernation: `TraitDefinition::fedWhenUsed`. `Animal::isFed()` is true while such a trait is used, so extinction, Burrowing, Symbiosis, forced take and fat use all see it. `last_used_turn` is stored and blocks two turns in a row.
 - Piracy: the victim loses a red token first, then blue. The pirate's blue token goes through `FoodChain` (Cooperation fires, a share pick may follow, then the turn goes on). The flag `FeedingOptions::CLOSE_WITH_FOOD_OR_ATTACK` then forbids fat use and passing while food or an attack is possible, and ends the turn by itself when neither is.

@@ -6,9 +6,12 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Link;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodChain;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGiven;
-use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Carnivorous;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Poisonous;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Scavenger;
 
 /**
  * A Carnivorous attack: the start (steps 1 and 2 of the attack pipeline, docs/spec/03-traits.md)
@@ -18,8 +21,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 final class Predation
 {
     public const EATEN_REWARD = 2;
-    public const POISONOUS = 'poisonous';
-    public const SCAVENGER = 'scavenger';
 
     public function __construct(
         private readonly AttackRule $attackRule,
@@ -37,7 +38,7 @@ final class Predation
         if (!in_array($targetId, $this->attackRule->targets($board, $attacker), true)) {
             throw new RuleViolation(RuleViolation::ATTACK_NOT_ALLOWED);
         }
-        $attacker->trait(AttackRule::CARNIVOROUS)->used = true;
+        $attacker->trait(Carnivorous::ID)->used = true;
     }
 
     /** The target is eaten. Call after begin() and the defenses; the target may have changed (Mimicry). */
@@ -47,7 +48,7 @@ final class Predation
         $victim = $board->animal($targetId);
         $victimCards = $victim->cardIds();
         $victimOwner = $victim->ownerId;
-        $poisonous = $victim->has(self::POISONOUS);
+        $poisonous = $victim->has(Poisonous::ID);
         $links = $board->removeAnimal($targetId);
         array_push($victimCards, ...array_map(static fn (Link $l): int => $l->cardId, $links));
 
@@ -62,7 +63,7 @@ final class Predation
         $scavengerFat = false;
         $scavengerShared = [];
         foreach ($board->animalsClockwiseFrom($attacker->ownerId) as $animal) {
-            if ($animal->has(self::SCAVENGER) && $this->food->gate()->canReceive($board, $animal)) {
+            if ($animal->has(Scavenger::ID) && $this->food->gate()->canReceive($board, $animal)) {
                 $wave = $this->food->give($board, $animal->id, red: false);
                 $scavengerFat = $wave->first()?->outcome === 'fat';
                 $scavengerShared = $wave->shared();

@@ -6,6 +6,7 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Symbiosis;
 
 /**
  * Symbiosis: the protected animal (animalB of the link) cannot be attacked while its symbiont lives.
@@ -14,12 +15,10 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
  */
 final class SymbiosisTarget implements TargetRule
 {
-    public const ID = 'symbiosis';
-
     public function allows(Board $board, Animal $attacker, Animal $target): bool
     {
         foreach ($board->linksOf($target->id) as $link) {
-            if ($link->traitId === self::ID && $link->animalB === $target->id) {
+            if ($link->traitId === Symbiosis::ID && $link->animalB === $target->id) {
                 return false;
             }
         }

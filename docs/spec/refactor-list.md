@@ -6,7 +6,7 @@ except imports and names.
 
 | # | Refactor | Why | When | Status |
 |---|---|---|---|---|
-| R1 | One class per trait (`TraitModule`) | See below. | After slice 6 passes | Planned |
+| R1 | One class per trait (`TraitModule`) | See below. | After slice 6 passes | Done (branch refactor-r1-trait-modules) |
 | R2 | Remove all explanation comments | See below. | Any time, after R1 | Planned |
 
 ## R1: One class per trait (`TraitModule`)

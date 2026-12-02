@@ -55,7 +55,7 @@ interface Extension
 
 ## Rule modules
 
-A rule module is a small class for one hook. Hooks the engine offers:
+A rule module is a small class for one hook. Since refactor R1, a trait groups its data and hooks in one `TraitModule` class (`Domain/Traits/`, docs/spec/05-architecture.md). An extension adds its own trait modules; it does not edit base game ones. Hooks the engine offers:
 
 | Hook interface | When it runs |
 |---|---|

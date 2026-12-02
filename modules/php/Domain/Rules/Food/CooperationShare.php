@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food;
 
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Cooperation;
+
 /**
  * Cooperation: when one animal of the pair gets a red or blue token, the other gets 1 blue.
  * Blue tokens made from fat never come here (UseFat does not give food). Per original token, each
@@ -11,11 +13,9 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food;
  */
 final class CooperationShare implements FoodShareRule
 {
-    public const ID = 'cooperation';
-
     public function traitId(): string
     {
-        return self::ID;
+        return Cooperation::ID;
     }
 
     public function triggeredBy(bool $red): bool

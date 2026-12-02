@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Board;
 
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\FatTissue;
 use InvalidArgumentException;
 
 /**
@@ -15,7 +16,6 @@ use InvalidArgumentException;
 final class Animal
 {
     public const BASE_FOOD_NEED = 1;
-    public const FAT_TISSUE = 'fat_tissue';
 
     /** @var list<AttachedTrait> in the order they were played */
     private array $traits = [];
@@ -123,12 +123,12 @@ final class Animal
 
     public function fatTokens(): int
     {
-        return count(array_filter($this->traits, static fn (AttachedTrait $t): bool => $t->traitId === self::FAT_TISSUE && $t->fat));
+        return count(array_filter($this->traits, static fn (AttachedTrait $t): bool => $t->traitId === FatTissue::ID && $t->fat));
     }
 
     public function freeFatSlots(): int
     {
-        return count(array_filter($this->traits, static fn (AttachedTrait $t): bool => $t->traitId === self::FAT_TISSUE && !$t->fat));
+        return count(array_filter($this->traits, static fn (AttachedTrait $t): bool => $t->traitId === FatTissue::ID && !$t->fat));
     }
 
     /** Can the animal take one more token now: as food, or as fat into an empty Fat Tissue? */
@@ -149,7 +149,7 @@ final class Animal
             return 'food';
         }
         foreach ($this->traits as $trait) {
-            if ($trait->traitId === self::FAT_TISSUE && !$trait->fat) {
+            if ($trait->traitId === FatTissue::ID && !$trait->fat) {
                 $trait->fat = true;
 
                 return 'fat';
@@ -167,7 +167,7 @@ final class Animal
         }
         for ($i = count($this->traits) - 1; $i >= 0 && $count > 0; $i--) {
             $trait = $this->traits[$i];
-            if ($trait->traitId === self::FAT_TISSUE && $trait->fat) {
+            if ($trait->traitId === FatTissue::ID && $trait->fat) {
                 $trait->fat = false;
                 $this->blue++;
                 $count--;
