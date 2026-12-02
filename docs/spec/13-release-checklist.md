@@ -15,7 +15,7 @@ Status: **Done**, **Owner** (only the owner can do it), **To do**, **Open** (wai
 | 3D box art with a transparent background, publisher icon | Game Metadata Manager | Owner |
 | Game page images in the Game Metadata Manager | Game Metadata Manager | Owner |
 | No unused images in `img/` | Code | Done (card art, back, README only; remove `.DS_Store` files before upload) |
-| Cards packed in a sprite sheet | Code | To do (today one PNG per card, 20 files, 1.3 MB) |
+| Cards packed in a sprite sheet | Code | Later: todo-list.md, T8 (today one PNG per card, 20 files, 1.3 MB; note it as an exception in the alpha request if still open) |
 | Each image under 4 MB, total under 15 MB | Code | Done (1.4 MB total) |
 | Fonts and sounds in their folders | Code | Done (none used) |
 

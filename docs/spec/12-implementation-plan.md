@@ -372,7 +372,10 @@ Status: **in progress (2026-12-02).** Done so far:
 - Card art resolver: `CardArtLocale` on the server, `CardArt(imgRoot, locale)` on the client, falls back to `en`.
 - Release checklist with our status: `13-release-checklist.md`. Code items done there: copyright headers, tooltips on tokens.
 
-Still to do: the sprite sheet for the cards and the `gameinfos.jsonc` publisher and duration fields (13-release-checklist.md), then the owner's Studio items and the alpha request.
+- `gameinfos.jsonc`: publisher BGG id 17748.
+- The card sprite sheet moved to `todo-list.md` (T8).
+
+Still to do: the owner's Studio items (13-release-checklist.md) and the alpha request.
 
 Studio acceptance checklist (slice 9):
 
