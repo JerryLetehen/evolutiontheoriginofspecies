@@ -24,9 +24,8 @@ final class ZombieMoves
         if ($hand === []) {
             return ZombieMove::pass();
         }
-        $position = count($this->boards->load()->animalsOf($playerId)) + 1;
 
-        return new ZombieMove(ZombieMove::ANIMAL, $hand[0], $position);
+        return new ZombieMove(ZombieMove::ANIMAL, $hand[0]);
     }
 
     public function feeding(int $playerId): ZombieMove

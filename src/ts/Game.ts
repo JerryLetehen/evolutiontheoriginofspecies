@@ -10,7 +10,6 @@ import { NO_SELECTION, PlayerInfo, Selection, TableView } from './ui/TableView';
 interface StateInput {
     onCardClick?(cardId: number): void;
     onAnimalClick?(animalId: number): void;
-    onSlotClick?(position: number): void;
     onTraitClick?(cardId: number): void;
 }
 
@@ -49,7 +48,6 @@ export class Game {
             {
                 onCardClick: (cardId) => this.input.onCardClick?.(cardId),
                 onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
-                onSlotClick: (position) => this.input.onSlotClick?.(position),
                 onTraitClick: (cardId) => this.input.onTraitClick?.(cardId),
             },
         );
@@ -91,10 +89,6 @@ export class Game {
 
     foodBank(): number {
         return this.board.foodBank;
-    }
-
-    myAnimalCount(): number {
-        return this.meId === null ? 0 : this.board.animals.filter((a) => a.ownerId === this.meId).length;
     }
 
     isAnimalFed(animalId: number): boolean {

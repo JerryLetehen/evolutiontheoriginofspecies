@@ -56,7 +56,7 @@ final class ZombieGameTest extends TestCase
             while (($player = $game->nextActor->run(Phase::Development)) !== null) {
                 $move = $game->zombieMoves->development($player);
                 $move->kind === ZombieMove::ANIMAL
-                    ? $game->playAnimal->run($player, $move->a, $move->b)
+                    ? $game->playAnimal->run($player, $move->a)
                     : $game->passDevelopment->run($player);
                 self::assertLessThan(self::MAX_MOVES, ++$moves);
             }

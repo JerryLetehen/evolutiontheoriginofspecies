@@ -190,30 +190,17 @@ final class Board
         return $this->animals[$animalId];
     }
 
-    public function addAnimal(int $cardId, int $ownerId, ?int $position = null): Animal
+    public function addAnimal(int $cardId, int $ownerId): Animal
     {
         $this->assertKnown($ownerId);
         if (isset($this->animals[$cardId])) {
             throw new InvalidArgumentException("Animal $cardId already exists");
         }
         $row = $this->animalsOf($ownerId);
-        $position ??= count($row) + 1;
-        if ($position < 1 || $position > count($row) + 1) {
-            throw new InvalidArgumentException("No place $position in the row of $ownerId");
-        }
-        foreach ($row as $index => $existing) {
-            $place = $index + 1;
-            $existing->moveTo($place >= $position ? $place + 1 : $place);
-        }
-        $animal = new Animal($cardId, $ownerId, $position);
+        $animal = new Animal($cardId, $ownerId, count($row) + 1);
         $this->animals[$cardId] = $animal;
 
         return $animal;
-    }
-
-    public function slotCount(int $playerId): int
-    {
-        return count($this->animalsOf($playerId)) + 1;
     }
 
     /** @return list<Link> */

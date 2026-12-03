@@ -102,7 +102,7 @@ Field notes (moved from code comments, refactor R2):
 - `red` (`food_shared`): a red token from the bank (Communication), else blue (Cooperation). `red` (`token_stolen`): the victim lost a red token, else a blue one.
 - `outcome` / `lost`: the animal could not take the token.
 - `auto` (`player_passed`, `fat_used`): the game did it, because the player had no other move or left feeding.
-- `position` (`card_played_as_animal`): place in the owner's row, 1 = leftmost. Animals from there on moved one place right.
+- `position` (`card_played_as_animal`): place in the owner's row, 1 = leftmost. Always the last place (no place choice since 2026-12-03).
 - `directed` / `animal_a`: for Symbiosis the link goes from `animal_a` (symbiont) to `animal_b`.
 - `cards_dealt`: card ids go only to the drawing player; others see the count.
 - `discard_count` (final score): the tie breaker.

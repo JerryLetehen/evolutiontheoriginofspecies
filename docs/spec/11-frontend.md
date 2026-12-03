@@ -97,10 +97,10 @@ Moved here from code comments (refactor R2).
 - Feeding: a free action (Grazing, Piracy, Hibernation) never runs on a bare tap of an animal. It always shows its button. The free actions are also in the status bar: Grazing as one button (any grazing animal will do, all red tokens are the same); Piracy and Hibernation as a button only when one animal can do it, else tap the animal.
 - Grazing uses left in a feeding turn: one per unused Grazing, never more than the tokens in the bank.
 - After a move is sent, highlights and buttons clear at once, so nothing stays clickable while the server answers. If the server refuses the move, the state shows its choices again.
-- Development with no animals: there is only one place, so the card is played at once.
+- Play as animal: the "Play as animal" button is the confirm step. The animal goes to the right of the last one, with no place choice (owner, 2026-12-03). The place markers (`+`) are gone.
 - AttackResponse: the input comes from the defense kind, not from the trait (`none` is a button, `animal` a tap on an animal, `trait` a tap on a trait of the attacked animal). One defense with a pick: the picks show at once. Several defenses: a button each, then the pick.
 - Safety: player names are typed by users, so they are always escaped before they go into HTML. Only hex colors from BGA go into styles; anything else falls back to black. Card types come from our own catalog (letters, digits, underscores).
-- The client view model copies a few server orders so it draws the same result: the first empty Fat Tissue gets a token, the last filled Fat Tissue is emptied first, and a row is renumbered 1..n like `Board::addAnimal` / `removeAnimal`.
+- The client view model copies a few server orders so it draws the same result: the first empty Fat Tissue gets a token, the last filled Fat Tissue is emptied first, and a row is renumbered 1..n like `removeAnimal`, and a new animal goes last like `Board::addAnimal`.
 
 ## Open items
 

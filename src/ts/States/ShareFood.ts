@@ -49,7 +49,7 @@ export class ShareFood {
         }
 
         this.game.setInput(
-            { cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.fromAnimalId, slots: false },
+            { cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.fromAnimalId },
             {
                 onAnimalClick: (animalId) => {
                     if (this.options.kind === 'animal' && this.options.animalIds.includes(animalId)) {

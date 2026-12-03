@@ -10,12 +10,11 @@ export interface Selection {
     selectedCardId: number | null;
     animals: { [animalId: number]: AnimalMark };
     selectedAnimalId: number | null;
-    slots: boolean;
     traits?: number[];
 }
 
 export const NO_SELECTION: Selection = {
-    cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null, slots: false,
+    cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null,
 };
 
 export interface PlayerInfo {
@@ -34,7 +33,6 @@ export interface TableInput {
 export interface TableHandlers {
     onCardClick(cardId: number): void;
     onAnimalClick(animalId: number): void;
-    onSlotClick(position: number): void;
     onTraitClick(cardId: number): void;
 }
 
@@ -90,11 +88,6 @@ export class TableView {
 
         this.root.addEventListener('click', (event) => {
             const target = event.target as HTMLElement;
-            const slot = target.closest<HTMLElement>('[data-slot]');
-            if (slot) {
-                handlers.onSlotClick(Number(slot.dataset.slot));
-                return;
-            }
             const trait = target.closest<HTMLElement>('[data-trait-card-id]');
             if (trait && trait.classList.contains('evo-selectable')) {
                 handlers.onTraitClick(Number(trait.dataset.traitCardId));
@@ -225,12 +218,9 @@ export class TableView {
         const animals = animalsOf(board, p.id);
         const passed = board.passed.includes(p.id) ? `<span class="evo-passed">${_('Passed')}</span>` : '';
         const me = input.meId === p.id ? ' evo-me' : '';
-        const slots = input.selection.slots && input.meId === p.id;
-        const body = slots
-            ? this.rowWithSlots(animals, input)
-            : animals.length === 0
-                ? `<div class="evo-empty">${_('No animals')}</div>`
-                : animals.map((a) => this.animal(a, input)).join('');
+        const body = animals.length === 0
+            ? `<div class="evo-empty">${_('No animals')}</div>`
+            : animals.map((a) => this.animal(a, input)).join('');
         const ids = new Set(animals.map((a) => a.id));
         const links = board.links.filter((l) => ids.has(l.animalA) && ids.has(l.animalB));
         const lanes = links.length === 0
@@ -265,16 +255,6 @@ export class TableView {
                  style="border-color: ${linkColor(l.traitId)}">
                 ${picture}
             </div>`;
-    }
-
-    private rowWithSlots(animals: AnimalState[], input: TableInput): string {
-        const slot = (position: number): string =>
-            `<div class="evo-slot" data-slot="${position}" role="button" aria-label="${_('Put the animal here')}">+</div>`;
-        const parts = [slot(1)];
-        animals.forEach((a, i) => {
-            parts.push(this.animal(a, input), slot(i + 2));
-        });
-        return parts.join('');
     }
 
     private animal(a: AnimalState, input: TableInput): string {

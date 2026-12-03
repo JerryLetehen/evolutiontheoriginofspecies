@@ -17,7 +17,6 @@ final class RuleViolation extends DomainException
     public const TRAIT_ALREADY_THERE = 'trait_already_there';
     public const TRAITS_EXCLUDE_EACH_OTHER = 'traits_exclude_each_other';
     public const ATTACK_NOT_ALLOWED = 'attack_not_allowed';
-    public const WRONG_PLACE = 'wrong_place';
     public const FAT_NOT_ALLOWED = 'fat_not_allowed';
     public const ACTION_NOT_ALLOWED = 'action_not_allowed';
     public const MUST_CLOSE_TURN = 'must_close_turn';

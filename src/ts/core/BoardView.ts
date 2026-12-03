@@ -197,15 +197,10 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
         case 'foodBankRolled':
             return { ...state, foodBank: event.size, passed: [] };
         case 'animalPlayed': {
-            const rank = new Map(animalsOf(state, event.playerId).map((a, i) => [a.id, i + 1]));
-            const moved = state.animals.map((a) => {
-                const place = rank.get(a.id);
-                return place === undefined ? a : { ...a, position: place >= event.position ? place + 1 : place };
-            });
             const added: AnimalState = {
                 id: event.animalId, ownerId: event.playerId, position: event.position, red: 0, blue: 0, foodNeed: 1, fedByTrait: false, traits: [],
             };
-            return { ...leaveHand(state, event.playerId, event.animalId), animals: [...moved, added] };
+            return { ...leaveHand(state, event.playerId, event.animalId), animals: [...state.animals, added] };
         }
         case 'traitPlayed':
             return updateAnimal(

@@ -19,18 +19,14 @@ final class PlayAnimal
     ) {
     }
 
-    /** @param int|null $position */
-    public function run(int $playerId, int $cardId, ?int $position = null): void
+    public function run(int $playerId, int $cardId): void
     {
         if (!in_array($cardId, $this->cards->hand($playerId), true)) {
             throw new RuleViolation(RuleViolation::CARD_NOT_IN_HAND);
         }
 
         $board = $this->boards->load();
-        if ($position !== null && ($position < 1 || $position > $board->slotCount($playerId))) {
-            throw new RuleViolation(RuleViolation::WRONG_PLACE);
-        }
-        $animal = $board->addAnimal($cardId, $playerId, $position);
+        $animal = $board->addAnimal($cardId, $playerId);
         $this->cards->toAnimal($cardId, $playerId);
         $this->boards->save($board);
 

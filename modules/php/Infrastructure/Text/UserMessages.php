@@ -20,7 +20,6 @@ final class UserMessages
             RuleViolation::TRAIT_ALREADY_THERE => clienttranslate('The animal already has this trait'),
             RuleViolation::TRAITS_EXCLUDE_EACH_OTHER => clienttranslate('Scavenger and Carnivorous cannot be on the same animal'),
             RuleViolation::FAT_NOT_ALLOWED => clienttranslate('This animal cannot use that much fat'),
-            RuleViolation::WRONG_PLACE => clienttranslate('An animal cannot go there'),
             RuleViolation::ATTACK_NOT_ALLOWED => clienttranslate('This attack is not allowed'),
             RuleViolation::ACTION_NOT_ALLOWED => clienttranslate('This trait cannot be used now'),
             RuleViolation::MUST_CLOSE_TURN => clienttranslate('After Piracy you must take food or attack'),

@@ -112,15 +112,10 @@ function applyEvent(state, event) {
         case 'foodBankRolled':
             return { ...state, foodBank: event.size, passed: [] };
         case 'animalPlayed': {
-            const rank = new Map(animalsOf(state, event.playerId).map((a, i) => [a.id, i + 1]));
-            const moved = state.animals.map((a) => {
-                const place = rank.get(a.id);
-                return place === undefined ? a : { ...a, position: place >= event.position ? place + 1 : place };
-            });
             const added = {
                 id: event.animalId, ownerId: event.playerId, position: event.position, red: 0, blue: 0, foodNeed: 1, fedByTrait: false, traits: [],
             };
-            return { ...leaveHand(state, event.playerId, event.animalId), animals: [...moved, added] };
+            return { ...leaveHand(state, event.playerId, event.animalId), animals: [...state.animals, added] };
         }
         case 'traitPlayed':
             return updateAnimal(leaveHand(state, event.playerId, event.trait.cardId), event.animalId, (a) => ({ ...a, foodNeed: event.foodNeed, traits: [...a.traits, { ...event.trait }] }));
@@ -297,7 +292,7 @@ class AttackResponse {
                 });
             });
         }
-        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.targetId, slots: false, traits }, {
+        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.targetId, traits }, {
             onAnimalClick: (id) => {
                 if (picking?.kind === 'animal' && picking.choices.includes(id)) {
                     this.defend(picking, id);
@@ -323,7 +318,6 @@ class Development {
         this.pairFirst = null;
         this.selectedCardId = null;
         this.placingFace = null;
-        this.placingAnimal = false;
     }
     onEnteringState(args, isCurrentPlayerActive) {
         this.active = isCurrentPlayerActive;
@@ -333,7 +327,6 @@ class Development {
         this.pairFirst = null;
         this.selectedCardId = null;
         this.placingFace = null;
-        this.placingAnimal = false;
         this.show();
     }
     onLeavingState() {
@@ -344,23 +337,10 @@ class Development {
         this.selectedCardId = this.selectedCardId === cardId ? null : cardId;
         this.placingFace = null;
         this.pairFirst = null;
-        this.placingAnimal = false;
         this.show();
-    }
-    onSlotClick(position) {
-        const cardId = this.selectedCardId;
-        if (cardId === null || !this.placingAnimal) {
-            return;
-        }
-        this.game.send('actPlayAnimal', { cardId, position }, () => this.show());
     }
     playAsAnimal(cardId) {
-        if (this.game.myAnimalCount() === 0) {
-            this.game.send('actPlayAnimal', { cardId, position: 1 }, () => this.show());
-            return;
-        }
-        this.placingAnimal = true;
-        this.show();
+        this.game.send('actPlayAnimal', { cardId }, () => this.show());
     }
     onAnimalClick(animalId) {
         const cardId = this.selectedCardId;
@@ -411,14 +391,7 @@ class Development {
         this.bga.statusBar.removeActionButtons();
         const marks = {};
         const cardId = this.selectedCardId;
-        if (cardId !== null && this.placingAnimal) {
-            this.bga.statusBar.setTitle(_('${you} must choose a place for the animal'));
-            this.bga.statusBar.addActionButton(_('Cancel'), () => {
-                this.placingAnimal = false;
-                this.show();
-            }, { color: 'secondary' });
-        }
-        else if (cardId !== null && this.placingFace !== null && this.isPair(cardId, this.placingFace)) {
+        if (cardId !== null && this.placingFace !== null && this.isPair(cardId, this.placingFace)) {
             const face = this.placingFace;
             const first = this.pairFirst;
             const directed = this.isDirected(cardId, face);
@@ -473,11 +446,10 @@ class Development {
                 confirm: this.game.hand().length > 0 ? _('Pass and play no more cards this turn?') : undefined,
             });
         }
-        const choosing = this.placingFace !== null || this.placingAnimal;
-        this.game.setInput({ cards: !choosing, selectedCardId: cardId, animals: marks, selectedAnimalId: this.pairFirst, slots: this.placingAnimal }, {
+        const choosing = this.placingFace !== null;
+        this.game.setInput({ cards: !choosing, selectedCardId: cardId, animals: marks, selectedAnimalId: this.pairFirst }, {
             onCardClick: (id) => this.onCardClick(id),
             onAnimalClick: (id) => this.onAnimalClick(id),
-            onSlotClick: (position) => this.onSlotClick(position),
         });
     }
 }
@@ -664,7 +636,7 @@ class Feeding {
                 });
             }
         }
-        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: picked, slots: false }, { onAnimalClick: (id) => this.onAnimalClick(id) });
+        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: picked }, { onAnimalClick: (id) => this.onAnimalClick(id) });
     }
 }
 
@@ -705,7 +677,7 @@ class ShareFood {
             this.bga.statusBar.setTitle(_('${you} must choose which animal gets the red token'));
             this.options.animalIds.forEach((id) => { marks[id] = 'feed'; });
         }
-        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.fromAnimalId, slots: false }, {
+        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.fromAnimalId }, {
             onAnimalClick: (animalId) => {
                 if (this.options.kind === 'animal' && this.options.animalIds.includes(animalId)) {
                     this.game.send('actShareFood', { animalId }, () => this.show());
@@ -803,7 +775,7 @@ function layoutRow(order, links) {
 }
 
 const NO_SELECTION = {
-    cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null, slots: false,
+    cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null,
 };
 function escapeHtml(text) {
     return text
@@ -846,11 +818,6 @@ class TableView {
         window.addEventListener('resize', () => this.layoutLinks());
         this.root.addEventListener('click', (event) => {
             const target = event.target;
-            const slot = target.closest('[data-slot]');
-            if (slot) {
-                handlers.onSlotClick(Number(slot.dataset.slot));
-                return;
-            }
             const trait = target.closest('[data-trait-card-id]');
             if (trait && trait.classList.contains('evo-selectable')) {
                 handlers.onTraitClick(Number(trait.dataset.traitCardId));
@@ -971,12 +938,9 @@ class TableView {
         const animals = animalsOf(board, p.id);
         const passed = board.passed.includes(p.id) ? `<span class="evo-passed">${_('Passed')}</span>` : '';
         const me = input.meId === p.id ? ' evo-me' : '';
-        const slots = input.selection.slots && input.meId === p.id;
-        const body = slots
-            ? this.rowWithSlots(animals, input)
-            : animals.length === 0
-                ? `<div class="evo-empty">${_('No animals')}</div>`
-                : animals.map((a) => this.animal(a, input)).join('');
+        const body = animals.length === 0
+            ? `<div class="evo-empty">${_('No animals')}</div>`
+            : animals.map((a) => this.animal(a, input)).join('');
         const ids = new Set(animals.map((a) => a.id));
         const links = board.links.filter((l) => ids.has(l.animalA) && ids.has(l.animalB));
         const lanes = links.length === 0
@@ -1010,14 +974,6 @@ class TableView {
                  style="border-color: ${linkColor(l.traitId)}">
                 ${picture}
             </div>`;
-    }
-    rowWithSlots(animals, input) {
-        const slot = (position) => `<div class="evo-slot" data-slot="${position}" role="button" aria-label="${_('Put the animal here')}">+</div>`;
-        const parts = [slot(1)];
-        animals.forEach((a, i) => {
-            parts.push(this.animal(a, input), slot(i + 2));
-        });
-        return parts.join('');
     }
     animal(a, input) {
         const { selection, board } = input;
@@ -1122,7 +1078,6 @@ class Game {
         this.view = new TableView(document.getElementById('evo-table'), new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en'), {
             onCardClick: (cardId) => this.input.onCardClick?.(cardId),
             onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
-            onSlotClick: (position) => this.input.onSlotClick?.(position),
             onTraitClick: (cardId) => this.input.onTraitClick?.(cardId),
         });
         this.render();
@@ -1156,9 +1111,6 @@ class Game {
     }
     foodBank() {
         return this.board.foodBank;
-    }
-    myAnimalCount() {
-        return this.meId === null ? 0 : this.board.animals.filter((a) => a.ownerId === this.meId).length;
     }
     isAnimalFed(animalId) {
         const a = this.board.animals.find((x) => x.id === animalId);

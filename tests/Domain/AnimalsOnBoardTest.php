@@ -44,28 +44,6 @@ final class AnimalsOnBoardTest extends TestCase
         self::assertSame(1, $board->animal(41)->position());
     }
 
-    public function testAnAnimalCanBePlacedBetweenOthers(): void
-    {
-        $board = new Board([11]);
-        $board->addAnimal(40, 11);
-        $board->addAnimal(41, 11);
-
-        $board->addAnimal(42, 11, position: 2);
-        $board->addAnimal(43, 11, position: 1);
-
-        $row = array_map(static fn (Animal $a): array => [$a->id, $a->position()], $board->animalsOf(11));
-        self::assertSame([[43, 1], [40, 2], [42, 3], [41, 4]], $row);
-    }
-
-    public function testAPlaceOutsideTheRowIsRejected(): void
-    {
-        $board = new Board([11]);
-        $board->addAnimal(40, 11);
-
-        $this->expectException(InvalidArgumentException::class);
-        $board->addAnimal(41, 11, position: 3);
-    }
-
     public function testARemovedAnimalClosesTheGapInTheRow(): void
     {
         $board = new Board([11]);
@@ -74,7 +52,7 @@ final class AnimalsOnBoardTest extends TestCase
         $board->addAnimal(42, 11);
 
         $board->removeAnimal(41);
-        $board->addAnimal(43, 11, position: 3);
+        $board->addAnimal(43, 11);
 
         $row = array_map(static fn (Animal $a): array => [$a->id, $a->position()], $board->animalsOf(11));
         self::assertSame([[40, 1], [42, 2], [43, 3]], $row, 'the new animal goes after 42, not between');
@@ -85,7 +63,7 @@ final class AnimalsOnBoardTest extends TestCase
         // Rows saved before gaps were closed can still have them, for example places 1 and 3.
         $board = new Board([11], animals: [new Animal(40, 11, 1), new Animal(42, 11, 3)]);
 
-        $board->addAnimal(43, 11, position: 3);
+        $board->addAnimal(43, 11);
 
         $row = array_map(static fn (Animal $a): int => $a->id, $board->animalsOf(11));
         self::assertSame([40, 42, 43], $row);

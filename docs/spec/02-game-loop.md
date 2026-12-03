@@ -18,7 +18,7 @@ The first player moves one seat clockwise at `NewTurn`.
 
 - Players act in rounds. Each round, each player who has not passed does one action, in turn order.
 - Actions:
-  - Play a card as an animal (back side up), at any place in your row: before, between or after your animals. Animals to the right move one place.
+  - Play a card as an animal (back side up), it goes to the right of your last animal. There is no choice of place (owner, 2026-12-03).
   - Play a card as a trait on one of your animals. If the card has two traits, pick one. The pick is final.
   - Play a pairwise trait on two of your animals.
   - Play Parasite on an opponent's animal.

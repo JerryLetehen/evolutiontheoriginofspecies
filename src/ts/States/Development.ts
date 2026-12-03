@@ -10,7 +10,6 @@ export class Development {
     private pairFirst: number | null = null;
     private selectedCardId: number | null = null;
     private placingFace: FaceId | null = null;
-    private placingAnimal = false;
 
     constructor(
         private readonly game: Game,
@@ -26,7 +25,6 @@ export class Development {
         this.pairFirst = null;
         this.selectedCardId = null;
         this.placingFace = null;
-        this.placingAnimal = false;
         this.show();
     }
 
@@ -39,25 +37,11 @@ export class Development {
         this.selectedCardId = this.selectedCardId === cardId ? null : cardId;
         this.placingFace = null;
         this.pairFirst = null;
-        this.placingAnimal = false;
         this.show();
-    }
-
-    private onSlotClick(position: number): void {
-        const cardId = this.selectedCardId;
-        if (cardId === null || !this.placingAnimal) {
-            return;
-        }
-        this.game.send('actPlayAnimal', { cardId, position }, () => this.show());
     }
 
     private playAsAnimal(cardId: number): void {
-        if (this.game.myAnimalCount() === 0) {
-            this.game.send('actPlayAnimal', { cardId, position: 1 }, () => this.show());
-            return;
-        }
-        this.placingAnimal = true;
-        this.show();
+        this.game.send('actPlayAnimal', { cardId }, () => this.show());
     }
 
     private onAnimalClick(animalId: number): void {
@@ -115,13 +99,7 @@ export class Development {
         const marks: { [animalId: number]: AnimalMark } = {};
         const cardId = this.selectedCardId;
 
-        if (cardId !== null && this.placingAnimal) {
-            this.bga.statusBar.setTitle(_('${you} must choose a place for the animal'));
-            this.bga.statusBar.addActionButton(_('Cancel'), () => {
-                this.placingAnimal = false;
-                this.show();
-            }, { color: 'secondary' });
-        } else if (cardId !== null && this.placingFace !== null && this.isPair(cardId, this.placingFace)) {
+        if (cardId !== null && this.placingFace !== null && this.isPair(cardId, this.placingFace)) {
             const face = this.placingFace;
             const first = this.pairFirst;
             const directed = this.isDirected(cardId, face);
@@ -175,13 +153,12 @@ export class Development {
             });
         }
 
-        const choosing = this.placingFace !== null || this.placingAnimal;
+        const choosing = this.placingFace !== null;
         this.game.setInput(
-            { cards: !choosing, selectedCardId: cardId, animals: marks, selectedAnimalId: this.pairFirst, slots: this.placingAnimal },
+            { cards: !choosing, selectedCardId: cardId, animals: marks, selectedAnimalId: this.pairFirst },
             {
                 onCardClick: (id) => this.onCardClick(id),
                 onAnimalClick: (id) => this.onAnimalClick(id),
-                onSlotClick: (position) => this.onSlotClick(position),
             },
         );
     }

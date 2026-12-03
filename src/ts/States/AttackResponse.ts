@@ -75,7 +75,7 @@ export class AttackResponse {
         }
 
         this.game.setInput(
-            { cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.targetId, slots: false, traits },
+            { cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.targetId, traits },
             {
                 onAnimalClick: (id) => {
                     if (picking?.kind === 'animal' && picking.choices.includes(id)) {
