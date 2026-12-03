@@ -8,11 +8,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\HibernationAbility;
 
-/**
- * Hibernation Ability: the animal counts as FED for this turn (the trait data says fedWhenUsed).
- * A free action. Not two turns in a row, not in the last turn of the game (docs/spec/03-traits.md).
- * Only for an animal that is not FED yet: on a FED animal it would do nothing.
- */
+/** @see docs/spec/03-traits.md */
 final class HibernationAction implements FreeAction
 {
     public function traitId(): string
@@ -20,7 +16,7 @@ final class HibernationAction implements FreeAction
         return HibernationAbility::ID;
     }
 
-    /** @return list<int> own animal ids that may hibernate now */
+    /** @return list<int> */
     public function options(Board $board, int $playerId): array
     {
         if ($board->lastTurn) {
@@ -46,7 +42,6 @@ final class HibernationAction implements FreeAction
         return $this->options($board, $playerId) !== [];
     }
 
-    /** Returns the Hibernation card id. */
     public function apply(Board $board, int $playerId, int $animalId): int
     {
         if (!in_array($animalId, $this->options($board, $playerId), true)) {

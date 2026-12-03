@@ -6,13 +6,9 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 
-/**
- * A feeding action that does not end the feeding turn (Grazing, Piracy, Hibernation; open-questions.md,
- * item 35). FeedingOptions asks every free action whether the player still has something to do.
- */
+/** @see docs/spec/open-questions.md item 35 */
 interface FreeAction
 {
-    /** The trait id that gives the action. */
     public function traitId(): string;
 
     public function available(Board $board, int $playerId): bool;

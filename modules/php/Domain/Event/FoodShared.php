@@ -6,10 +6,6 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGiven;
 
-/**
- * A pairwise trait passed a token on (Communication: red from the food bank, Cooperation: blue).
- * to_fat: the animal was FED and stored it as fat. food_bank: bank size right after.
- */
 final readonly class FoodShared implements DomainEvent
 {
     public function __construct(

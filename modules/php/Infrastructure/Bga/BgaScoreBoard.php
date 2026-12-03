@@ -7,10 +7,6 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga;
 use Bga\GameFramework\Components\Counters\PlayerCounter;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\ScoreBoard;
 
-/**
- * Writes the score and the tie breaker (player_score_aux). The counters notify the client, so a
- * value that did not change is not written again (no extra notification).
- */
 final class BgaScoreBoard implements ScoreBoard
 {
     public function __construct(

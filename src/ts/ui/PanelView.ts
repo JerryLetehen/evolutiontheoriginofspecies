@@ -1,11 +1,5 @@
 import { BoardState } from '../core/BoardView';
 
-/**
- * Our part of the BGA player panels (top right on desktop, above the game on phones):
- * cards in hand, cards in the discard pile, the first player marker.
- * A player who passed in the current phase gets a grayed panel.
- * The score on the panel is BGA's own counter, set by the server (live score).
- */
 export class PanelView {
     private readonly slots = new Map<number, HTMLElement>();
 

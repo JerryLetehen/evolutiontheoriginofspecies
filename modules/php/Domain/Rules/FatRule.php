@@ -6,14 +6,10 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 
-/**
- * Automatic fat use (open-questions.md, items 27 and 33): when a player leaves the feeding phase,
- * every unfed animal of theirs that has enough fat to become FED uses just the fat it needs.
- * An animal whose fat is not enough uses nothing.
- */
+/** @see docs/spec/open-questions.md items 27, 33 */
 final class FatRule
 {
-    /** @return array<int, int> animal id => fat tokens used */
+    /** @return array<int, int> */
     public function autoConvert(Board $board, int $playerId): array
     {
         $used = [];

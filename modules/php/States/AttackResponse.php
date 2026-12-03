@@ -13,11 +13,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
 
-/**
- * The owner of the attacked animal answers the attack (docs/spec/02-game-loop.md, Interrupts).
- * Feeding makes the defender active before it comes here. Only entered when the defender has a choice.
- * When the attack is over, NextFeedingPlayer goes on from the attacker (the cursor did not move).
- */
+/** @see docs/spec/02-game-loop.md */
 class AttackResponse extends GameState
 {
     function __construct(
@@ -61,11 +57,10 @@ class AttackResponse extends GameState
         }
         $this->game->giveExtraTime($activePlayerId);
 
-        // Still a choice to make (for example Tail Loss after a failed Running): ask again.
         return $defenderId === null ? NextFeedingPlayer::class : AttackResponse::class;
     }
 
-    /** A defender who left uses the defenses in the configured order, each with the first legal choice (items 15, 45). */
+    /** @see docs/spec/open-questions.md items 15, 45 */
     function zombie(int $playerId): string
     {
         return $this->game->services->defend->zombie($playerId) === null

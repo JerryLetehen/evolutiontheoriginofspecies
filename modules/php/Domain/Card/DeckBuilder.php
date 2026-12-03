@@ -6,12 +6,7 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Card;
 
 use LogicException;
 
-/**
- * Which cards go in the deck: one set for 2-4 players, two sets for 5-8 (docs/spec/07-cards.md).
- * Only cards with an enabled face are used. Since slice 8 every trait is on, so the cards make the
- * full deck. Deck-size guard: if they do not (a trait switched off, a card count changed), setup fails
- * instead of starting a game with the wrong deck.
- */
+/** @see docs/spec/07-cards.md */
 final class DeckBuilder
 {
     public function __construct(
@@ -19,7 +14,7 @@ final class DeckBuilder
     ) {
     }
 
-    /** @return array<string, int> card id => number of copies */
+    /** @return array<string, int> */
     public function build(int $playerCount): array
     {
         $sets = DeckSize::sets($playerCount);

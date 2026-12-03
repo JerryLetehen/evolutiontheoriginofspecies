@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Card;
 
-/** One card design (docs/spec/07-cards.md). The id is also the art file name. */
+/** @see docs/spec/07-cards.md */
 final readonly class CardDefinition
 {
     public function __construct(

@@ -11,9 +11,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\DefenseOption;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
 /**
- * AttackResponse: the owner of the attacked animal picks which defense to use next, and its choice.
- * Every usable defense must be used, so there is no decline (open-questions.md, item 14).
- * A defender who left uses the defenses in DefenseOrder with the first legal choice (items 15, 45).
+ * @see docs/spec/open-questions.md item 14
+ * @see docs/spec/open-questions.md items 15, 45
  */
 final class Defend
 {
@@ -40,7 +39,6 @@ final class Defend
         ];
     }
 
-    /** Returns the defender's player id if they must answer again, null when the attack is over. */
     public function run(int $playerId, string $traitId, int $choice): ?int
     {
         $board = $this->loadFor($playerId);
@@ -49,7 +47,6 @@ final class Defend
         return $this->flow->proceed($board);
     }
 
-    /** A defender who left the game. Returns like run(). */
     public function zombie(int $playerId): ?int
     {
         $board = $this->loadFor($playerId);

@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/**
- * A player drew cards in the draw phase. The cards (ids and types) are private to that player:
- * subscribers must only show the count to the others.
- */
 final readonly class CardsDealt implements DomainEvent
 {
     /** @param list<array{id: int, type: string}> $cards */

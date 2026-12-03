@@ -9,9 +9,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Grazing;
 
 /**
- * Grazing: destroy 1 red token in the food bank. A free action. Each Grazing trait once per feeding turn
- * of its owner (open-questions.md, item 30). It may take the last token, even when the player would
- * otherwise have to take food: an empty bank may starve the player's own animals too (item 51).
+ * @see docs/spec/open-questions.md item 30
+ * @see docs/spec/open-questions.md item 51
  */
 final class GrazingAction implements FreeAction
 {
@@ -20,7 +19,7 @@ final class GrazingAction implements FreeAction
         return Grazing::ID;
     }
 
-    /** @return list<int> own animal ids that may graze now */
+    /** @return list<int> */
     public function options(Board $board, int $playerId): array
     {
         if ($board->foodBank <= 0 || !$this->matters($board, $playerId)) {
@@ -38,9 +37,8 @@ final class GrazingAction implements FreeAction
     }
 
     /**
-     * Destroying a token only matters if someone could still eat it: another player who has not passed,
-     * or one of the player's own hungry animals (item 51). If everyone else passed and all own animals are
-     * FED, the leftover tokens are thrown away at the end of feeding anyway (item 53).
+     * @see docs/spec/open-questions.md item 51
+     * @see docs/spec/open-questions.md item 53
      */
     private function matters(Board $board, int $playerId): bool
     {
@@ -63,7 +61,6 @@ final class GrazingAction implements FreeAction
         return $this->options($board, $playerId) !== [];
     }
 
-    /** Returns the Grazing card id. */
     public function apply(Board $board, int $playerId, int $animalId): int
     {
         if (!in_array($animalId, $this->options($board, $playerId), true)) {

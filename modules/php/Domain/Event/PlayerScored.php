@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** Final score. discard_count is the tie breaker. */
 final readonly class PlayerScored implements DomainEvent
 {
     public function __construct(

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** The animal ate a Poisonous animal and dies in this extinction phase. */
 final readonly class AttackerPoisoned implements DomainEvent
 {
     public function __construct(

@@ -9,9 +9,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\TailLoss;
 
 /**
- * Tail Loss: the animal drops one of its trait cards, Tail Loss itself included (open-questions.md,
- * item 13). Not a pairwise card (item 50, working rule). It survives.
- * The attacker gets 1 blue instead of 2.
+ * @see docs/spec/open-questions.md item 13
+ * @see docs/spec/open-questions.md item 50
  */
 final class TailLossDefense implements DefenseRule
 {

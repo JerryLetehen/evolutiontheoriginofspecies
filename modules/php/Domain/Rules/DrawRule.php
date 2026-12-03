@@ -6,17 +6,14 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 
-/**
- * How many cards each player draws (docs/spec/02-game-loop.md, phase 5):
- * 1 + surviving animals, or 6 if the player has no animals and an empty hand.
- */
+/** @see docs/spec/02-game-loop.md */
 final class DrawRule
 {
     public const RESTART_HAND = 6;
 
     /**
-     * @param array<int, int> $handCounts player id => cards in hand
-     * @return array<int, int> player id => cards to draw, starting with the first player, clockwise
+     * @param array<int, int> $handCounts
+     * @return array<int, int>
      */
     public function cardsToDraw(Board $board, array $handCounts): array
     {

@@ -6,10 +6,6 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain;
 
 use DomainException;
 
-/**
- * A player tried a move the rules do not allow. Carries a stable reason code, never player text.
- * The BGA adapter turns the code into a translated message (Infrastructure/Text/UserMessages).
- */
 final class RuleViolation extends DomainException
 {
     public const CARD_NOT_IN_HAND = 'card_not_in_hand';

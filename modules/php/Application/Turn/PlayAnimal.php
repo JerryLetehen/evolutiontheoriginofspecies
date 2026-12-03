@@ -10,10 +10,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
-/**
- * Development: play a card from the hand as a new animal (back side up), at any place in the
- * player's row: before, between or after the existing animals.
- */
 final class PlayAnimal
 {
     public function __construct(
@@ -23,7 +19,7 @@ final class PlayAnimal
     ) {
     }
 
-    /** @param int|null $position 1 = leftmost, null = rightmost */
+    /** @param int|null $position */
     public function run(int $playerId, int $cardId, ?int $position = null): void
     {
         if (!in_array($cardId, $this->cards->hand($playerId), true)) {

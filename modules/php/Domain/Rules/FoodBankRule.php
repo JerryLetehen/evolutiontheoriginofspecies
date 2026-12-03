@@ -7,13 +7,10 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\Dice;
 use InvalidArgumentException;
 
-/**
- * Food bank size by player count (docs/spec/02-game-loop.md, phase 2).
- * Size = sum of the dice + bonus. Data, not code, so an extension can replace it.
- */
+/** @see docs/spec/02-game-loop.md */
 final class FoodBankRule
 {
-    /** @var array<int, array{int, int}> player count => [dice count, bonus] */
+    /** @var array<int, array{int, int}> */
     private const TABLE = [
         2 => [1, 2],
         3 => [2, 0],

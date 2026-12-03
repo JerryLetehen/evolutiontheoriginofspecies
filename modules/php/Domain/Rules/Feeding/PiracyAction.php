@@ -11,12 +11,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Piracy;
 
 /**
- * Piracy: once per turn, take 1 token from another animal that got food this turn and is not FED, own
- * animals included (open-questions.md, items 11, 35, 36). A red token is taken first, then a blue one.
- * The pirate then gets 1 blue (the caller gives it through FoodChain, so Cooperation fires). The pirate
- * must be able to take it: not FED, or FED with an empty Fat Tissue, and not blocked by Symbiosis
- * (item 52). A free action, but the feeding turn must then close with take food or an attack, never with
- * fat use.
+ * @see docs/spec/open-questions.md items 11, 35, 36
+ * @see docs/spec/open-questions.md item 52
  */
 final class PiracyAction implements FreeAction
 {
@@ -30,7 +26,7 @@ final class PiracyAction implements FreeAction
         return Piracy::ID;
     }
 
-    /** @return array<int, list<int>> pirate id => victim ids */
+    /** @return array<int, list<int>> */
     public function options(Board $board, int $playerId): array
     {
         $victims = array_values(array_filter(
@@ -62,7 +58,6 @@ final class PiracyAction implements FreeAction
         return $this->options($board, $playerId) !== [];
     }
 
-    /** Takes the victim's token. Returns [Piracy card id, the token was red]. */
     public function apply(Board $board, int $playerId, int $pirateId, int $victimId): array
     {
         if (!in_array($victimId, $this->options($board, $playerId)[$pirateId] ?? [], true)) {

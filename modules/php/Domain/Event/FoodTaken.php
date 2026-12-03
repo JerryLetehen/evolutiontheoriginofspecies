@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** A red token from the food bank was put on an animal. food_bank is what is left. to_fat: the animal was FED, so the token became fat. */
 final readonly class FoodTaken implements DomainEvent
 {
     public function __construct(

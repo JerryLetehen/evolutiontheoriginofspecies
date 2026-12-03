@@ -30,7 +30,6 @@ HERE = Path(__file__).resolve().parent
 
 
 def load_pull_module():
-    """Reuse the config and sftp helpers from tools/bga-pull (a file without .py)."""
     loader = SourceFileLoader("bga_pull", str(HERE / "bga-pull"))
     spec = importlib.util.spec_from_loader("bga_pull", loader)
     module = importlib.util.module_from_spec(spec)
@@ -61,7 +60,6 @@ def main() -> int:
     if args.dry_run:
         return 0
 
-    # 1. Check each file exists on the server and is a file, not a folder.
     found: list[str] = []
     for p in paths:
         res = pull.run_batch(s, [f'ls -l "{s["remote"]}/{p}"'])
@@ -86,7 +84,6 @@ def main() -> int:
             print("Cancelled. Nothing was deleted.")
             return 1
 
-    # 2. Delete.
     res = pull.run_batch(s, [f'rm "{s["remote"]}/{p}"' for p in found])
     out = ((res.stdout or "") + (res.stderr or "")).strip()
     if res.returncode != 0:

@@ -6,13 +6,12 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGiven;
 
-/** What happened when an animal was eaten. The use case turns this into card moves and events. */
 final readonly class EatResult
 {
     /**
-     * @param list<int>       $victimCardIds   the eaten animal, its trait cards and its pairwise cards, for the owner's discard pile
-     * @param list<FoodGiven> $shared          tokens the attacker's links passed on
-     * @param list<FoodGiven> $scavengerShared tokens the scavenger's links passed on
+     * @param list<int> $victimCardIds
+     * @param list<FoodGiven> $shared
+     * @param list<FoodGiven> $scavengerShared
      */
     public function __construct(
         public int $attackerId,

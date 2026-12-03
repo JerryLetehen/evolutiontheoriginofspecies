@@ -8,7 +8,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\TurnStarted;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 
-/** NewTurn state: next turn number, rotate the first player, open the development phase. */
 final class StartTurn
 {
     public function __construct(

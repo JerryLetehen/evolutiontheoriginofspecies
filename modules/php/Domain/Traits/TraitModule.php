@@ -14,10 +14,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGateRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodShareRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Target\TargetRule;
 
-/**
- * One trait: its data and all its hooks (docs/spec/05-architecture.md, Trait modules; refactor R1).
- * Hooks that need run-time services get them as arguments when the game is built.
- */
+/** @see docs/spec/05-architecture.md */
 interface TraitModule
 {
     public function definition(): TraitDefinition;

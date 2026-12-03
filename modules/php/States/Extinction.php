@@ -8,7 +8,6 @@ use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 
-/** Unfed animals die. In the last turn the game goes straight to scoring (no draw phase). */
 class Extinction extends GameState
 {
     function __construct(

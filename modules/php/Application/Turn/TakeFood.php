@@ -12,11 +12,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodChain;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
-/**
- * Feeding: take one red token from the food bank and put it on one of your animals.
- * A FED animal with an empty Fat Tissue stores it as fat. Communication and Cooperation then pass food on.
- * If the owner must pick who gets a red token (item 48), the sharing waits on the board (ShareFood state).
- */
+/** @see docs/spec/open-questions.md item 48 */
 final class TakeFood
 {
     public function __construct(
@@ -27,13 +23,12 @@ final class TakeFood
     ) {
     }
 
-    /** @return list<int> animal ids the player may feed now (for getArgs) */
+    /** @return list<int> */
     public function options(int $playerId): array
     {
         return $this->options->takeFood($this->boards->load(), $playerId);
     }
 
-    /** Returns true if the owner must now pick who gets a shared red token. */
     public function run(int $playerId, int $animalId): bool
     {
         $board = $this->boards->load();
@@ -55,7 +50,6 @@ final class TakeFood
         return $wave->pending !== null;
     }
 
-    /** Passing in feeding is allowed only when the player has no forced action. */
     public function assertMayPass(int $playerId): void
     {
         if ($this->options->hasForcedAction($this->boards->load(), $playerId)) {
@@ -63,7 +57,7 @@ final class TakeFood
         }
     }
 
-    /** @return list<int> animal ids that are not FED and may take food now (a forced take) */
+    /** @return list<int> */
     public function hungryOptions(int $playerId): array
     {
         $board = $this->boards->load();

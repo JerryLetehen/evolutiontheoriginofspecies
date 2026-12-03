@@ -8,10 +8,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\Dice;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Running;
 
-/**
- * Running: roll one die. 4, 5 or 6: the animal escapes. Once per attack on this animal.
- * The attacker cannot attack again this turn: the attack already used its Carnivorous (03-traits.md).
- */
+/** @see docs/spec/03-traits.md */
 final class RunningDefense implements DefenseRule
 {
     public const ESCAPE_FROM = 4;

@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense;
 
-/**
- * An attack that has started and waits for the defenses (docs/spec/03-traits.md, attack pipeline step 3).
- * Saved between requests, because the defender may have to choose (AttackResponse state).
- * $tried: defenses already used on the current target in this attack (for example a failed Running).
- */
+/** @see docs/spec/03-traits.md */
 final readonly class PendingAttack
 {
-    /** @param list<string> $tried trait ids */
+    /** @param list<string> $tried */
     public function __construct(
         public int $attackerId,
         public int $targetId,
@@ -19,7 +15,6 @@ final readonly class PendingAttack
     ) {
     }
 
-    /** A new target starts with no tried defenses: it is another animal. */
     public function redirectTo(int $targetId): self
     {
         return new self($this->attackerId, $targetId, []);

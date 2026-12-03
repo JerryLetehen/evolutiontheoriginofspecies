@@ -8,7 +8,6 @@ use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 
-/** Rolls the dice and fills the food bank. */
 class RollFoodBank extends GameState
 {
     function __construct(

@@ -1,7 +1,4 @@
 #!/bin/sh
-# Runs the PHP tests on PHP 8.4, the version BGA runs. Extra arguments go to PHPUnit.
-#   tools/test
-#   tools/test --filter FullGameTest
 set -e
 cd "$(dirname "$0")/.."
 PHP="${PHP84:-/opt/homebrew/opt/php@8.4/bin/php}"

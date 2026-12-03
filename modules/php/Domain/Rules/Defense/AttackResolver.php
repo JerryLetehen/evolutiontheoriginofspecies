@@ -10,16 +10,10 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Predation;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use InvalidArgumentException;
 
-/**
- * Runs an attack through the defenses (docs/spec/03-traits.md, attack pipeline step 3).
- * The pending attack lives on the Board, so it survives between requests.
- * Every defense that can be used must be used (owner, 2026-11-28). The `first` ones in DefenseOrder
- * come first: while one can be used, it is the only option. Then the owner picks the order of the
- * others. The resolver knows no trait: it acts on DefenseResult only.
- */
+/** @see docs/spec/03-traits.md */
 final class AttackResolver
 {
-    /** @var array<string, DefenseRule> trait id => rule */
+    /** @var array<string, DefenseRule> */
     private array $rules = [];
 
     /** @param list<DefenseRule> $rules */
@@ -38,14 +32,13 @@ final class AttackResolver
         }
     }
 
-    /** Steps 1 and 2: checks the attack, uses the Carnivorous, and makes the attack pending. */
     public function begin(Board $board, int $attackerId, int $targetId): void
     {
         $this->predation->begin($board, $attackerId, $targetId);
         $board->attack = new PendingAttack($attackerId, $targetId);
     }
 
-    /** @return list<DefenseOption> what the defender can use now. Empty: the target is eaten. */
+    /** @return list<DefenseOption> */
     public function options(Board $board): array
     {
         $attack = $this->pending($board);
@@ -87,7 +80,6 @@ final class AttackResolver
 
         $target = $board->animal($attack->targetId);
         $attacker = $board->animal($attack->attackerId);
-        // Trait id of every card on the animal, pairwise ones too (Tail Loss may drop either).
         $traitsBefore = [];
         foreach ($target->traits() as $trait) {
             $traitsBefore[$trait->cardId] = $trait->traitId;
@@ -109,7 +101,6 @@ final class AttackResolver
             $board->attack = $attack->withTried($traitId);
         }
 
-        // The defense card may be gone (Tail Loss can drop itself).
         $card = $option->cardId === $result->droppedCardId ? null : $target->trait($traitId);
         $dropped = $result->droppedCardId === null ? null : $traitsBefore[$result->droppedCardId] ?? null;
 
@@ -131,7 +122,6 @@ final class AttackResolver
         );
     }
 
-    /** Steps 4 and 5: no defense is left or used, so the current target is eaten. */
     public function eat(Board $board): EatResult
     {
         $attack = $this->pending($board);

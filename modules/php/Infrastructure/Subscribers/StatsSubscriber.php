@@ -9,7 +9,6 @@ use Bga\GameFramework\TableStats;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\DomainEvent;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\EventSubscriber;
 
-/** Keeps the BGA statistics (stats.jsonc) in step with the domain events. */
 final class StatsSubscriber implements EventSubscriber
 {
     public function __construct(

@@ -7,10 +7,6 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text;
 use Bga\GameFramework\UserException;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
-/**
- * Turns a domain reason code into a translated error for the player.
- * One literal clienttranslate() per message, so the translation tool can find it.
- */
 final class UserMessages
 {
     public static function exception(RuleViolation $violation): UserException

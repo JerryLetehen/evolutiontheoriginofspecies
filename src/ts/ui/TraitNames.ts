@@ -1,7 +1,3 @@
-/**
- * Trait names for buttons and labels. One literal _() per name, so the translation tool finds them.
- * Same list as modules/php/Infrastructure/Text/TraitNames.php.
- */
 export function traitName(traitId: string): string {
     switch (traitId) {
         case 'carnivorous': return _('Carnivorous');

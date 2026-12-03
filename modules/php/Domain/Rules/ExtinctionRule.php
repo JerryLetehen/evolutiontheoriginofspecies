@@ -7,10 +7,7 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 
-/**
- * Extinction phase (docs/spec/02-game-loop.md, phase 4): every animal that is not FED dies,
- * and every animal that ate a Poisonous animal this turn dies too, FED or not.
- */
+/** @see docs/spec/02-game-loop.md */
 final class ExtinctionRule
 {
     public function reason(Board $board, Animal $animal): string

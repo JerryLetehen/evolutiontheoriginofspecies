@@ -35,15 +35,12 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\TailLoss;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\TraitModule;
 
 /**
- * Card and trait data of the base game (docs/spec/03-traits.md, 07-cards.md).
- * Ids never change once the game is live: they are stored in running games.
+ * @see docs/spec/03-traits.md
+ * @see docs/spec/07-cards.md
  */
 final class BaseGame
 {
-    /**
-     * Traits that are switched on. Since slice 8 this is every trait of the base game, so the deck has
-     * no filler (docs/spec/12-implementation-plan.md). An extension may switch its own traits on.
-     */
+    /** @see docs/spec/12-implementation-plan.md */
     public const ENABLED_TRAITS = [
         Carnivorous::ID, Poisonous::ID, Scavenger::ID, FatTissue::ID,
         SharpVision::ID, Camouflage::ID, Swimming::ID, HighBodyWeight::ID, Burrowing::ID,
@@ -59,9 +56,7 @@ final class BaseGame
     }
 
     /**
-     * Base game traits, one class each (refactor R1). This order is the order of every hook list built
-     * from it, so it is also the default order of food share rules for a player who left (item 48).
-     *
+     * @see docs/spec/open-questions.md item 48
      * @return list<TraitModule>
      */
     public static function traitModules(): array
@@ -74,31 +69,20 @@ final class BaseGame
         ];
     }
 
-    /**
-     * Who may attack whom. Each rule reads only its own trait; a rule for a trait that is not on the
-     * table simply allows everything, so the list does not depend on which traits are switched on.
-     *
-     * @return list<TargetRule>
-     */
+    /** @return list<TargetRule> */
     public static function targetRules(): array
     {
         return self::collect(static fn (TraitModule $m): array => $m->targetRules());
     }
 
-    /**
-     * Who may get food right now (Symbiosis blocks the protected animal until the symbiont is FED).
-     *
-     * @return list<FoodGateRule>
-     */
+    /** @return list<FoodGateRule> */
     public static function foodGateRules(): array
     {
         return self::collect(static fn (TraitModule $m): array => $m->foodGateRules());
     }
 
     /**
-     * Pairwise traits that pass food on. When more than one would fire from one token, the owner picks
-     * the order (open-questions.md, item 48). This list order is the default for a player who left.
-     *
+     * @see docs/spec/open-questions.md item 48
      * @return list<FoodShareRule>
      */
     public static function foodShareRules(): array
@@ -107,8 +91,7 @@ final class BaseGame
     }
 
     /**
-     * Feeding actions that do not end the feeding turn (open-questions.md, item 35).
-     *
+     * @see docs/spec/open-questions.md item 35
      * @return list<FreeAction>
      */
     public static function freeActions(FoodGate $gate = new FoodGate()): array
@@ -116,20 +99,13 @@ final class BaseGame
         return self::collect(static fn (TraitModule $m): array => $m->freeActions($gate));
     }
 
-    /**
-     * Defenses of the base game. The order comes from defenseOrder().
-     *
-     * @return list<DefenseRule>
-     */
+    /** @return list<DefenseRule> */
     public static function defenseRules(AttackRule $attackRule, Dice $dice): array
     {
         return self::collect(static fn (TraitModule $m): array => $m->defenseRules($attackRule, $dice));
     }
 
-    /**
-     * Mimicry runs first. The owner picks the order of Running and Tail Loss. Every usable defense
-     * must be used (open-questions.md, items 14, 29, 32).
-     */
+    /** @see docs/spec/open-questions.md items 14, 29, 32 */
     public static function defenseOrder(): DefenseOrder
     {
         return new DefenseOrder(
@@ -144,7 +120,7 @@ final class BaseGame
         return array_map(static fn (TraitModule $m): TraitDefinition => $m->definition(), self::traitModules());
     }
 
-    /** @return list<CardDefinition> one set, 84 cards */
+    /** @return list<CardDefinition> */
     public static function cards(): array
     {
         return [

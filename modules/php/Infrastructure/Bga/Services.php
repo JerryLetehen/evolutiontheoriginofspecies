@@ -53,10 +53,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Subscribers\Notificatio
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Subscribers\StatsSubscriber;
 use Closure;
 
-/**
- * Wiring: builds the object graph once per request. State classes get use cases from here.
- * It is the only place that knows which implementation sits behind each port.
- */
 final class Services
 {
     public readonly CardCatalog $catalog;
@@ -82,7 +78,7 @@ final class Services
     public readonly FinalScore $finalScore;
 
     /**
-     * @param Closure(): list<int> $playerOrder player ids, clockwise
+     * @param Closure(): list<int> $playerOrder
      * @param Closure(int): string $playerName
      */
     public function __construct(

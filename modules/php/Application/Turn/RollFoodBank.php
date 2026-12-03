@@ -10,7 +10,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\Dice;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FoodBankRule;
 
-/** RollFoodBank state: roll the dice, fill the bank, open the feeding phase. */
 final class RollFoodBank
 {
     public function __construct(

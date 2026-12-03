@@ -11,11 +11,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\AttackResolver;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
-/**
- * Feeding: attack with a Carnivorous instead of taking a token (a closing action).
- * The target's defenses run next. If the defender must choose, the attack waits (AttackResponse).
- * An eaten animal and its trait cards go to its owner's discard pile.
- */
 final class Attack
 {
     public function __construct(
@@ -27,13 +22,12 @@ final class Attack
     ) {
     }
 
-    /** @return array<int, list<int>> attacker id => target ids (for getArgs) */
+    /** @return array<int, list<int>> */
     public function options(int $playerId): array
     {
         return $this->options->attacks($this->boards->load(), $playerId);
     }
 
-    /** Returns the defender's player id if they must answer, null when the attack is over. */
     public function run(int $playerId, int $attackerId, int $targetId): ?int
     {
         $board = $this->boards->load();

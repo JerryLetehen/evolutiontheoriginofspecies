@@ -10,11 +10,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\EventSubscriber;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\TraitNames;
 use Closure;
 
-/**
- * Turns domain events into BGA notifications. This is the only place that creates log text,
- * so every message goes through clienttranslate() (docs/spec/08-localization.md).
- * Notification names and arguments are the contract with src/ts/types.d.ts.
- */
+/** @see docs/spec/08-localization.md */
 final class NotificationSubscriber implements EventSubscriber
 {
     /** @param Closure(int): string $playerName */
@@ -216,11 +212,7 @@ final class NotificationSubscriber implements EventSubscriber
         };
     }
 
-    /**
-     * Everybody learns how many cards were drawn. Only the drawing player gets the card ids.
-     *
-     * @param array<string, mixed> $d
-     */
+    /** @param array<string, mixed> $d */
     private function cardsDealt(array $d): void
     {
         $message = $d['count'] === 1
@@ -238,11 +230,7 @@ final class NotificationSubscriber implements EventSubscriber
         ]);
     }
 
-    /**
-     * One line per defense. The text depends on the outcome, never on the trait: the trait name is an argument.
-     *
-     * @param array<string, mixed> $d
-     */
+    /** @param array<string, mixed> $d */
     private function defenseUsed(array $d): void
     {
         $message = match ($d['result']) {

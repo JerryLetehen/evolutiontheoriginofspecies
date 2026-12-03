@@ -94,6 +94,20 @@ No names, no text, no personal data. Hands are not logged unless an event needs 
 
 Names stay stable. A rename needs a new `schema_version`.
 
+Field notes (moved from code comments, refactor R2):
+
+- Ids that may be missing are `0` (`roll`, `new_target_id`, `dropped_card_id`).
+- `food_bank`: the bank size right after the event.
+- `to_fat`: the animal was FED, so the token became fat.
+- `red` (`food_shared`): a red token from the bank (Communication), else blue (Cooperation). `red` (`token_stolen`): the victim lost a red token, else a blue one.
+- `outcome` / `lost`: the animal could not take the token.
+- `auto` (`player_passed`, `fat_used`): the game did it, because the player had no other move or left feeding.
+- `position` (`card_played_as_animal`): place in the owner's row, 1 = leftmost. Animals from there on moved one place right.
+- `directed` / `animal_a`: for Symbiosis the link goes from `animal_a` (symbiont) to `animal_b`.
+- `cards_dealt`: card ids go only to the drawing player; others see the count.
+- `discard_count` (final score): the tie breaker.
+- `result` values of `defense_used` are analytics data and never change.
+
 ## Stats (BGA) from the same events
 
 Defined in `stats.jsonc`. Ids: `animals_played` 10, `traits_played` 11, `animals_eaten` 12, `animals_lost` 13, `food_taken` 14 (player), `turns_played` 20 (table). Ids never change.

@@ -7,10 +7,6 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga;
 use Bga\GameFramework\Components\Deck;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 
-/**
- * Cards in the BGA Deck component (table `card`).
- * Locations: deck, hand (arg = player), animal (arg = owner), trait (arg = animal id), discard (arg = owner).
- */
 final class BgaCardZones implements CardZones
 {
     public const DECK = 'deck';

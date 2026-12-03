@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** An animal turned fat tokens into blue food tokens. auto: the game did it when the player left feeding. */
 final readonly class FatUsed implements DomainEvent
 {
     public function __construct(

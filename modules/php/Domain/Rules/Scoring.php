@@ -7,17 +7,16 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 
 /**
- * End of game points (docs/spec/01-overview.md): 2 per surviving animal, 1 per trait on it,
- * plus the trait's food modifier (Carnivorous and High Body Weight +1, Parasite +2).
- * Traits score for the owner of the animal that carries them (open-questions.md, item 37).
- * A pairwise trait scores once per card, not per animal (item 7).
+ * @see docs/spec/01-overview.md
+ * @see docs/spec/open-questions.md item 37
+ * @see docs/spec/open-questions.md item 7
  */
 final class Scoring
 {
     public const POINTS_PER_ANIMAL = 2;
     public const POINTS_PER_TRAIT = 1;
 
-    /** @return array<int, int> player id => points */
+    /** @return array<int, int> */
     public function score(Board $board): array
     {
         $points = [];

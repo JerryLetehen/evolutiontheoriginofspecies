@@ -8,33 +8,27 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\PendingAttack;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\ShareWave;
 use InvalidArgumentException;
 
-/**
- * The table state in memory. Aggregate root: loaded before an action, saved after it.
- * Holds turn order, pass flags, the food bank, the animals, the pairwise links, the last-turn flag, the
- * attack that waits for the defender's answer and the food sharing that waits for the owner's pick.
- * Cards that are not on the table (deck, hands, discard piles) live in CardZones.
- */
 final class Board
 {
-    /** @var array<int, true> player id => passed */
+    /** @var array<int, true> */
     private array $passed = [];
 
-    /** @var array<int, Animal> animal id => animal */
+    /** @var array<int, Animal> */
     private array $animals = [];
 
-    /** @var array<int, Link> link card id => pairwise trait between two animals */
+    /** @var array<int, Link> */
     private array $links = [];
 
-    /** @var array<int, true> animals that ate a Poisonous animal this turn; they die at extinction */
+    /** @var array<int, true> */
     private array $poisoned = [];
 
     /**
-     * @param list<int> $players   player ids, clockwise
-     * @param list<int> $passed    player ids that passed in the current phase
-     * @param int       $cursor    player who acted last in the current phase (0 = none yet)
+     * @param list<int> $players
+     * @param list<int> $passed
+     * @param int $cursor
      * @param list<Animal> $animals
-     * @param list<int>    $poisoned
-     * @param list<Link>   $links
+     * @param list<int> $poisoned
+     * @param list<Link> $links
      */
     public function __construct(
         private readonly array $players,
@@ -46,12 +40,9 @@ final class Board
         array $animals = [],
         public bool $lastTurn = false,
         array $poisoned = [],
-        /** An attack that waits for its defenses (AttackResponse state). null: none. */
         public ?PendingAttack $attack = null,
         array $links = [],
-        /** Food sharing that waits for the owner's pick (ShareFood state). null: none. */
         public ?ShareWave $share = null,
-        /** What the active player did so far in this feeding turn (free actions). New on every turn. */
         public FeedingAct $act = new FeedingAct(),
     ) {
         if ($players === []) {
@@ -77,7 +68,6 @@ final class Board
         }
     }
 
-    /** Adds a pairwise trait. Both animals must be on the table. */
     public function addLink(Link $link): void
     {
         $this->animal($link->animalA);
@@ -88,7 +78,7 @@ final class Board
         $this->links[$link->cardId] = $link;
     }
 
-    /** @return list<Link> every link, in the order played (card id) */
+    /** @return list<Link> */
     public function links(): array
     {
         $links = $this->links;
@@ -97,13 +87,13 @@ final class Board
         return array_values($links);
     }
 
-    /** @return list<Link> links of one animal, in the order played */
+    /** @return list<Link> */
     public function linksOf(int $animalId): array
     {
         return array_values(array_filter($this->links(), static fn (Link $l): bool => $l->touches($animalId)));
     }
 
-    /** @return list<Link> links between the player's animals (both ends are always the same owner) */
+    /** @return list<Link> */
     public function linksOwnedBy(int $playerId): array
     {
         return array_values(array_filter(
@@ -150,7 +140,7 @@ final class Board
         $this->poisoned = [];
     }
 
-    /** @return list<Animal> every animal, starting with the given player's animals, then clockwise */
+    /** @return list<Animal> */
     public function animalsClockwiseFrom(int $playerId): array
     {
         $start = $this->indexOf($playerId);
@@ -163,7 +153,7 @@ final class Board
         return $out;
     }
 
-    /** @return list<Animal> all animals, by owner seat then position */
+    /** @return list<Animal> */
     public function animals(): array
     {
         $out = [];
@@ -174,7 +164,7 @@ final class Board
         return $out;
     }
 
-    /** @return list<Animal> the player's animals, in table order */
+    /** @return list<Animal> */
     public function animalsOf(int $playerId): array
     {
         $own = array_values(array_filter(
@@ -200,10 +190,6 @@ final class Board
         return $this->animals[$animalId];
     }
 
-    /**
-     * Puts a new animal in the owner's row. The card id becomes the animal id.
-     * $position: 1 = leftmost, count + 1 = rightmost (default). Animals from there on move one place right.
-     */
     public function addAnimal(int $cardId, int $ownerId, ?int $position = null): Animal
     {
         $this->assertKnown($ownerId);
@@ -215,7 +201,6 @@ final class Board
         if ($position < 1 || $position > count($row) + 1) {
             throw new InvalidArgumentException("No place $position in the row of $ownerId");
         }
-        // Renumber the row 1..n with a gap at $position.
         foreach ($row as $index => $existing) {
             $place = $index + 1;
             $existing->moveTo($place >= $position ? $place + 1 : $place);
@@ -226,17 +211,12 @@ final class Board
         return $animal;
     }
 
-    /** Number of places a new animal can take in the player's row (between, before and after). */
     public function slotCount(int $playerId): int
     {
         return count($this->animalsOf($playerId)) + 1;
     }
 
-    /**
-     * Removes an animal and every pairwise link it is in. The owner's row closes the gap, so places stay 1..n.
-     *
-     * @return list<Link> the links removed with it (their cards go to the discard pile)
-     */
+    /** @return list<Link> */
     public function removeAnimal(int $animalId): array
     {
         $ownerId = $this->animal($animalId)->ownerId;
@@ -252,7 +232,7 @@ final class Board
         return $removed;
     }
 
-    /** @return list<int> player ids starting with the first player, clockwise */
+    /** @return list<int> */
     public function playersFromFirst(): array
     {
         $start = $this->indexOf($this->firstPlayerId);
@@ -271,7 +251,6 @@ final class Board
         return count($this->players);
     }
 
-    /** Starts a new turn. The first player moves one seat clockwise after the first turn. */
     public function __clone()
     {
         foreach ($this->animals as $id => $animal) {
@@ -292,7 +271,6 @@ final class Board
         }
     }
 
-    /** Clears the pass flags and points the cursor at the player before the first player. */
     public function beginPhase(): void
     {
         $this->passed = [];
@@ -336,10 +314,6 @@ final class Board
         return count($this->passed) === count($this->players);
     }
 
-    /**
-     * Moves the cursor to the next player who has not passed, going clockwise from the cursor.
-     * Returns null when everyone has passed.
-     */
     public function nextActor(): ?int
     {
         $candidate = $this->cursor;

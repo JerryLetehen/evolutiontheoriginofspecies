@@ -17,10 +17,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\HibernationAction
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\PiracyAction;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodChain;
 
-/**
- * Feeding: the free actions Grazing, Piracy and Hibernation (open-questions.md, item 35). They do not
- * end the feeding turn, unless nothing is left to do or Piracy left no food or attack.
- */
+/** @see docs/spec/open-questions.md item 35 */
 final class FreeActions
 {
     public function __construct(
@@ -34,7 +31,7 @@ final class FreeActions
     ) {
     }
 
-    /** @return array{grazing: list<int>, piracy: array<int, list<int>>, hibernation: list<int>} for getArgs */
+    /** @return array{grazing: list<int>, piracy: array<int, list<int>>, hibernation: list<int>} */
     public function options(int $playerId): array
     {
         $board = $this->boards->load();
@@ -62,7 +59,7 @@ final class FreeActions
         [$cardId, $red] = $this->piracy->apply($board, $playerId, $pirateId, $victimId);
         $wave = $this->food->give($board, $pirateId, red: false);
         if ($wave->pending !== null) {
-            $wave->pending->afterFreeAction = true;   // after the pick, the feeding turn goes on
+            $wave->pending->afterFreeAction = true;
         }
         $board->share = $wave->pending;
         $this->boards->save($board);
@@ -93,7 +90,6 @@ final class FreeActions
         return $this->after($board, $playerId);
     }
 
-    /** After a free action (or a food pick that came from one): does the feeding turn go on? */
     public function after(Board $board, int $playerId): TurnStep
     {
         return $this->options->turnOver($board, $playerId) ? TurnStep::Done : TurnStep::Continue;

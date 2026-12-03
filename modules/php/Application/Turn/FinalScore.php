@@ -11,7 +11,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\ScoreBoard;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Scoring;
 
-/** End of game: count points. Tie breaker: more cards in your own discard pile. */
 final class FinalScore
 {
     public function __construct(

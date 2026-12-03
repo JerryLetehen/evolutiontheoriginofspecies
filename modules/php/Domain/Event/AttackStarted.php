@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** A Carnivorous attacks an animal. Its Carnivorous is now used for the turn, whatever the result. */
 final readonly class AttackStarted implements DomainEvent
 {
     public function __construct(

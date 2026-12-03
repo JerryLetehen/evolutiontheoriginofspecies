@@ -10,7 +10,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\DevelopmentRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
-/** Development: pass, unless the player must still play a card. */
 final class PassDevelopment
 {
     public function __construct(

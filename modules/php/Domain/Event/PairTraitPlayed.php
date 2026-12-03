@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** A pairwise trait was played between two animals. For Symbiosis, animal_a is the symbiont. */
 final readonly class PairTraitPlayed implements DomainEvent
 {
     public function __construct(
@@ -15,7 +14,6 @@ final readonly class PairTraitPlayed implements DomainEvent
         public string $face,
         public int $animalA,
         public int $animalB,
-        /** Symbiosis: the link has a direction, animal_a to animal_b. */
         public bool $directed = false,
     ) {
     }

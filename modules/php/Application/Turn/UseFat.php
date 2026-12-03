@@ -10,10 +10,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
-/**
- * Feeding: instead of taking a red token, turn fat tokens of one unfed animal into blue tokens.
- * A closing action. It counts as the forced action, like an attack.
- */
 final class UseFat
 {
     public function __construct(
@@ -23,7 +19,7 @@ final class UseFat
     ) {
     }
 
-    /** @return array<int, int> animal id => most fat it may use (for getArgs) */
+    /** @return array<int, int> */
     public function options(int $playerId): array
     {
         return $this->options->fatUses($this->boards->load(), $playerId);

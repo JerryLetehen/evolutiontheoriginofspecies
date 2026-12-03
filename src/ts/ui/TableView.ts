@@ -3,21 +3,14 @@ import { CardArt } from './CardArt';
 import { entryKey, layoutRow } from './LinkLayout';
 import { traitName } from './TraitNames';
 
-/** How a selectable animal is marked: feed it, put a trait on it, attack with it, or attack it. */
 export type AnimalMark = 'feed' | 'place' | 'attacker' | 'target';
 
-/** What the current state lets the player click. Set by the state classes. */
 export interface Selection {
-    /** Hand cards can be picked. */
     cards: boolean;
     selectedCardId: number | null;
-    /** Animals that can be picked, and how they look. */
     animals: { [animalId: number]: AnimalMark };
-    /** An animal that is already picked (for example the attacker). */
     selectedAnimalId: number | null;
-    /** Show the free places in my row (before, between and after my animals) for a new animal. */
     slots: boolean;
-    /** Trait cards on the table that can be picked (Tail Loss). */
     traits?: number[];
 }
 
@@ -33,7 +26,6 @@ export interface PlayerInfo {
 
 export interface TableInput {
     board: BoardState;
-    /** Seat order for display: opponents first (after me, clockwise), me last. */
     seats: PlayerInfo[];
     meId: number | null;
     selection: Selection;
@@ -46,7 +38,6 @@ export interface TableHandlers {
     onTraitClick(cardId: number): void;
 }
 
-/** Player names are typed by users, so never put them into HTML unescaped. */
 function escapeHtml(text: string): string {
     return text
         .replace(/&/g, '&amp;')
@@ -56,25 +47,19 @@ function escapeHtml(text: string): string {
         .replace(/'/g, '&#39;');
 }
 
-/** Only hex colors from BGA are used in styles. Anything else falls back to black. */
 function safeColor(color: string): string {
     return /^[0-9a-fA-F]{6}$/.test(color) ? color : '000000';
 }
 
-/**
- * Text label with the trait name under each trait strip. Off for now (owner, 2026-11-27): the art
- * already shows the name. The name stays in the title and aria-label, so screen readers still read it.
- */
 const SHOW_TRAIT_NAMES = false;
 
-/** Line color per pairwise trait (docs/spec/11-frontend.md, Pairwise links). Screen data only. */
+// @see docs/spec/11-frontend.md
 const LINK_COLORS: { [traitId: string]: string } = {
     communication: '#3b7dd8',
     cooperation: '#2e8b57',
     symbiosis: '#d4a017',
 };
 const LINK_DEFAULT_COLOR = '#555555';
-/** Space between two lanes, and under the last one. */
 const LANE_GAP = 4;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -82,20 +67,13 @@ function linkColor(traitId: string): string {
     return LINK_COLORS[traitId] ?? LINK_DEFAULT_COLOR;
 }
 
-/** Card types are ids from our own catalog: letters, digits and underscores only. */
 function safeType(type: string): string {
     return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
 }
 
-/**
- * Draws the whole table into one root element. Phone first (docs/spec/11-frontend.md):
- * rows wrap or scroll, every target is a tap target, and nothing needs hover.
- * One click listener on the root reads data attributes, so re-rendering never loses handlers.
- * Every player sees every card the same way up (docs/spec/11-frontend.md, Orientation).
- */
+// @see docs/spec/11-frontend.md
 export class TableView {
     private zoom: HTMLElement;
-    /** Links of the last render, per player row, for the layout pass and window resizes. */
     private lastInput: TableInput | null = null;
 
     constructor(
@@ -132,7 +110,6 @@ export class TableView {
                 handlers.onAnimalClick(Number(animal.dataset.animalId));
                 return;
             }
-            // Not a move: tap a trait (or any card) to see it big. Works the same on touch and mouse.
             const zoomable = target.closest<HTMLElement>('[data-zoom-type]');
             if (zoomable) {
                 this.showZoom(zoomable.dataset.zoomType ?? 'blank', zoomable.dataset.zoomFace === 'bottom');
@@ -154,7 +131,6 @@ export class TableView {
         this.layoutLinks();
     }
 
-    /** One arrowhead per link color, shared by every row (Symbiosis points at the protected animal). */
     private arrowDefs(): string {
         const colors = [...Object.entries(LINK_COLORS), ['default', LINK_DEFAULT_COLOR]];
         const markers = colors.map(([id, color]) => `
@@ -164,10 +140,6 @@ export class TableView {
         return `<svg class="evo-arrow-defs" width="0" height="0" aria-hidden="true"><defs>${markers}</defs></svg>`;
     }
 
-    /**
-     * Second pass after the HTML is in the page: puts each link strip in its lane, centered between its
-     * animals, and draws the lines (sideways to under each animal, then up to its bottom edge).
-     */
     private layoutLinks(): void {
         const input = this.lastInput;
         if (input === null) {
@@ -251,7 +223,6 @@ export class TableView {
     private player(input: TableInput, p: PlayerInfo): string {
         const { board } = input;
         const animals = animalsOf(board, p.id);
-        // Hand, discard and first player are in the BGA player panels (PanelView).
         const passed = board.passed.includes(p.id) ? `<span class="evo-passed">${_('Passed')}</span>` : '';
         const me = input.meId === p.id ? ' evo-me' : '';
         const slots = input.selection.slots && input.meId === p.id;
@@ -281,7 +252,6 @@ export class TableView {
             </div>`;
     }
 
-    /** A pairwise card: its chosen face, as a strip in a lane under the row. Placed by layoutLinks. */
     private linkStrip(l: LinkState, selectable: number[]): string {
         const type = safeType(l.cardType);
         const url = this.art.front(type);
@@ -297,7 +267,6 @@ export class TableView {
             </div>`;
     }
 
-    /** My row with a place marker before, between and after the animals. Positions are 1-based. */
     private rowWithSlots(animals: AnimalState[], input: TableInput): string {
         const slot = (position: number): string =>
             `<div class="evo-slot" data-slot="${position}" role="button" aria-label="${_('Put the animal here')}">+</div>`;
@@ -329,7 +298,6 @@ export class TableView {
             ...Array(a.blue).fill(`<span class="evo-token evo-token-blue" title="${_('Blue food token (from a trait)')}" aria-hidden="true"></span>`),
         ].join('');
         const label = `${a.red + a.blue}/${a.foodNeed}`;
-        // Traits sit above the animal, the newest on top (owner decision, 2026-11-27).
         return `
             <div class="evo-animal-stack">
                 ${[...a.traits].reverse().map((t) => this.traitStrip(t, selection.traits ?? [])).join('')}
@@ -342,7 +310,6 @@ export class TableView {
             </div>`;
     }
 
-    /** The visible strip of a trait card: its chosen trait. A bottom face is the card turned 180 degrees. */
     private traitStrip(t: TraitState, selectable: number[]): string {
         const type = safeType(t.cardType);
         const url = this.art.front(type);

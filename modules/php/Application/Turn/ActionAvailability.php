@@ -9,7 +9,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Phase;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
 
-/** Does a player have any possible move in this phase? If not, the game passes for them. */
 final class ActionAvailability
 {
     public function __construct(

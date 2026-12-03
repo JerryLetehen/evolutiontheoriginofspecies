@@ -11,12 +11,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Placement;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
 /**
- * Can this trait go on this animal? (docs/spec/02-game-loop.md, placement rules)
- * - Own animals only (Parasite: opponents' animals only).
- * - No two copies of the same trait, except traits marked not unique (Fat Tissue).
- * - Traits that exclude each other (Scavenger and Carnivorous) never share an animal.
- * Pairwise traits (pairProblem): two different own animals, not the same trait twice on one pair,
- * and no loop of a directed trait (Symbiosis, open-questions.md, items 42, 46, 47).
+ * @see docs/spec/02-game-loop.md
+ * @see docs/spec/open-questions.md items 42, 46, 47
  */
 final class PlacementRule
 {
@@ -25,7 +21,7 @@ final class PlacementRule
     ) {
     }
 
-    /** @return string|null a RuleViolation reason, or null if the trait may be played here */
+    /** @return string|null */
     public function problem(int $playerId, Animal $animal, string $traitId): ?string
     {
         $trait = $this->catalog->trait($traitId);
@@ -52,11 +48,7 @@ final class PlacementRule
         return null;
     }
 
-    /**
-     * Can this pairwise trait join these two animals? For a directed trait, $a is the start (the symbiont).
-     *
-     * @return string|null a RuleViolation reason, or null if allowed
-     */
+    /** @return string|null */
     public function pairProblem(Board $board, int $playerId, Animal $a, Animal $b, string $traitId): ?string
     {
         $trait = $this->catalog->trait($traitId);
@@ -79,7 +71,6 @@ final class PlacementRule
         return null;
     }
 
-    /** Is there a path from $from to $to along links of this trait, following their direction? */
     private function reaches(Board $board, string $traitId, int $from, int $to): bool
     {
         $seen = [];

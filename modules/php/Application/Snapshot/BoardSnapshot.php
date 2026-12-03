@@ -11,11 +11,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Link;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\BaseGame;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\CardCatalog;
 
-/**
- * The public board as the client sees it (getAllDatas). The client rebuilds its view model from
- * this plus the notifications that follow, so keep it in step with the event payloads.
- * Hidden information (hands, deck order, animal card fronts) never goes in here.
- */
 final class BoardSnapshot
 {
     /** @return array<string, mixed> */

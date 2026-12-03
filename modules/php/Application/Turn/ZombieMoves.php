@@ -8,15 +8,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
 
-/**
- * Moves for a player who left the game (BGA zombie mode, level 2: the move with the best immediate gain,
- * docs/spec/12-implementation-plan.md, Zombie mode). Only legal moves, chosen from the same options the
- * client gets, so a zombie never needs rules of its own.
- * - Development: a card played as an animal is worth 2 points, more than any trait, so it plays its first
- *   card as a new animal at the end of the row while it has cards. Then it passes.
- * - Feeding: an attack gives 2 tokens, so it attacks when it can. Else it feeds its first hungry animal,
- *   else stores fat, else passes. It uses no free actions.
- */
+/** @see docs/spec/12-implementation-plan.md */
 final class ZombieMoves
 {
     public function __construct(
@@ -55,7 +47,7 @@ final class ZombieMoves
             }
         }
         if ($take !== []) {
-            return new ZombieMove(ZombieMove::TAKE_FOOD, $take[0]);   // into fat
+            return new ZombieMove(ZombieMove::TAKE_FOOD, $take[0]);
         }
 
         return ZombieMove::pass();

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** A Scavenger got 1 blue token because another animal was eaten. */
 final readonly class ScavengerFed implements DomainEvent
 {
     public function __construct(

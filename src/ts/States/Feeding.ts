@@ -1,25 +1,16 @@
 import type { Game } from '../Game';
 import { AnimalMark } from '../ui/TableView';
 
-/** One thing a player can do with a picked animal. */
 interface Choice {
     label: string;
     run: () => void;
     color?: 'primary' | 'secondary' | 'alert';
-    /** A free action: shown as a button even when it is the animal's only move. */
     free?: boolean;
 }
 
-/**
- * PHP state: Feeding. Tap a highlighted animal of yours. If it has one move, it happens at once.
- * If it has more (take food, store fat, attack, use fat), buttons let you choose.
- * Attack and Piracy: then tap the animal to attack or rob.
- * Grazing, Piracy and Hibernation are free: the turn goes on, and the server sends the choices again.
- */
 export class Feeding {
     private active = false;
     private options: FeedingArgs = { animalIds: [], attacks: {}, fat: {}, canPass: false, grazing: [], piracy: {}, hibernation: [] };
-    /** The animal the player tapped. */
     private picked: number | null = null;
     private mode: 'idle' | 'choose' | 'target' | 'pirate' = 'idle';
 
@@ -60,7 +51,6 @@ export class Feeding {
         return Number(this.options.fat[animalId] ?? 0);
     }
 
-    /** Everything this animal can do now. */
     private choices(animalId: number): Choice[] {
         const out: Choice[] = [];
         if (this.options.animalIds.includes(animalId)) {
@@ -114,15 +104,9 @@ export class Feeding {
         return out;
     }
 
-    /**
-     * Free actions straight in the status bar, so they are found without tapping an animal.
-     * Grazing: one button, any grazing animal will do (all red tokens are the same).
-     * Piracy and Hibernation: a button only when one animal can do it; with more, tap the animal.
-     */
     private freeActionButtons(): void {
         const grazer = this.options.grazing[0];
         if (grazer !== undefined) {
-            // Uses left in this feeding turn: one per unused Grazing, never more than the tokens in the bank.
             const left = Math.min(this.options.grazing.length, this.game.foodBank());
             this.bga.statusBar.addActionButton(
                 _('Use Grazing (${count} left)').replace('${count}', String(left)),
@@ -166,7 +150,6 @@ export class Feeding {
             return;
         }
         const choices = this.choices(animalId);
-        // A free action (Grazing, Piracy, Hibernation) never runs on a bare tap: it always shows its button.
         if (choices.length === 1 && !choices[0].free) {
             choices[0].run();
         } else if (choices.length > 1) {

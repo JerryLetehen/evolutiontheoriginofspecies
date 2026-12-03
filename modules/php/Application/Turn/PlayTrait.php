@@ -17,10 +17,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\PlacementRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
-/**
- * Development: play a card from the hand face up as a trait on an animal, or as a pairwise trait
- * between two own animals. The player picks the face (top or bottom). The pick is final.
- */
 final class PlayTrait
 {
     public function __construct(
@@ -32,11 +28,7 @@ final class PlayTrait
     ) {
     }
 
-    /**
-     * Legal targets for every card in the hand, for the client.
-     *
-     * @return array<int, array<string, list<int>>> card id => face => animal ids
-     */
+    /** @return array<int, array<string, list<int>>> */
     public function options(int $playerId): array
     {
         $board = $this->boards->load();
@@ -58,12 +50,7 @@ final class PlayTrait
         return $out;
     }
 
-    /**
-     * Legal pairs for every pairwise card in the hand, for the client.
-     * For a directed trait (Symbiosis) the first animal is the symbiont.
-     *
-     * @return array<int, array<string, array<int, list<int>>>> card id => face => first animal id => second animal ids
-     */
+    /** @return array<int, array<string, array<int, list<int>>>> */
     public function pairOptions(int $playerId): array
     {
         $board = $this->boards->load();
@@ -117,7 +104,6 @@ final class PlayTrait
         $this->events->publish(new TraitPlayed($playerId, $animalId, $cardId, $type, $traitId, $face->value, $animal->foodNeed()));
     }
 
-    /** Plays a pairwise trait between $animalA and $animalB. For Symbiosis, $animalA is the symbiont. */
     public function runPair(int $playerId, int $cardId, int $animalA, int $animalB, Face $face): void
     {
         [$type, $traitId] = $this->playable($playerId, $cardId, $face);
@@ -138,7 +124,7 @@ final class PlayTrait
         $this->events->publish(new PairTraitPlayed($playerId, $cardId, $type, $traitId, $face->value, $animalA, $animalB, $this->catalog->trait($traitId)->directed));
     }
 
-    /** @return array{string, string} card type and trait id */
+    /** @return array{string, string} */
     private function playable(int $playerId, int $cardId, Face $face): array
     {
         if (!in_array($cardId, $this->cards->hand($playerId), true)) {

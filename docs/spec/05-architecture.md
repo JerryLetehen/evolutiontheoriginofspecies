@@ -204,6 +204,20 @@ Private data (hand) goes only to its owner via private notifications.
 - Reusable part in `src/ts/core`, BGA glue in `src/ts/bga` (see Portability).
 - The client never decides rules. It draws what `getArgs()` says is legal.
 
+## Code notes (moved from comments, refactor R2)
+
+Code has no explanation comments. It keeps PHPDoc type tags and `@see docs/spec/...` links. The reasons below are not visible in the code, so they live here.
+
+- `getAllDatas()` / `BoardSnapshot`: never send hidden information (other hands, deck order, animal card fronts). The client rebuilds its view from the snapshot plus the notifications, so the snapshot stays in step with the event payloads. `src/ts/types.d.ts` mirrors `getAllDatas()`, `BoardSnapshot`, the notification args and the state args.
+- `AttackFlow`: each step is saved before its event is published, because subscribers read the saved board.
+- `BgaBoardRepository`: the only class that knows the table and global names. Every value written to SQL is an int; trait and face ids come from our own catalog, never from user text. The `animal` table is small, so it is rewritten, not diffed. BGA runs each action in one transaction, so a failure rolls it back.
+- `BgaDice` uses the framework random function, so Studio can replay a game with the same rolls.
+- `BgaScoreBoard` writes a score only when it changed, so there is no extra notification.
+- `CardCatalog::BLANK`: the old filler card. Never dealt since slice 8; kept so older Studio tables and test fakes still load.
+- `TraitNames` (PHP) and `src/ts/ui/TraitNames.ts`: one literal `clienttranslate()` / `_()` per name, so the translation tool finds them. Same for `UserMessages`.
+- Debug functions (Studio Debug button): `debug_goToState`, `debug_drainDeck` (removed cards go to a location no rule reads; returns text, not an exception, so nothing rolls back), `debug_giveCard`, `debug_checkLongCardId` (the Deck component keeps our longest card id, 32 characters).
+- Python tools keep their module docstring: it is the usage text. `tools/bga-pull` starts each `get` with `-`, so one missing path does not stop the batch.
+
 ## Config files
 
 | File | Content |

@@ -56,7 +56,7 @@ An attack passes through these steps in order. Each step is its own rule class (
    - Swimming: attacker and target must both have it, or neither.
    - High Body Weight: attacker needs it.
    - Burrowing: the target cannot be attacked while it is FED. Hibernation makes an animal FED, so it counts. Mimicry cannot redirect to such an animal.
-   - Symbiosis: target is not the protected animal while its symbiont lives.
+   - Symbiosis: target is not the protected animal while its symbiont lives. The link goes away when the symbiont dies, so a link on the table means the symbiont lives. Mimicry cannot redirect to a protected animal.
 3. **Defense** (every usable defense must be used. Mimicry runs first. The owner then picks the order of the others. See 05-architecture.md, Defense order):
    - Running: roll. If 4-6, stop. The attack failed.
    - Mimicry: only on the first attack on this animal this turn. The owner must redirect to another own animal that passes step 2. If there is none, nothing happens. Go to step 2 with the new target.
@@ -78,6 +78,13 @@ If a defense fails (Running roll 1-3), the next usable defense must be used. The
 - Order when one token would fire more than one pairwise trait (open-questions.md, item 48): the owner picks which trait runs first, as the rules say ("you decide in which order to use your pairwise traits"). A trait that has started runs to its end, then the owner is asked again if more than one is still left. Links of one trait run in the order they were played. Example: Communication and Cooperation on one pair, 2 red tokens in the bank. Communication first takes the last red token; Cooperation first feeds the partner with a blue token and leaves the red token in the bank. A player who left uses Communication first.
 - Per original token, each link fires at most once, and only when its partner can take the token now. A link that could not fire may still fire later in the same chain (for example after a symbiont becomes FED).
 - Every source of food goes through the same chain: taking a red token, an attack reward, a Tail Loss reward, a Scavenger token. Fat use is not food and fires nothing.
+- For the Cooperation limit, the animal that got the original token counts as already having one, so the token never comes back to it (items 5, 49).
+- A token the first animal cannot take is lost, and no link fires (item 36).
+
+Engine choices with no effect on play (moved from code comments in refactor R2, no rules source):
+
+- A token goes into the first empty Fat Tissue. Fat use empties the last filled Fat Tissue first.
+- Mimicry gives a new target. Its defenses start fresh, because it is another animal.
 
 ## Trait data format (for code)
 

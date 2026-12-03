@@ -2,17 +2,9 @@ import type { Game } from '../Game';
 import { AnimalMark } from '../ui/TableView';
 import { traitName } from '../ui/TraitNames';
 
-/**
- * PHP state: AttackResponse. The owner of the attacked animal picks the next defense. Every usable
- * defense must be used, so there is no "use no defense" button. Only the order is the owner's choice.
- * The input comes from the defense kind, not from the trait: 'none' is a button, 'animal' is a tap on
- * a highlighted animal, 'trait' is a tap on a highlighted trait of the attacked animal.
- * One defense with a pick: the picks show at once. Several defenses: a button each, then the pick.
- */
 export class AttackResponse {
     private active = false;
     private options: AttackResponseArgs = { attackerId: 0, targetId: 0, defenses: [] };
-    /** The defense whose pick is shown, or null for the button list. */
     private picking: DefenseArgs | null = null;
 
     constructor(

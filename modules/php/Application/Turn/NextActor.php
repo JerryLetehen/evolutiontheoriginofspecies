@@ -10,9 +10,8 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 
 /**
- * Picks the next player who has not passed in the current phase. A player with no possible
- * move is passed by the game (open-questions.md, item 34), so nobody waits for a click.
- * Leaving the feeding phase this way also lets hungry animals eat their fat (item 33).
+ * @see docs/spec/open-questions.md item 34
+ * @see docs/spec/open-questions.md item 33
  */
 final class NextActor
 {
@@ -24,7 +23,7 @@ final class NextActor
     ) {
     }
 
-    /** @return int|null the player to activate, or null when everyone has passed */
+    /** @return int|null */
     public function run(Phase $phase): ?int
     {
         $board = $this->boards->load();

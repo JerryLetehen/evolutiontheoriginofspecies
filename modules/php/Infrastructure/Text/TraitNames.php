@@ -24,10 +24,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Swimming;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Symbiosis;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\TailLoss;
 
-/**
- * Display names of traits for log messages. One literal clienttranslate() per name, so the
- * translation tool finds them. The client has its own list for buttons (src/ts/ui/TraitNames.ts).
- */
 final class TraitNames
 {
     public static function name(string $traitId): string

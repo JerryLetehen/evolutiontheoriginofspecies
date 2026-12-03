@@ -11,11 +11,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\DrawRule;
 
-/**
- * Draw phase: deal one card at a time, clockwise from the first player, until everyone has
- * their share or the deck is empty. Then clear the food tokens. An empty deck makes the next
- * turn the last one (open-questions.md, item 9).
- */
+/** @see docs/spec/open-questions.md item 9 */
 final class DealCards
 {
     public function __construct(
@@ -36,7 +32,7 @@ final class DealCards
         }
         $toDraw = $this->rule->cardsToDraw($board, $handCounts);
 
-        /** @var array<int, list<int>> $dealt player id => card ids */
+        /** @var array<int, list<int>> $dealt */
         $dealt = array_fill_keys(array_keys($toDraw), []);
         $deckEmpty = false;
         while (!$deckEmpty && array_sum($toDraw) > 0) {

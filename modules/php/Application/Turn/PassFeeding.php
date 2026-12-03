@@ -11,7 +11,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
-/** Feeding: pass, unless food must be taken. Hungry animals with enough fat eat it first. */
 final class PassFeeding
 {
     public function __construct(

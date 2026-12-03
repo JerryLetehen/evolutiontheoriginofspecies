@@ -13,11 +13,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
 
-/**
- * The feeding player makes a pick about food passed on by pairwise traits (open-questions.md, item 48):
- * which trait runs first, or which animal gets a red token when the bank has too few.
- * Same active player as Feeding.
- */
+/** @see docs/spec/open-questions.md item 48 */
 class ShareFood extends GameState
 {
     function __construct(
@@ -61,7 +57,6 @@ class ShareFood extends GameState
         return self::next($step);
     }
 
-    /** A player who left takes the first choice. */
     function zombie(int $playerId): string
     {
         return self::next($this->game->services->shareFood->zombie($playerId));

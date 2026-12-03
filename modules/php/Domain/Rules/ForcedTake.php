@@ -7,11 +7,7 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
 
-/**
- * Must the player take food? Yes while the food bank has a token and one of their animals is not FED
- * and may eat now (open-questions.md, items 6 and 34). An animal blocked by a food gate (Symbiosis)
- * cannot eat, so it does not force a take.
- */
+/** @see docs/spec/open-questions.md items 6, 34 */
 final class ForcedTake
 {
     public function __construct(

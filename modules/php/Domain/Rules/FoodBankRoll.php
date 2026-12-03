@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules;
 
-/** The result of rolling for the food bank. */
 final readonly class FoodBankRoll
 {
     /** @param list<int> $dice */

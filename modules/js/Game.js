@@ -1,8 +1,4 @@
-/*
- * View model of the table, and the one place that changes it.
- * No BGA, no DOM here, so this file can be tested and reused on other platforms
- * (docs/spec/05-architecture.md, Portability).
- */
+// @see docs/spec/05-architecture.md
 function fromSnapshot(data) {
     return {
         turnNo: data.board.turnNo,
@@ -26,7 +22,6 @@ function fromSnapshot(data) {
 function isFed(animal) {
     return animal.fedByTrait || animal.red + animal.blue >= animal.foodNeed;
 }
-/** Marks one trait card as used this turn (drawn turned). */
 function useCard(animal, cardId) {
     return { ...animal, traits: animal.traits.map((t) => (t.cardId === cardId ? { ...t, used: true } : t)) };
 }
@@ -38,19 +33,13 @@ function animalsOf(state, playerId) {
 function findAnimal(state, animalId) {
     return state.animals.find((a) => a.id === animalId);
 }
-/** Links of one animal, in the order played. */
 function linksOf(state, animalId) {
     return state.links.filter((l) => l.animalA === animalId || l.animalB === animalId);
 }
-/**
- * An animal leaves the table: its card, its trait cards and its pairwise cards go to the owner's
- * discard pile, like Board::removeAnimal.
- */
 function removeAnimal(state, animalId, ownerId) {
     const animal = findAnimal(state, animalId);
     const links = linksOf(state, animalId);
     const cards = (animal ? 1 + animal.traits.length : 1) + links.length;
-    // Close the gap in the owner's row, like Board::removeAnimal, so places stay 1..n.
     const rest = state.animals.filter((a) => a.id !== animalId);
     const rank = new Map(rest.filter((a) => a.ownerId === animal?.ownerId)
         .sort((x, y) => x.position - y.position)
@@ -66,7 +55,6 @@ function removeAnimal(state, animalId, ownerId) {
 function fatTokens(animal) {
     return animal.traits.filter((t) => t.traitId === 'fat_tissue' && t.fat).length;
 }
-/** Same order as Animal::receive on the server: the first empty Fat Tissue gets the token. */
 function storeFat(animal, count) {
     let left = count;
     const traits = animal.traits.map((t) => {
@@ -78,7 +66,6 @@ function storeFat(animal, count) {
     });
     return { ...animal, traits };
 }
-/** Same order as Animal::useFat on the server: the last filled Fat Tissue first. */
 function useFat(animal, count) {
     let left = count;
     const traits = [...animal.traits];
@@ -93,7 +80,6 @@ function useFat(animal, count) {
 function updateAnimal(state, animalId, change) {
     return { ...state, animals: state.animals.map((a) => (a.id === animalId ? change(a) : a)) };
 }
-/** A card leaves the player's hand (only the current player sees which one). */
 function leaveHand(state, playerId, cardId) {
     return {
         ...state,
@@ -104,7 +90,6 @@ function leaveHand(state, playerId, cardId) {
 function applyEvent(state, event) {
     switch (event.type) {
         case 'turnStarted':
-            // The draw phase of the previous turn removed all food tokens and turned used traits back.
             return {
                 ...state,
                 turnNo: event.turnNo,
@@ -125,11 +110,8 @@ function applyEvent(state, event) {
                 ? state
                 : { ...state, passed: [...state.passed, event.playerId] };
         case 'foodBankRolled':
-            // The bank is filled when the feeding phase opens, so the pass flags start again.
             return { ...state, foodBank: event.size, passed: [] };
         case 'animalPlayed': {
-            // Same renumbering as Board::addAnimal: the row becomes 1..n by order, with a gap at the
-            // new animal's place. Use the rank, not the stored number: a dead animal can leave a gap.
             const rank = new Map(animalsOf(state, event.playerId).map((a, i) => [a.id, i + 1]));
             const moved = state.animals.map((a) => {
                 const place = rank.get(a.id);
@@ -176,13 +158,11 @@ function applyEvent(state, event) {
         case 'fatUsed':
             return updateAnimal(state, event.animalId, (a) => useFat(a, event.count));
         case 'attackStarted':
-            // The attack uses the Carnivorous for the turn, whatever the result.
             return updateAnimal(state, event.attackerId, (a) => ({
                 ...a,
                 traits: a.traits.map((t) => (t.traitId === 'carnivorous' ? { ...t, used: true } : t)),
             }));
         case 'defenseUsed': {
-            // Generic: turn the defense card, drop a card, feed the attacker. No trait names here.
             const dropped = event.droppedCardId > 0;
             const defended = updateAnimal(state, event.animalId, (a) => ({
                 ...a,
@@ -226,10 +206,6 @@ function applyEvent(state, event) {
     }
 }
 
-/**
- * Trait names for buttons and labels. One literal _() per name, so the translation tool finds them.
- * Same list as modules/php/Infrastructure/Text/TraitNames.php.
- */
 function traitName(traitId) {
     switch (traitId) {
         case 'carnivorous': return _('Carnivorous');
@@ -255,20 +231,12 @@ function traitName(traitId) {
     }
 }
 
-/**
- * PHP state: AttackResponse. The owner of the attacked animal picks the next defense. Every usable
- * defense must be used, so there is no "use no defense" button. Only the order is the owner's choice.
- * The input comes from the defense kind, not from the trait: 'none' is a button, 'animal' is a tap on
- * a highlighted animal, 'trait' is a tap on a highlighted trait of the attacked animal.
- * One defense with a pick: the picks show at once. Several defenses: a button each, then the pick.
- */
 class AttackResponse {
     constructor(game, bga) {
         this.game = game;
         this.bga = bga;
         this.active = false;
         this.options = { attackerId: 0, targetId: 0, defenses: [] };
-        /** The defense whose pick is shown, or null for the button list. */
         this.picking = null;
     }
     onEnteringState(args, isCurrentPlayerActive) {
@@ -344,12 +312,6 @@ class AttackResponse {
     }
 }
 
-/**
- * PHP state: Development. Tap a card in your hand, then choose how to play it:
- * - as an animal: tap the place in your row (before, between or after your animals),
- * - as a trait: tap the animal it goes on,
- * - as a pairwise trait: tap the first animal, then the second (for Symbiosis the first is the symbiont).
- */
 class Development {
     constructor(game, bga) {
         this.game = game;
@@ -358,11 +320,9 @@ class Development {
         this.mustPlay = false;
         this.targets = {};
         this.pairTargets = {};
-        /** Pairwise trait: the first animal already picked. */
         this.pairFirst = null;
         this.selectedCardId = null;
         this.placingFace = null;
-        /** Choosing where the new animal goes in my row. */
         this.placingAnimal = false;
     }
     onEnteringState(args, isCurrentPlayerActive) {
@@ -394,7 +354,6 @@ class Development {
         }
         this.game.send('actPlayAnimal', { cardId, position }, () => this.show());
     }
-    /** With no animals there is only one place, so the card is played at once. */
     playAsAnimal(cardId) {
         if (this.game.myAnimalCount() === 0) {
             this.game.send('actPlayAnimal', { cardId, position: 1 }, () => this.show());
@@ -505,7 +464,7 @@ class Development {
             this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCardClick(cardId), { color: 'secondary' });
         }
         else if (this.mustPlay) {
-            // No Pass button: a player with no animals must play a card first (open-questions.md, item 38).
+            // @see docs/spec/open-questions.md item 38
             this.bga.statusBar.setTitle(_('You have no animals: choose a card to play'));
         }
         else {
@@ -523,19 +482,12 @@ class Development {
     }
 }
 
-/**
- * PHP state: Feeding. Tap a highlighted animal of yours. If it has one move, it happens at once.
- * If it has more (take food, store fat, attack, use fat), buttons let you choose.
- * Attack and Piracy: then tap the animal to attack or rob.
- * Grazing, Piracy and Hibernation are free: the turn goes on, and the server sends the choices again.
- */
 class Feeding {
     constructor(game, bga) {
         this.game = game;
         this.bga = bga;
         this.active = false;
         this.options = { animalIds: [], attacks: {}, fat: {}, canPass: false, grazing: [], piracy: {}, hibernation: [] };
-        /** The animal the player tapped. */
         this.picked = null;
         this.mode = 'idle';
     }
@@ -565,7 +517,6 @@ class Feeding {
     maxFat(animalId) {
         return Number(this.options.fat[animalId] ?? 0);
     }
-    /** Everything this animal can do now. */
     choices(animalId) {
         const out = [];
         if (this.options.animalIds.includes(animalId)) {
@@ -618,15 +569,9 @@ class Feeding {
         }
         return out;
     }
-    /**
-     * Free actions straight in the status bar, so they are found without tapping an animal.
-     * Grazing: one button, any grazing animal will do (all red tokens are the same).
-     * Piracy and Hibernation: a button only when one animal can do it; with more, tap the animal.
-     */
     freeActionButtons() {
         const grazer = this.options.grazing[0];
         if (grazer !== undefined) {
-            // Uses left in this feeding turn: one per unused Grazing, never more than the tokens in the bank.
             const left = Math.min(this.options.grazing.length, this.game.foodBank());
             this.bga.statusBar.addActionButton(_('Use Grazing (${count} left)').replace('${count}', String(left)), () => this.game.send('actGraze', { animalId: grazer }, () => this.reset()));
         }
@@ -662,7 +607,6 @@ class Feeding {
             return;
         }
         const choices = this.choices(animalId);
-        // A free action (Grazing, Piracy, Hibernation) never runs on a bare tap: it always shows its button.
         if (choices.length === 1 && !choices[0].free) {
             choices[0].run();
         }
@@ -724,11 +668,6 @@ class Feeding {
     }
 }
 
-/**
- * PHP state: ShareFood. A pick about food passed on by pairwise traits:
- * - order: a button per trait, "Use Communication first" / "Use Cooperation first";
- * - animal: tap the animal that gets the red token (Communication, too few tokens in the bank).
- */
 class ShareFood {
     constructor(game, bga) {
         this.game = game;
@@ -776,17 +715,12 @@ class ShareFood {
     }
 }
 
-/**
- * Card art paths (docs/spec/08-localization.md, Card faces). The server picks the art language
- * (Infrastructure/Text/CardArtLocale) only from folders that hold every card, and falls back to en.
- * Files with no text are shared: img/cards/card_back.png.
- */
+// @see docs/spec/08-localization.md
 class CardArt {
     constructor(imgRoot, locale = 'en') {
         this.imgRoot = imgRoot;
         this.locale = locale;
     }
-    /** URL of a card front, or null for a card with no art (the old blank card). */
     front(cardType) {
         return cardType === 'blank' ? null : `${this.imgRoot}cards/${this.locale}/${cardType}.png`;
     }
@@ -795,12 +729,6 @@ class CardArt {
     }
 }
 
-/**
- * Our part of the BGA player panels (top right on desktop, above the game on phones):
- * cards in hand, cards in the discard pile, the first player marker.
- * A player who passed in the current phase gets a grayed panel.
- * The score on the panel is BGA's own counter, set by the server (live score).
- */
 class PanelView {
     constructor(bga, playerIds) {
         this.bga = bga;
@@ -831,19 +759,10 @@ class PanelView {
     }
 }
 
-/*
- * Where pairwise links go under a row of animals (docs/spec/11-frontend.md, Pairwise links).
- * Screen-only math, no DOM and no rules, so it can be tested on its own.
- */
+// @see docs/spec/11-frontend.md
 function entryKey(cardId, animalId) {
     return `${cardId}:${animalId}`;
 }
-/**
- * Lanes: each link, in the order played, takes the highest lane where its span does not overlap a link
- * already there. Spans that only touch at one animal may share a lane, because their lines enter that
- * animal at different points (left partners on the left side, right partners on the right).
- * Entry points: the lines into one animal are spread along its bottom edge, ordered by where the partner is.
- */
 function layoutRow(order, links) {
     const place = new Map(order.map((id, i) => [id, i]));
     const span = (l) => {
@@ -869,8 +788,6 @@ function layoutRow(order, links) {
         const me = place.get(animalId) ?? 0;
         const partnerPlace = (l) => place.get(l.animalA === animalId ? l.animalB : l.animalA) ?? 0;
         const lane = (l) => placed.get(l.cardId)?.lane ?? 0;
-        // Left partners on the left, right partners on the right. On each side the line of a deeper
-        // lane enters farther from its partner, so it does not cross the horizontal of a shallower one.
         mine.sort((x, y) => {
             const xRight = partnerPlace(x) > me ? 1 : 0;
             const yRight = partnerPlace(y) > me ? 1 : 0;
@@ -888,7 +805,6 @@ function layoutRow(order, links) {
 const NO_SELECTION = {
     cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null, slots: false,
 };
-/** Player names are typed by users, so never put them into HTML unescaped. */
 function escapeHtml(text) {
     return text
         .replace(/&/g, '&amp;')
@@ -897,43 +813,30 @@ function escapeHtml(text) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 }
-/** Only hex colors from BGA are used in styles. Anything else falls back to black. */
 function safeColor(color) {
     return /^[0-9a-fA-F]{6}$/.test(color) ? color : '000000';
 }
-/**
- * Text label with the trait name under each trait strip. Off for now (owner, 2026-11-27): the art
- * already shows the name. The name stays in the title and aria-label, so screen readers still read it.
- */
 const SHOW_TRAIT_NAMES = false;
-/** Line color per pairwise trait (docs/spec/11-frontend.md, Pairwise links). Screen data only. */
+// @see docs/spec/11-frontend.md
 const LINK_COLORS = {
     communication: '#3b7dd8',
     cooperation: '#2e8b57',
     symbiosis: '#d4a017',
 };
 const LINK_DEFAULT_COLOR = '#555555';
-/** Space between two lanes, and under the last one. */
 const LANE_GAP = 4;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 function linkColor(traitId) {
     return LINK_COLORS[traitId] ?? LINK_DEFAULT_COLOR;
 }
-/** Card types are ids from our own catalog: letters, digits and underscores only. */
 function safeType(type) {
     return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
 }
-/**
- * Draws the whole table into one root element. Phone first (docs/spec/11-frontend.md):
- * rows wrap or scroll, every target is a tap target, and nothing needs hover.
- * One click listener on the root reads data attributes, so re-rendering never loses handlers.
- * Every player sees every card the same way up (docs/spec/11-frontend.md, Orientation).
- */
+// @see docs/spec/11-frontend.md
 class TableView {
     constructor(root, art, handlers) {
         this.root = root;
         this.art = art;
-        /** Links of the last render, per player row, for the layout pass and window resizes. */
         this.lastInput = null;
         this.zoom = document.createElement('div');
         this.zoom.className = 'evo-zoom';
@@ -963,7 +866,6 @@ class TableView {
                 handlers.onAnimalClick(Number(animal.dataset.animalId));
                 return;
             }
-            // Not a move: tap a trait (or any card) to see it big. Works the same on touch and mouse.
             const zoomable = target.closest('[data-zoom-type]');
             if (zoomable) {
                 this.showZoom(zoomable.dataset.zoomType ?? 'blank', zoomable.dataset.zoomFace === 'bottom');
@@ -983,7 +885,6 @@ class TableView {
         `;
         this.layoutLinks();
     }
-    /** One arrowhead per link color, shared by every row (Symbiosis points at the protected animal). */
     arrowDefs() {
         const colors = [...Object.entries(LINK_COLORS), ['default', LINK_DEFAULT_COLOR]];
         const markers = colors.map(([id, color]) => `
@@ -992,10 +893,6 @@ class TableView {
             </marker>`).join('');
         return `<svg class="evo-arrow-defs" width="0" height="0" aria-hidden="true"><defs>${markers}</defs></svg>`;
     }
-    /**
-     * Second pass after the HTML is in the page: puts each link strip in its lane, centered between its
-     * animals, and draws the lines (sideways to under each animal, then up to its bottom edge).
-     */
     layoutLinks() {
         const input = this.lastInput;
         if (input === null) {
@@ -1072,7 +969,6 @@ class TableView {
     player(input, p) {
         const { board } = input;
         const animals = animalsOf(board, p.id);
-        // Hand, discard and first player are in the BGA player panels (PanelView).
         const passed = board.passed.includes(p.id) ? `<span class="evo-passed">${_('Passed')}</span>` : '';
         const me = input.meId === p.id ? ' evo-me' : '';
         const slots = input.selection.slots && input.meId === p.id;
@@ -1101,7 +997,6 @@ class TableView {
                 </div>
             </div>`;
     }
-    /** A pairwise card: its chosen face, as a strip in a lane under the row. Placed by layoutLinks. */
     linkStrip(l, selectable) {
         const type = safeType(l.cardType);
         const url = this.art.front(type);
@@ -1116,7 +1011,6 @@ class TableView {
                 ${picture}
             </div>`;
     }
-    /** My row with a place marker before, between and after the animals. Positions are 1-based. */
     rowWithSlots(animals, input) {
         const slot = (position) => `<div class="evo-slot" data-slot="${position}" role="button" aria-label="${_('Put the animal here')}">+</div>`;
         const parts = [slot(1)];
@@ -1146,7 +1040,6 @@ class TableView {
             ...Array(a.blue).fill(`<span class="evo-token evo-token-blue" title="${_('Blue food token (from a trait)')}" aria-hidden="true"></span>`),
         ].join('');
         const label = `${a.red + a.blue}/${a.foodNeed}`;
-        // Traits sit above the animal, the newest on top (owner decision, 2026-11-27).
         return `
             <div class="evo-animal-stack">
                 ${[...a.traits].reverse().map((t) => this.traitStrip(t, selection.traits ?? [])).join('')}
@@ -1158,7 +1051,6 @@ class TableView {
                 </div>
             </div>`;
     }
-    /** The visible strip of a trait card: its chosen trait. A bottom face is the card turned 180 degrees. */
     traitStrip(t, selectable) {
         const type = safeType(t.cardType);
         const url = this.art.front(type);
@@ -1215,18 +1107,11 @@ class Game {
         this.selection = NO_SELECTION;
         this.input = {};
         this.bga = bga;
-        // One state class per PHP state that needs client code. The name is the PHP class name.
         this.bga.states.register('Development', new Development(this, bga));
         this.bga.states.register('Feeding', new Feeding(this, bga));
         this.bga.states.register('AttackResponse', new AttackResponse(this, bga));
         this.bga.states.register('ShareFood', new ShareFood(this, bga));
-        // Uncomment to log every state change in the browser console. Remove before production.
-        // this.bga.states.logger = console.log;
     }
-    /**
-     * Builds the interface from the server snapshot (getAllDatas in Game.php).
-     * Called at game start and after every page refresh.
-     */
     setup(gamedatas) {
         this.board = fromSnapshot(gamedatas);
         this.cardTypes = gamedatas.cardTypes ?? {};
@@ -1243,7 +1128,7 @@ class Game {
         this.render();
         this.setupNotifications();
     }
-    /** Opponents first, in turn order after me. Me last, at the bottom (docs/spec/11-frontend.md). */
+    // @see docs/spec/11-frontend.md
     seatOrder(gamedatas) {
         const order = gamedatas.playerorder.map(Number);
         const start = this.meId === null ? -1 : order.indexOf(this.meId);
@@ -1253,8 +1138,6 @@ class Game {
             return { id, name: p.name, color: p.color };
         });
     }
-    ///////////////////////////////////////////////////
-    //// Used by the state classes
     setInput(selection, input) {
         this.selection = selection;
         this.input = input;
@@ -1263,11 +1146,6 @@ class Game {
     clearInput() {
         this.setInput(NO_SELECTION, {});
     }
-    /**
-     * Sends a move. Clears the highlights and buttons at once, so nothing stays clickable while the
-     * server answers and its notifications redraw the table. If the server refuses the move,
-     * onRefused runs so the state can show its choices again.
-     */
     send(action, args, onRefused) {
         this.clearInput();
         this.bga.statusBar.removeActionButtons();
@@ -1276,30 +1154,22 @@ class Game {
     hand() {
         return this.board.hand;
     }
-    /** Red tokens in the food bank now. */
     foodBank() {
         return this.board.foodBank;
     }
-    /** How many animals I have. */
     myAnimalCount() {
         return this.meId === null ? 0 : this.board.animals.filter((a) => a.ownerId === this.meId).length;
     }
-    /** Is the animal on the table FED right now? */
     isAnimalFed(animalId) {
         const a = this.board.animals.find((x) => x.id === animalId);
         return a !== undefined && isFed(a);
     }
-    /** Static data of the card in my hand with this id. */
     cardInfo(cardId) {
         const card = this.board.hand.find((c) => c.id === cardId);
         return card ? this.cardTypes[card.type] : undefined;
     }
-    ///////////////////////////////////////////////////
-    //// Notifications. Each notif_<name> matches a bga->notify->all('<name>') call on the server.
     setupNotifications() {
-        this.bga.notifications.setupPromiseNotifications({
-        // logger: console.log,
-        });
+        this.bga.notifications.setupPromiseNotifications({});
     }
     async notif_turnStarted(args) {
         this.dispatch({ type: 'turnStarted', turnNo: args.turn_no, firstPlayerId: Number(args.first_player_id) });
@@ -1421,7 +1291,6 @@ class Game {
     async notif_lastTurnStarted(_args) {
         this.dispatch({ type: 'lastTurnStarted' });
     }
-    ///////////////////////////////////////////////////
     dispatch(event) {
         this.board = applyEvent(this.board, event);
         this.render();

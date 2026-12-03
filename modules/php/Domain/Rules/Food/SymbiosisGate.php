@@ -8,10 +8,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Symbiosis;
 
-/**
- * Symbiosis: the protected animal (animalB of the link) gets red or blue tokens only after its
- * symbiont (animalA) is FED. Checked at the moment the token arrives (open-questions.md, item 36).
- */
+/** @see docs/spec/open-questions.md item 36 */
 final class SymbiosisGate implements FoodGateRule
 {
     public function allows(Board $board, Animal $animal): bool

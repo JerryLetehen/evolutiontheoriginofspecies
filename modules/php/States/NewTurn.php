@@ -8,7 +8,6 @@ use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 
-/** Start of a turn: number, first player, open the development phase. */
 class NewTurn extends GameState
 {
     function __construct(

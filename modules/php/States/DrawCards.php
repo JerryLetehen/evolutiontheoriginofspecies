@@ -8,7 +8,6 @@ use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 
-/** Deals new cards, clears food tokens, and marks the last turn when the deck runs out. */
 class DrawCards extends GameState
 {
     function __construct(

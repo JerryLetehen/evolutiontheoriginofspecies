@@ -6,7 +6,6 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Phase;
 
-/** auto: the game passed for the player, because they had no possible action. */
 final readonly class PlayerPassed implements DomainEvent
 {
     public function __construct(

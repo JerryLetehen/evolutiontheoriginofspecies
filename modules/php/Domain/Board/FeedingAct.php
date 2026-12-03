@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Board;
 
-/**
- * One feeding turn of one player, from the moment they become active until a closing action
- * (take food, attack, use fat) or a pass. Free actions (Grazing, Piracy, Hibernation) do not end it,
- * so it remembers what they used and what they now forbid (open-questions.md, items 30, 35).
- * Saved between requests, because each free action is its own request.
- */
+/** @see docs/spec/open-questions.md items 30, 35 */
 final class FeedingAct
 {
     /**
-     * @param list<int>    $usedCards trait cards used in this feeding turn (Grazing: once per feeding turn)
-     * @param list<string> $flags     restrictions set by free actions (for example FeedingOptions::CLOSE_WITH_FOOD_OR_ATTACK)
+     * @param list<int> $usedCards
+     * @param list<string> $flags
      */
     public function __construct(
         public array $usedCards = [],
@@ -46,7 +41,6 @@ final class FeedingAct
         }
     }
 
-    /** True if no free action was used yet. */
     public function isEmpty(): bool
     {
         return $this->usedCards === [] && $this->flags === [];

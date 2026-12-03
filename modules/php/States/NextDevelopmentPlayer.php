@@ -9,7 +9,6 @@ use Bga\GameFramework\States\GameState;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Phase;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 
-/** Activates the next player who has not passed, or ends the development phase. */
 class NextDevelopmentPlayer extends GameState
 {
     function __construct(

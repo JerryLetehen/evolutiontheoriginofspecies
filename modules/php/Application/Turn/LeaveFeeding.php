@@ -9,11 +9,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\DomainEvent;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\FatUsed;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FatRule;
 
-/**
- * What happens when a player leaves the feeding phase (Pass, or passed by the game):
- * hungry animals with enough fat eat it (open-questions.md, item 33).
- * Works on a loaded board; the caller saves it and publishes the events.
- */
+/** @see docs/spec/open-questions.md item 33 */
 final class LeaveFeeding
 {
     public function __construct(

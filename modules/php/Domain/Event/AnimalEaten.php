@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** A Carnivorous ate an animal. blue_gained: food, fat_gained: stored as fat, blue_lost: tokens the attacker could not take. */
 final readonly class AnimalEaten implements DomainEvent
 {
     public function __construct(

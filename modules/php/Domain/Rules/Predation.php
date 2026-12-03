@@ -13,11 +13,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Carnivorous;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Poisonous;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Scavenger;
 
-/**
- * A Carnivorous attack: the start (steps 1 and 2 of the attack pipeline, docs/spec/03-traits.md)
- * and the eating with its reactions (steps 4 and 5). Defenses (step 3) run in between, in AttackResolver.
- * Every token goes through FoodChain, so Cooperation passes it on and food gates apply.
- */
+/** @see docs/spec/03-traits.md */
 final class Predation
 {
     public const EATEN_REWARD = 2;
@@ -28,7 +24,6 @@ final class Predation
     ) {
     }
 
-    /** Checks the attack and uses the Carnivorous: one attack per Carnivorous per turn, whatever the result. */
     public function begin(Board $board, int $attackerId, int $targetId): void
     {
         if (!$board->hasAnimal($attackerId) || !$board->hasAnimal($targetId)) {
@@ -41,7 +36,6 @@ final class Predation
         $attacker->trait(Carnivorous::ID)->used = true;
     }
 
-    /** The target is eaten. Call after begin() and the defenses; the target may have changed (Mimicry). */
     public function eat(Board $board, int $attackerId, int $targetId): EatResult
     {
         $attacker = $board->animal($attackerId);
@@ -58,7 +52,7 @@ final class Predation
             $board->poison($attackerId);
         }
 
-        // Scavenger: the first one in order that can still take a token gets 1 blue (items 39, 43).
+        // @see docs/spec/open-questions.md items 39, 43
         $scavenger = null;
         $scavengerFat = false;
         $scavengerShared = [];
@@ -91,8 +85,8 @@ final class Predation
     }
 
     /**
-     * Gives blue tokens to the attacker, one at a time: food first, then fat. A token it cannot take is
-     * lost (item 36). Each token is its own original token for Cooperation (item 49).
+     * @see docs/spec/open-questions.md item 36
+     * @see docs/spec/open-questions.md item 49
      */
     public function reward(Board $board, int $attackerId, int $tokens): Reward
     {

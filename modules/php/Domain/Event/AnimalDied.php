@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** reason: 'starved' (later also 'poisoned', 'eaten'). */
 final readonly class AnimalDied implements DomainEvent
 {
     public function __construct(

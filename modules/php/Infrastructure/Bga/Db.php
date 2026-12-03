@@ -6,15 +6,11 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Bga;
 
 use Closure;
 
-/**
- * Thin access to the BGA database helpers of the Game class, so repositories can run SQL
- * without holding the whole Game object. Only repositories use this.
- */
 final class Db
 {
     /**
-     * @param Closure(string): array $select returns a list of rows
-     * @param Closure(string): mixed $execute runs a statement
+     * @param Closure(string): array $select
+     * @param Closure(string): mixed $execute
      */
     public function __construct(
         private readonly Closure $select,

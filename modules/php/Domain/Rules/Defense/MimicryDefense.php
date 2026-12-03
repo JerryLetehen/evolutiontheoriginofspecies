@@ -8,11 +8,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\AttackRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Mimicry;
 
-/**
- * Mimicry: the owner must send the attack to another of their animals that the attacker may attack.
- * Once per turn per animal, and used up only when it redirects. No legal animal: it does nothing.
- * Two Mimicry animals may send the attack back once, never in a loop (open-questions.md, items 29, 32).
- */
+/** @see docs/spec/open-questions.md items 29, 32 */
 final class MimicryDefense implements DefenseRule
 {
     public function __construct(

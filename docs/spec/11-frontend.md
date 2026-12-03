@@ -83,6 +83,24 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - Tap a strip: zoom the card, as with traits.
 - Build: `TableView` draws the row and the lane area. After drawing, it measures where the animals and strips are and draws the lines in one SVG layer over the row. It draws again on resize and on every board change. Lanes and line paths are screen-only code in `src/ts/ui`, never rules.
 - Playing a pairwise card: tap the card, then the first animal, then the second. For Symbiosis, the first animal is the symbiont.
+- Lanes in detail: each link, in the order played, takes the highest lane where its span does not overlap a link already there. Spans that only touch at one animal may share a lane, because their lines enter that animal at different points.
+- Entry points: on each animal, lines from partners on the left enter on the left side, lines from partners on the right on the right side. On each side, the line of a deeper lane enters farther from its partner, so it does not cross the horizontal line of a shallower lane.
+
+## Table details (as built)
+
+Moved here from code comments (refactor R2).
+
+- Traits sit above the animal, the newest on top (owner, 2026-11-27).
+- The trait name text under each trait strip is off (owner, 2026-11-27): the art shows the name. The name stays in the title and aria-label for screen readers.
+- Seat order on screen: opponents first (the players after me, clockwise), my row last.
+- Tap a trait or any card to see it big. This is not a move. Same on touch and mouse.
+- Feeding: a free action (Grazing, Piracy, Hibernation) never runs on a bare tap of an animal. It always shows its button. The free actions are also in the status bar: Grazing as one button (any grazing animal will do, all red tokens are the same); Piracy and Hibernation as a button only when one animal can do it, else tap the animal.
+- Grazing uses left in a feeding turn: one per unused Grazing, never more than the tokens in the bank.
+- After a move is sent, highlights and buttons clear at once, so nothing stays clickable while the server answers. If the server refuses the move, the state shows its choices again.
+- Development with no animals: there is only one place, so the card is played at once.
+- AttackResponse: the input comes from the defense kind, not from the trait (`none` is a button, `animal` a tap on an animal, `trait` a tap on a trait of the attacked animal). One defense with a pick: the picks show at once. Several defenses: a button each, then the pick.
+- Safety: player names are typed by users, so they are always escaped before they go into HTML. Only hex colors from BGA go into styles; anything else falls back to black. Card types come from our own catalog (letters, digits, underscores).
+- The client view model copies a few server orders so it draws the same result: the first empty Fat Tissue gets a token, the last filled Fat Tissue is emptied first, and a row is renumbered 1..n like `Board::addAnimal` / `removeAnimal`.
 
 ## Open items
 

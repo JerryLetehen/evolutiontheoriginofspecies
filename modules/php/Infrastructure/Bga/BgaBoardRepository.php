@@ -17,11 +17,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\PendingAttack;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\ShareWave;
 use Closure;
 
-/**
- * Turn data lives in BGA globals, animals in the `animal` table, traits in `animal_trait`, pairwise traits
- * in `trait_link` (dbmodel.sql).
- * The only class that knows these names. Every value written to SQL is an int.
- */
 final class BgaBoardRepository implements BoardRepository
 {
     private const FIRST_PLAYER = 'first_player_id';
@@ -35,7 +30,7 @@ final class BgaBoardRepository implements BoardRepository
     private const SHARE = 'share_context';
     private const ACT = 'feeding_act';
 
-    /** @param Closure(): list<int> $playerOrder player ids, clockwise */
+    /** @param Closure(): list<int> $playerOrder */
     public function __construct(
         private readonly Globals $globals,
         private readonly Db $db,
@@ -146,8 +141,6 @@ final class BgaBoardRepository implements BoardRepository
         }
         $this->globals->set(self::ACT, $board->act->toArray());
 
-        // The table is small (one row per animal), so rewriting it is simpler than diffing.
-        // BGA runs each action in one transaction, so a failure rolls this back too.
         $this->db->exec('DELETE FROM `animal`');
         $values = array_map(
             static fn (Animal $a): string => sprintf(
@@ -167,7 +160,6 @@ final class BgaBoardRepository implements BoardRepository
             );
         }
 
-        // Trait and face ids come from our own catalog (checked against it), never from user text.
         $this->db->exec('DELETE FROM `animal_trait`');
         $traitValues = [];
         foreach ($board->animals() as $animal) {

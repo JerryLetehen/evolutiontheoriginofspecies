@@ -9,7 +9,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Camouflage;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\SharpVision;
 
-/** Camouflage: can only be attacked by a Carnivorous with Sharp Vision. */
 final class CamouflageTarget implements TargetRule
 {
     public function allows(Board $board, Animal $attacker, Animal $target): bool

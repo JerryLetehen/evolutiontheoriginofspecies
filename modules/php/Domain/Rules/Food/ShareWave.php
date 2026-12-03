@@ -4,35 +4,29 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food;
 
-/**
- * The state of one original token passing through the pairwise links. Saved between requests when
- * the owner must pick which animal gets a red token (more Communication links than tokens in the bank,
- * open-questions.md, item 48). Plain data so it can go into a BGA global.
- */
+/** @see docs/spec/open-questions.md item 48 */
 final class ShareWave
 {
     public const PICK_ANIMAL = 'animal';
     public const PICK_ORDER = 'order';
 
     /**
-     * @param list<array{int, bool}>    $queue     animals that got a token and still have to pass it on: [animal id, red]
-     * @param array{int, bool}|null     $current   the animal whose links run now
-     * @param list<int>                 $usedLinks link card ids that already fired for this token
-     * @param array<string, list<int>>  $got       trait id => animals that got a token from it (once-per-animal traits)
-     * @param list<int>                 $choice    PICK_ANIMAL: link card ids. PICK_ORDER: share rule indexes. Empty: no pick waits.
-     * @param list<int>                 $remaining share rule indexes not yet run for the current animal
+     * @param list<array{int, bool}> $queue
+     * @param array{int, bool}|null $current
+     * @param list<int> $usedLinks
+     * @param array<string, list<int>> $got
+     * @param list<int> $choice
+     * @param list<int> $remaining
      */
     public function __construct(
         public array $queue = [],
         public ?array $current = null,
         public array $remaining = [],
-        /** The share rule that runs now for the current animal. */
         public ?int $active = null,
         public array $usedLinks = [],
         public array $got = [],
         public array $choice = [],
         public string $choiceKind = '',
-        /** The token came from a free action (Piracy), so the feeding turn goes on after the picks. */
         public bool $afterFreeAction = false,
     ) {
     }

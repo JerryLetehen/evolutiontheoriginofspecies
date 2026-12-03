@@ -15,11 +15,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\AttackResolver;
 
-/**
- * Moves a pending attack on until the defender must choose, or the attack is over.
- * Shared by Attack (the attacker starts it) and Defend (the defender answers).
- * Each step is saved before its event is published, because subscribers read the saved board.
- */
 final class AttackFlow
 {
     public function __construct(
@@ -30,11 +25,6 @@ final class AttackFlow
     ) {
     }
 
-    /**
-     * Applies a defense when it is the only one and has one choice: nothing to decide.
-     * If no defense is left, the target is eaten.
-     * Returns the defender's player id if they must answer, null when the attack is over.
-     */
     public function proceed(Board $board): ?int
     {
         while ($board->attack !== null) {

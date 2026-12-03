@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** A card was played face up as a trait on an animal. face: top or bottom. food_need: the animal's new need. */
 final readonly class TraitPlayed implements DomainEvent
 {
     public function __construct(

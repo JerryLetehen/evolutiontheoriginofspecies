@@ -2,11 +2,6 @@ import type { Game } from '../Game';
 import { AnimalMark } from '../ui/TableView';
 import { traitName } from '../ui/TraitNames';
 
-/**
- * PHP state: ShareFood. A pick about food passed on by pairwise traits:
- * - order: a button per trait, "Use Communication first" / "Use Cooperation first";
- * - animal: tap the animal that gets the red token (Communication, too few tokens in the bank).
- */
 export class ShareFood {
     private active = false;
     private options: ShareFoodArgs = { kind: 'animal', fromAnimalId: 0, animalIds: [], traitIds: [] };

@@ -13,11 +13,9 @@ use Bga\Games\EvolutionTheOriginofSpecies\Game;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
 
 /**
- * Feeding phase: take one red token, attack with a Carnivorous, or use fat. All three end the turn.
- * Grazing, Piracy and Hibernation are free: the turn goes on (item 35).
- * Taking food is forced while an unfed animal can take it, but an attack or using fat may replace it
- * (open-questions.md, item 40). Passing lets hungry animals eat their fat (item 33).
- * A player without a possible move is passed by NextFeedingPlayer.
+ * @see docs/spec/open-questions.md item 35
+ * @see docs/spec/open-questions.md item 40
+ * @see docs/spec/open-questions.md item 33
  */
 class Feeding extends GameState
 {
@@ -59,7 +57,6 @@ class Feeding extends GameState
         }
         $this->game->giveExtraTime($activePlayerId);
 
-        // Communication wants more red tokens than the bank has: the same player picks who gets them.
         return $mustPick ? ShareFood::class : NextFeedingPlayer::class;
     }
 
@@ -73,7 +70,6 @@ class Feeding extends GameState
         }
         $this->game->giveExtraTime($activePlayerId);
         if ($defenderId !== null) {
-            // The defender must choose. The cursor stays on the attacker, so the feeding order goes on after.
             $this->game->gamestate->changeActivePlayer($defenderId);
 
             return AttackResponse::class;
@@ -95,7 +91,6 @@ class Feeding extends GameState
         return NextFeedingPlayer::class;
     }
 
-    /** Free action: Grazing destroys a red token in the food bank. */
     #[PossibleAction]
     public function actGraze(int $animalId, int $activePlayerId): string
     {
@@ -108,7 +103,6 @@ class Feeding extends GameState
         return ShareFood::next($step);
     }
 
-    /** Free action: Piracy takes a token from the victim and gives the pirate 1 blue. */
     #[PossibleAction]
     public function actPirate(int $pirateId, int $victimId, int $activePlayerId): string
     {
@@ -121,7 +115,6 @@ class Feeding extends GameState
         return ShareFood::next($step);
     }
 
-    /** Free action: Hibernation Ability makes the animal FED for this turn. */
     #[PossibleAction]
     public function actHibernate(int $animalId, int $activePlayerId): string
     {
@@ -146,7 +139,6 @@ class Feeding extends GameState
         return NextFeedingPlayer::class;
     }
 
-    /** A player who left attacks when it can, else feeds, else stores fat, else passes (ZombieMoves). */
     function zombie(int $playerId): string
     {
         $move = $this->game->services->zombieMoves->feeding($playerId);

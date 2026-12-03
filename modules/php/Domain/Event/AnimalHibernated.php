@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** Hibernation Ability: the animal counts as FED for this turn. Its card is turned (used). */
 final readonly class AnimalHibernated implements DomainEvent
 {
     public function __construct(

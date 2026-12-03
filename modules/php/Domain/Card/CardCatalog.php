@@ -6,17 +6,9 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Card;
 
 use InvalidArgumentException;
 
-/**
- * All card and trait data of the game, plus which traits are switched on.
- * Slices switch traits on one by one (docs/spec/12-implementation-plan.md). A card face whose
- * trait is off cannot be played as a trait. Any card can always be played as an animal.
- */
+/** @see docs/spec/12-implementation-plan.md */
 final class CardCatalog
 {
-    /**
-     * Card with no traits, only playable as an animal. It was the deck filler until slice 8 and is never
-     * dealt now. Kept so Studio tables started before slice 8 and test fakes still load.
-     */
     public const BLANK = 'blank';
 
     /** @var array<string, CardDefinition> */
@@ -29,9 +21,9 @@ final class CardCatalog
     private array $enabled = [];
 
     /**
-     * @param list<CardDefinition>  $cards
+     * @param list<CardDefinition> $cards
      * @param list<TraitDefinition> $traits
-     * @param list<string>          $enabledTraits
+     * @param list<string> $enabledTraits
      */
     public function __construct(array $cards, array $traits, array $enabledTraits)
     {
@@ -77,7 +69,6 @@ final class CardCatalog
         return isset($this->enabled[$traitId]);
     }
 
-    /** The enabled trait on this face of the card, or null. */
     public function playableTrait(string $cardId, Face $face): ?string
     {
         $traitId = $this->card($cardId)->traitAt($face);
@@ -85,7 +76,7 @@ final class CardCatalog
         return $traitId !== null && $this->isEnabled($traitId) ? $traitId : null;
     }
 
-    /** @return list<CardDefinition> cards with at least one enabled face */
+    /** @return list<CardDefinition> */
     public function playableCards(): array
     {
         return array_values(array_filter(

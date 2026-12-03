@@ -7,7 +7,6 @@ import { CardArt } from './ui/CardArt';
 import { PanelView } from './ui/PanelView';
 import { NO_SELECTION, PlayerInfo, Selection, TableView } from './ui/TableView';
 
-/** Click handlers of the state that is waiting for input. */
 interface StateInput {
     onCardClick?(cardId: number): void;
     onAnimalClick?(animalId: number): void;
@@ -30,20 +29,12 @@ export class Game {
     constructor(bga: EvolutionBga) {
         this.bga = bga;
 
-        // One state class per PHP state that needs client code. The name is the PHP class name.
         this.bga.states.register('Development', new Development(this, bga));
         this.bga.states.register('Feeding', new Feeding(this, bga));
         this.bga.states.register('AttackResponse', new AttackResponse(this, bga));
         this.bga.states.register('ShareFood', new ShareFood(this, bga));
-
-        // Uncomment to log every state change in the browser console. Remove before production.
-        // this.bga.states.logger = console.log;
     }
 
-    /**
-     * Builds the interface from the server snapshot (getAllDatas in Game.php).
-     * Called at game start and after every page refresh.
-     */
     setup(gamedatas: EvolutionTheOriginofSpeciesGamedatas): void {
         this.board = fromSnapshot(gamedatas);
         this.cardTypes = gamedatas.cardTypes ?? {};
@@ -67,7 +58,7 @@ export class Game {
         this.setupNotifications();
     }
 
-    /** Opponents first, in turn order after me. Me last, at the bottom (docs/spec/11-frontend.md). */
+    // @see docs/spec/11-frontend.md
     private seatOrder(gamedatas: EvolutionTheOriginofSpeciesGamedatas): PlayerInfo[] {
         const order = gamedatas.playerorder.map(Number);
         const start = this.meId === null ? -1 : order.indexOf(this.meId);
@@ -77,9 +68,6 @@ export class Game {
             return { id, name: p.name, color: p.color };
         });
     }
-
-    ///////////////////////////////////////////////////
-    //// Used by the state classes
 
     setInput(selection: Selection, input: StateInput): void {
         this.selection = selection;
@@ -91,11 +79,6 @@ export class Game {
         this.setInput(NO_SELECTION, {});
     }
 
-    /**
-     * Sends a move. Clears the highlights and buttons at once, so nothing stays clickable while the
-     * server answers and its notifications redraw the table. If the server refuses the move,
-     * onRefused runs so the state can show its choices again.
-     */
     send(action: string, args: Record<string, unknown>, onRefused: () => void): void {
         this.clearInput();
         this.bga.statusBar.removeActionButtons();
@@ -106,34 +89,26 @@ export class Game {
         return this.board.hand;
     }
 
-    /** Red tokens in the food bank now. */
     foodBank(): number {
         return this.board.foodBank;
     }
 
-    /** How many animals I have. */
     myAnimalCount(): number {
         return this.meId === null ? 0 : this.board.animals.filter((a) => a.ownerId === this.meId).length;
     }
 
-    /** Is the animal on the table FED right now? */
     isAnimalFed(animalId: number): boolean {
         const a = this.board.animals.find((x) => x.id === animalId);
         return a !== undefined && isFed(a);
     }
 
-    /** Static data of the card in my hand with this id. */
     cardInfo(cardId: number): CardTypeInfo | undefined {
         const card = this.board.hand.find((c) => c.id === cardId);
         return card ? this.cardTypes[card.type] : undefined;
     }
 
-    ///////////////////////////////////////////////////
-    //// Notifications. Each notif_<name> matches a bga->notify->all('<name>') call on the server.
-
     private setupNotifications(): void {
         this.bga.notifications.setupPromiseNotifications({
-            // logger: console.log,
         });
     }
 
@@ -276,8 +251,6 @@ export class Game {
     async notif_lastTurnStarted(_args: LastTurnStartedArgs): Promise<void> {
         this.dispatch({ type: 'lastTurnStarted' });
     }
-
-    ///////////////////////////////////////////////////
 
     private dispatch(event: BoardEvent): void {
         this.board = applyEvent(this.board, event);

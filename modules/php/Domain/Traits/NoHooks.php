@@ -8,7 +8,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\Dice;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\AttackRule;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
 
-/** Empty hook lists. A trait module overrides only the hooks it has. */
 abstract class NoHooks implements TraitModule
 {
     public function targetRules(): array

@@ -11,7 +11,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\ExtinctionRule;
 
-/** Extinction: unfed and poisoned animals die. Their cards (animal, traits, pairwise traits) go to the owner's discard pile. */
 final class RunExtinction
 {
     public function __construct(
@@ -22,7 +21,7 @@ final class RunExtinction
     ) {
     }
 
-    /** @return bool true if this was the last turn, so the game goes to the final score */
+    /** @return bool */
     public function run(): bool
     {
         $board = $this->boards->load();
@@ -37,7 +36,7 @@ final class RunExtinction
             $died[] = new AnimalDied($animal->ownerId, $animal->id, $reason);
         }
         $board->clearPoison();
-        $board->foodBank = 0;   // leftover red tokens are removed at the end of feeding
+        $board->foodBank = 0;
         $this->boards->save($board);
 
         foreach ($died as $event) {

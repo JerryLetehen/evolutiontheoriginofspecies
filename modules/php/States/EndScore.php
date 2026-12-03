@@ -9,7 +9,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Game;
 
 const ST_END_GAME = 99;
 
-/** Counts the final points, then ends the game. */
 class EndScore extends \Bga\GameFramework\States\GameState
 {
     function __construct(

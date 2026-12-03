@@ -2,22 +2,14 @@ import type { Game } from '../Game';
 import { AnimalMark } from '../ui/TableView';
 import { traitName } from '../ui/TraitNames';
 
-/**
- * PHP state: Development. Tap a card in your hand, then choose how to play it:
- * - as an animal: tap the place in your row (before, between or after your animals),
- * - as a trait: tap the animal it goes on,
- * - as a pairwise trait: tap the first animal, then the second (for Symbiosis the first is the symbiont).
- */
 export class Development {
     private active = false;
     private mustPlay = false;
     private targets: { [cardId: number]: { [face: string]: number[] } } = {};
     private pairTargets: { [cardId: number]: { [face: string]: { [animalId: number]: number[] } } } = {};
-    /** Pairwise trait: the first animal already picked. */
     private pairFirst: number | null = null;
     private selectedCardId: number | null = null;
     private placingFace: FaceId | null = null;
-    /** Choosing where the new animal goes in my row. */
     private placingAnimal = false;
 
     constructor(
@@ -59,7 +51,6 @@ export class Development {
         this.game.send('actPlayAnimal', { cardId, position }, () => this.show());
     }
 
-    /** With no animals there is only one place, so the card is played at once. */
     private playAsAnimal(cardId: number): void {
         if (this.game.myAnimalCount() === 0) {
             this.game.send('actPlayAnimal', { cardId, position: 1 }, () => this.show());
@@ -175,7 +166,7 @@ export class Development {
             });
             this.bga.statusBar.addActionButton(_('Cancel'), () => this.onCardClick(cardId), { color: 'secondary' });
         } else if (this.mustPlay) {
-            // No Pass button: a player with no animals must play a card first (open-questions.md, item 38).
+            // @see docs/spec/open-questions.md item 38
             this.bga.statusBar.setTitle(_('You have no animals: choose a card to play'));
         } else {
             this.bga.statusBar.addActionButton(_('Pass'), () => this.game.send('actPass', {}, () => this.show()), {

@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/**
- * Piracy: the pirate took a token from the victim (red: it was a red token, else blue) and got 1 blue.
- * outcome: 'food', 'fat' or 'lost' (the pirate could not take the blue token).
- */
 final readonly class TokenStolen implements DomainEvent
 {
     public function __construct(

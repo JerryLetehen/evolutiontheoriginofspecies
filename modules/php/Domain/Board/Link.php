@@ -7,10 +7,6 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
 use InvalidArgumentException;
 
-/**
- * A pairwise trait card between two animals of one player (Communication, Cooperation, Symbiosis).
- * For a directed trait (Symbiosis), animalA is the symbiont and animalB the protected animal.
- */
 final readonly class Link
 {
     public function __construct(
@@ -40,7 +36,6 @@ final readonly class Link
         };
     }
 
-    /** Same two animals, in any direction. */
     public function joins(int $a, int $b): bool
     {
         return $this->touches($a) && $this->touches($b);

@@ -13,10 +13,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
 
-/**
- * Development phase: play a card as an animal or as a trait, or pass.
- * A player with no animals must play a card first (open-questions.md, item 38).
- */
+/** @see docs/spec/open-questions.md item 38 */
 class Development extends GameState
 {
     function __construct(
@@ -31,10 +28,6 @@ class Development extends GameState
         );
     }
 
-    /**
-     * mustPlay hides the Pass button. Trait targets depend on the hand, so they are private:
-     * only the active player gets them, under _private.
-     */
     public function getArgs(int $activePlayerId): array
     {
         return [
@@ -65,7 +58,6 @@ class Development extends GameState
         return NextDevelopmentPlayer::class;
     }
 
-    /** A pairwise trait between two own animals. For Symbiosis, animalId is the symbiont. */
     #[PossibleAction]
     public function actPlayPairTrait(int $cardId, int $animalId, int $partnerId, string $face, int $activePlayerId): string
     {
@@ -108,7 +100,6 @@ class Development extends GameState
         return NextDevelopmentPlayer::class;
     }
 
-    /** A player who left plays its cards as animals, then passes (ZombieMoves). */
     function zombie(int $playerId): string
     {
         $move = $this->game->services->zombieMoves->development($playerId);

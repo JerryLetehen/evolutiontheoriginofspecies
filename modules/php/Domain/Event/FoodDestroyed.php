@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Event;
 
-/** Grazing destroyed 1 red token in the food bank. food_bank: tokens left. */
 final readonly class FoodDestroyed implements DomainEvent
 {
     public function __construct(

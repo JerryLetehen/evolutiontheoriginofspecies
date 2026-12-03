@@ -8,7 +8,6 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\DomainEvent;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\EventSubscriber;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 
-/** Sends each event to every subscriber, in the order given. */
 final class BgaEventBus implements EventBus
 {
     /** @param list<EventSubscriber> $subscribers */

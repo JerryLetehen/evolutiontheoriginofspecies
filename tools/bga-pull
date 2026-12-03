@@ -41,7 +41,6 @@ FORBIDDEN_TOP = {".git", ".vscode", ".kiro", "node_modules", "vendor"}
 
 
 def load_jsonc(path: Path) -> dict:
-    """Parse JSON with // and /* */ comments and trailing commas."""
     text = path.read_text(encoding="utf-8")
     out: list[str] = []
     i, in_str, esc = 0, False, False
@@ -91,7 +90,6 @@ def read_settings() -> dict:
 
 
 def clean_path(arg: str) -> str:
-    """Return a safe project-relative path or exit."""
     p = arg.strip().replace("\\", "/")
     if not p or p.startswith("/") or p.startswith("~"):
         sys.exit(f"Use a path relative to the project root: {arg!r}")
@@ -172,7 +170,6 @@ def main() -> int:
         for p in paths:
             parent = tmp / Path(p).parent
             parent.mkdir(parents=True, exist_ok=True)
-            # A leading "-" lets the batch go on if one path is missing on the server.
             lines.append(f'-get -r "{s["remote"]}/{p}" "{parent}/"')
         if args.dry_run:
             print("Plan (nothing is downloaded):")
