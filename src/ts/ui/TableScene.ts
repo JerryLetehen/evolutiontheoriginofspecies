@@ -18,6 +18,7 @@ export class TableScene {
     private readonly defs = TableScene.arrowDefs();
     private readonly center = new CenterView();
     private readonly field = create('div', 'evo-field');
+    private lastFieldWidth = 0;
     private readonly playersBox = create('div', 'evo-players');
     private readonly seats: ViewList<SeatView>;
     private readonly hand: HandView;
@@ -70,15 +71,18 @@ export class TableScene {
 
     // Called after every sync and on resize. Screen-only measuring, never rules.
     layoutLinks(): void {
-        this.markOverflow();
+        this.centerWhenWider();
         this.seats.values().forEach((seat) => seat.layoutLinks());
     }
 
-    // When the field is wider than the screen, seats stand at the left edge instead of the middle of
-    // the wide field. Otherwise a narrower seat would be centered far to the right, off the screen.
-    private markOverflow(): void {
-        setClass(this.field, 'evo-overflow', false);
-        setClass(this.field, 'evo-overflow', this.field.scrollWidth > this.field.clientWidth + 1);
+    // Seats are centered in the field. When the field gets wider than the screen, the view moves to
+    // the middle of it, so the centered seats stay in sight. After that the player scrolls by hand.
+    private centerWhenWider(): void {
+        const width = this.field.scrollWidth;
+        if (width !== this.lastFieldWidth) {
+            this.lastFieldWidth = width;
+            this.field.scrollLeft = (width - this.field.clientWidth) / 2;
+        }
     }
 
     // The bottom seat is me. A spectator sees the first seat at the bottom.

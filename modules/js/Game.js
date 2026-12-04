@@ -1282,6 +1282,7 @@ class TableScene {
         this.defs = TableScene.arrowDefs();
         this.center = new CenterView();
         this.field = create('div', 'evo-field');
+        this.lastFieldWidth = 0;
         this.playersBox = create('div', 'evo-players');
         this.seats = new ViewList(this.playersBox, () => new SeatView(art), (els) => (els.length === 0 ? [this.center.el] : [...els.slice(0, -1), this.center.el, els[els.length - 1]]));
         this.hand = new HandView(art);
@@ -1320,14 +1321,17 @@ class TableScene {
     }
     // Called after every sync and on resize. Screen-only measuring, never rules.
     layoutLinks() {
-        this.markOverflow();
+        this.centerWhenWider();
         this.seats.values().forEach((seat) => seat.layoutLinks());
     }
-    // When the field is wider than the screen, seats stand at the left edge instead of the middle of
-    // the wide field. Otherwise a narrower seat would be centered far to the right, off the screen.
-    markOverflow() {
-        setClass(this.field, 'evo-overflow', false);
-        setClass(this.field, 'evo-overflow', this.field.scrollWidth > this.field.clientWidth + 1);
+    // Seats are centered in the field. When the field gets wider than the screen, the view moves to
+    // the middle of it, so the centered seats stay in sight. After that the player scrolls by hand.
+    centerWhenWider() {
+        const width = this.field.scrollWidth;
+        if (width !== this.lastFieldWidth) {
+            this.lastFieldWidth = width;
+            this.field.scrollLeft = (width - this.field.clientWidth) / 2;
+        }
     }
     // The bottom seat is me. A spectator sees the first seat at the bottom.
     static split(input) {
@@ -1385,7 +1389,6 @@ function normalized(root) {
         el.style.removeProperty('top');
     });
     copy.querySelectorAll('.evo-link-lines').forEach((el) => el.replaceChildren());
-    copy.querySelectorAll('.evo-field').forEach((el) => el.classList.remove('evo-overflow'));
     return copy;
 }
 // Class order does not matter, only the set.

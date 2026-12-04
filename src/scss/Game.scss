@@ -139,21 +139,6 @@ $evo-strip-share: 0.2;
 // The whole playing field scrolls sideways, not the single seats (owner, 2026-12-04).
 .evo-field {
     overflow-x: auto;
-
-    // Set by TableScene when the field is wider than the screen: everything stands at the left edge.
-    &.evo-overflow {
-        .evo-player-body {
-            margin-left: 0;
-        }
-
-        .evo-player-head {
-            margin-left: 0;
-        }
-
-        .evo-center {
-            align-items: flex-start;
-        }
-    }
 }
 
 // Wide screen: a grid. TableScene gives each seat --evo-col and --evo-row from its place on the oval.
