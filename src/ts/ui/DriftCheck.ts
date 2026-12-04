@@ -23,6 +23,7 @@ function normalized(root: HTMLElement): HTMLElement {
         el.style.removeProperty('top');
     });
     copy.querySelectorAll('.evo-link-lines').forEach((el) => el.replaceChildren());
+    copy.querySelectorAll('.evo-field').forEach((el) => el.classList.remove('evo-overflow'));
     return copy;
 }
 

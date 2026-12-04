@@ -98,9 +98,10 @@ $evo-strip-share: 0.2;
     background: $evo-panel-bg;
 }
 
+// Red tokens lie in a grid, 6 columns wide at most, so the bank never gets wider than 6 tokens.
 .evo-bank-tokens {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(6, var(--evo-token));
     justify-content: center;
     gap: 3px;
     min-height: var(--evo-token);
@@ -130,6 +131,29 @@ $evo-strip-share: 0.2;
     display: flex;
     flex-direction: column;
     gap: $evo-gap;
+    // The field is as wide as its widest seat. When that is wider than the screen, .evo-field scrolls.
+    width: max-content;
+    min-width: 100%;
+}
+
+// The whole playing field scrolls sideways, not the single seats (owner, 2026-12-04).
+.evo-field {
+    overflow-x: auto;
+
+    // Set by TableScene when the field is wider than the screen: everything stands at the left edge.
+    &.evo-overflow {
+        .evo-player-body {
+            margin-left: 0;
+        }
+
+        .evo-player-head {
+            margin-left: 0;
+        }
+
+        .evo-center {
+            align-items: flex-start;
+        }
+    }
 }
 
 // Wide screen: a grid. TableScene gives each seat --evo-col and --evo-row from its place on the oval.
@@ -137,7 +161,10 @@ $evo-strip-share: 0.2;
 @media only screen and (min-width: $evo-ring-min) {
     .evo-players {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+        // Each column is as wide as its widest seat. 1fr is not used: with a max-content grid it would make
+        // all columns as wide as the widest one. Free space goes between the columns.
+        grid-template-columns: max-content max-content max-content;
+        justify-content: space-around;
         column-gap: $evo-gap;
         row-gap: 0;
         align-items: start;
@@ -161,7 +188,7 @@ $evo-strip-share: 0.2;
         }
 
         &.evo-ring-2 {
-            grid-template-columns: minmax(0, 1fr);
+            grid-template-columns: max-content;
 
             > .evo-center {
                 grid-column: 1;
@@ -174,7 +201,7 @@ $evo-strip-share: 0.2;
         }
 
         &.evo-ring-3 {
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-columns: max-content max-content;
 
             > .evo-center {
                 grid-column: 1 / -1;
@@ -190,8 +217,6 @@ $evo-strip-share: 0.2;
 
 // A seat has no box. Cards lie on the table. Only the name has a small label.
 .evo-player {
-    min-width: 0;
-
     // The turn starts with this player.
     &.evo-first .evo-player-head {
         box-shadow: 0 0 0 3px $evo-fat-token;
@@ -212,10 +237,13 @@ $evo-strip-share: 0.2;
 }
 
 // The piles stand in a column before (left of) the animals, so the seat grows sideways, not down.
+// Piles and animals are one group, centered in the seat. The piles stand next to the first animal.
 .evo-player-body {
     display: flex;
     gap: $evo-gap;
     align-items: flex-start;
+    width: max-content;
+    margin: 0 auto;
 }
 
 .evo-piles {
@@ -254,20 +282,16 @@ $evo-strip-share: 0.2;
 // Animals line up at the bottom, so traits stacked above them do not shift the cards.
 // The row scrolls sideways and never wraps, so link lines never break across rows (11-frontend.md).
 .evo-row {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
+    flex: 0 0 auto;
 }
 
-// Animals, link lanes and the line layer share one box, so they scroll together.
+// Animals, link lanes and the line layer share one box. It is as wide as its animals.
 .evo-row-inner {
     position: relative;
     width: max-content;
     min-width: 100%;
 }
 
-// Centered. The box is as wide as the row at least, so a long row still scrolls from its left edge.
 .evo-animals {
     display: flex;
     align-items: flex-end;

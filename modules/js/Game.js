@@ -1281,6 +1281,7 @@ class TableScene {
         this.root = root;
         this.defs = TableScene.arrowDefs();
         this.center = new CenterView();
+        this.field = create('div', 'evo-field');
         this.playersBox = create('div', 'evo-players');
         this.seats = new ViewList(this.playersBox, () => new SeatView(art), (els) => (els.length === 0 ? [this.center.el] : [...els.slice(0, -1), this.center.el, els[els.length - 1]]));
         this.hand = new HandView(art);
@@ -1308,16 +1309,25 @@ class TableScene {
         if (input.meId !== null) {
             this.hand.update(input);
         }
+        placeChildren(this.field, [this.playersBox]);
         placeChildren(this.root, [
-            this.defs, this.playersBox,
+            this.defs, this.field,
             ...(input.meId === null ? [] : [this.hand.el]),
         ]);
         if (measure) {
             this.layoutLinks();
         }
     }
+    // Called after every sync and on resize. Screen-only measuring, never rules.
     layoutLinks() {
+        this.markOverflow();
         this.seats.values().forEach((seat) => seat.layoutLinks());
+    }
+    // When the field is wider than the screen, seats stand at the left edge instead of the middle of
+    // the wide field. Otherwise a narrower seat would be centered far to the right, off the screen.
+    markOverflow() {
+        setClass(this.field, 'evo-overflow', false);
+        setClass(this.field, 'evo-overflow', this.field.scrollWidth > this.field.clientWidth + 1);
     }
     // The bottom seat is me. A spectator sees the first seat at the bottom.
     static split(input) {
@@ -1375,6 +1385,7 @@ function normalized(root) {
         el.style.removeProperty('top');
     });
     copy.querySelectorAll('.evo-link-lines').forEach((el) => el.replaceChildren());
+    copy.querySelectorAll('.evo-field').forEach((el) => el.classList.remove('evo-overflow'));
     return copy;
 }
 // Class order does not matter, only the set.

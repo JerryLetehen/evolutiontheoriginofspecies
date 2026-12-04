@@ -17,6 +17,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 export class TableScene {
     private readonly defs = TableScene.arrowDefs();
     private readonly center = new CenterView();
+    private readonly field = create('div', 'evo-field');
     private readonly playersBox = create('div', 'evo-players');
     private readonly seats: ViewList<SeatView>;
     private readonly hand: HandView;
@@ -57,8 +58,9 @@ export class TableScene {
         if (input.meId !== null) {
             this.hand.update(input);
         }
+        placeChildren(this.field, [this.playersBox]);
         placeChildren(this.root, [
-            this.defs, this.playersBox,
+            this.defs, this.field,
             ...(input.meId === null ? [] : [this.hand.el]),
         ]);
         if (measure) {
@@ -66,8 +68,17 @@ export class TableScene {
         }
     }
 
+    // Called after every sync and on resize. Screen-only measuring, never rules.
     layoutLinks(): void {
+        this.markOverflow();
         this.seats.values().forEach((seat) => seat.layoutLinks());
+    }
+
+    // When the field is wider than the screen, seats stand at the left edge instead of the middle of
+    // the wide field. Otherwise a narrower seat would be centered far to the right, off the screen.
+    private markOverflow(): void {
+        setClass(this.field, 'evo-overflow', false);
+        setClass(this.field, 'evo-overflow', this.field.scrollWidth > this.field.clientWidth + 1);
     }
 
     // The bottom seat is me. A spectator sees the first seat at the bottom.
