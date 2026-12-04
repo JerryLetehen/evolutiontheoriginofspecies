@@ -8,7 +8,7 @@ Client code is TypeScript (source in `src/ts`, SCSS in `src/scss`, built files c
 
 | Topic | Decision |
 |---|---|
-| Layout | My area at the bottom. Opponents above, in turn order. Each area scrolls by itself if it gets wide. |
+| Layout | My area at the bottom. Opponents above. Wide screen: seats on an oval. Narrow screen: one column. See "Seat layout" below (decided 2026-12-03). Each area scrolls by itself if it gets wide. |
 | Playing a card | Click the card in the hand, then click where it goes. Buttons choose the use: "as animal", "as top trait", "as bottom trait". |
 | Reading traits | Under each animal, show only the strip of the chosen trait. Zoom the full card on hover (mouse) or long press (touch). |
 | Orientation | Every player sees every card the same way up. Nothing is turned toward a seat, unlike the real table where each player faces their own cards. Only the face rule turns a card: a trait played from the bottom side is rotated 180 degrees (03-traits.md). That rotation is the same for all viewers. (decided 2026-11-27) |
@@ -62,6 +62,29 @@ Consequences for us:
 
 BGA already shows player panels (name, score). We add per-player counters there: cards in hand, cards in the discard pile, the first player marker (`src/ts/ui/PanelView.ts`).
 
+## Seat layout (decided 2026-12-03, owner)
+
+- Wide screen (PC monitor): my area at the bottom center. The other seats sit on an oval around the table, evenly spaced. The turn order after me runs up the right side, over the top, and down the left side (counterclockwise on screen). 2 players: the opponent at the top. 3 players: upper right, then upper left. This holds for 2 to 8 players.
+- Narrow screen (phone): one column. My area at the bottom. The next player above me, the next above that, and so on. The player right before me in turn order is at the top.
+- Deck and food bank: in the middle of the oval on a wide screen. In the column they form one bar between my area and the next player's area.
+- Every seat keeps its own sideways scroll when its animal row gets wide.
+- Draft schema: shown in chat on 2026-12-03 (seats 2 to 8, wide and narrow).
+
+## Client build and animation decisions (decided 2026-12-04, owner)
+
+- The table is a persistent scene, not a redraw. One function, `sync(state)`, creates what is new, updates what stays, removes what is gone. Setup and page reload use the same function. Replaces `render()` (slice 10 in 12-implementation-plan.md).
+- Elements are keyed by id (card id, animal id, player id). Animal ids do not change when a row is renumbered, only `position` does (checked in `BoardView.removeAnimal`).
+- Food tokens stay counts in the data. A token flight uses a temporary copy.
+- The state change decides the end state. The flight is one generic motion per kind of change (card to place, token to animal, animal leaves). The notification does not choose a special flight for each reason (eaten, poison, extinction).
+- Several tokens from one effect (for example a Cooperation chain) fly one at a time, in order.
+- A card played from a hidden hand flies face down from that player's hand pile and turns on arrival.
+- An animal that leaves a row: the others slide to close the gap.
+- Link lines are hidden during a flight and redrawn after it.
+- Owner asked for front-end best practice: small classes per object type, CSS classes for state, CSS variables for sizes, only `transform` and `opacity` animated, animations obey the BGA animation setting and reduced motion.
+- Libraries: `bga-animations` (and `bga-cards` for piles if it fits). Only BGA's own libraries are used.
+- Dice: values come from the `foodBankRolled` event (`dice`, `bonus`, `size`). The server rolls. The client only shows it.
+- Wanted from the owner's list (2026-12-03): dice animation; cards 2x; card flies to its place with its final turn; a dead animal's cards flip and go to the discard pile with a big count on it; hand pile and discard pile look different; first player marker; deck pile with a big number; blue token supply; red tokens appear in the middle; red token flies to the animal; Piracy token flies animal to animal; placeholder token images with a yellow fat token to come from the owner.
+
 ## Pairwise links (decided 2026-11-29, owner)
 
 ```
@@ -92,7 +115,7 @@ Moved here from code comments (refactor R2).
 
 - Traits sit above the animal, the newest on top (owner, 2026-11-27).
 - The trait name text under each trait strip is off (owner, 2026-11-27): the art shows the name. The name stays in the title and aria-label for screen readers.
-- Seat order on screen: opponents first (the players after me, clockwise), my row last.
+- Seat order on screen: see "Seat layout" (replaces the old "opponents first, my row last" rule, 2026-12-03).
 - Tap a trait or any card to see it big. This is not a move. Same on touch and mouse.
 - Feeding: a free action (Grazing, Piracy, Hibernation) never runs on a bare tap of an animal. It always shows its button. The free actions are also in the status bar: Grazing as one button (any grazing animal will do, all red tokens are the same); Piracy and Hibernation as a button only when one animal can do it, else tap the animal.
 - Grazing uses left in a feeding turn: one per unused Grazing, never more than the tokens in the bank.
@@ -106,7 +129,7 @@ Moved here from code comments (refactor R2).
 
 - Animal display: what is shown on an animal, and in what order. Food tokens on the animal (red, blue, yellow) and the "fed" state.
 - Attack and defense prompts: how the defender sees the choice (forced Mimicry target, Running, Tail Loss).
-- Animations: how much (card to table, food from the bank, an eaten animal).
+- Animations: decided in "Client build and animation decisions". Open: the drift check (dev-only scene comparison) is on by default until the owner says no.
 - Log texts and notification payloads.
 - Accessibility: color-blind support. Red, blue and yellow tokens need shapes or labels.
 - Sound: none for now.

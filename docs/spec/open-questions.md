@@ -57,6 +57,8 @@ Status: **Open** or **Decided**. A decided item wins over every other source. Ad
 | 51 | Grazing while a take is forced: may it destroy the last red token? | Decided 2026-12-01 (owner) | Yes. Grazing may be used while the bank has 1 token, so the bank is empty after it. It can be worth it even if it starves the player's own animals. |
 | 52 | Piracy when the pirate cannot eat the blue token (FED with no free fat, or blocked by Symbiosis). Allowed? | Decided 2026-12-01 (owner) | No. Piracy needs a pirate that can take the token: not FED, or FED with an empty Fat Tissue (like Carnivorous). |
 | 53 | Grazing when every other player has passed and all the player's animals are FED. Offer it? | Decided 2026-12-01 (owner) | No. Nobody can eat the tokens, and leftovers are thrown away at the end of feeding. Grazing is not offered, so it does not keep the player in the phase, and the game passes them. With an own hungry animal it is still offered (item 51). |
+| 54 | Table layout for the new UI: where do the seats go on a wide and a narrow screen, and where do the deck and food bank sit? | Decided 2026-12-03 (owner) | Wide: me at the bottom, others on an oval, next player at the upper right, counterclockwise. Narrow: one column, me at the bottom, next players above. Deck and food bar: center of the oval; in the column, between me and the next player. Full text in 11-frontend.md, "Seat layout". Card size (2x, never scaled down) is not decided yet. |
+| 55 | New UI: how are animations built on BGA? | Decided 2026-12-04 (owner) | Persistent scene with `sync(state)`, one notification at a time, generic flights, token counts with temporary copies. Slices 10 to 14. Full text in 11-frontend.md, "Client build and animation decisions". |
 
 ## How to close an item
 

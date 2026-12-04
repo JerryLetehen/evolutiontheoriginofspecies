@@ -383,6 +383,29 @@ Studio acceptance checklist (slice 9):
 2. Hover (or long-press) a red, blue and fat token: each shows a tooltip.
 3. Go through the "Owner" rows of `13-release-checklist.md` that are Studio checks (minified JS and CSS, spectator, replay, browsers, phone, realtime, waiting screen, dark mode).
 
+### Slices 10 to 14: New UI and animations (planned 2026-12-04)
+
+Owner idea (2026-12-03): a new table layout, bigger cards, piles, and animations. Design decisions are in 11-frontend.md ("Seat layout", "Client build and animation decisions"). Rule: the owner sees and checks each slice on Studio before the next one starts. Layout comes before motion.
+
+Why a rewrite first: `TableView.render()` rebuilds all HTML on every change, so no element lives from one state to the next, and nothing can move. BGA's intended way is a persistent scene that follows the data (gamedatas at load, one notification at a time after). See 11-frontend.md.
+
+| Slice | You see | Content |
+|---|---|---|
+| 10 Sync | Nothing new, same look | Replace `render()` with `sync(state)`. One small class per object type (seat, animal, trait strip, link strip, hand card, token group). Elements are keyed by id. State is shown by CSS classes. No `innerHTML` for game objects. Link lines are redrawn after each sync. A dev-only drift check builds a fresh scene and compares it to the live one (owner has not answered if wanted; default: yes, dev builds only). All screens of slices 0 to 9 are checked again on Studio. |
+| 11 Layout | New table | Oval seats on wide screens, one column on narrow screens (seats 2 to 8). Deck and food bar in the middle or between me and the next player. Cards 2x (not confirmed, see open-questions.md item 54). Deck pile with a big number, hand pile and discard pile per player (different icon, tilt and label), first-player marker, placeholder token images (red, blue, yellow fat). |
+| 12 Cards fly | Motion starts | Load `bga-animations` (`src/ts/libs.ts`, `.d.ts` in project root). Dice show and vanish (values come from `foodBankRolled`). Animal and trait cards fly to their place with their final turn. Opponent cards fly face down from their hand pile and flip on arrival. Parasite flies to the other player's animal. |
+| 13 Food flies | Tokens move | Red tokens appear in the middle when the bank is set. Red token flies to the animal. Blue tokens fly from a supply box, one at a time in order. Piracy: the token flies from animal to animal. |
+| 14 Death | Animals die | The animal leaves the row. Its traits and links turn face down and fly to the owner's discard pile. The pile count grows. Neighbors slide to close the gap. |
+
+Rules for slices 12 to 14:
+
+- Every animation follows `bgaAnimationsActive()` and the reduced-motion setting. With animations off the end state is the same.
+- Handlers return a promise, so BGA runs one notification at a time.
+- Only `transform` and `opacity` are animated.
+- Link lines are hidden during a flight and redrawn after it.
+- A page reload (F5) builds the final state with no animation.
+- Animations never decide a rule. They only show what the server decided.
+
 ## Zombie mode (a player who left)
 
 BGA calls `zombie()` of the current state for a player who quit or ran out of time. BGA asks for level 1 (a random legal move) or level 2 (the move with the best immediate gain), and the level is set in the Game Metadata Manager. Test it with the arrow button in the Studio debug menu, or by quitting a Friendly table as one player.
@@ -417,6 +440,11 @@ flowchart LR
   S4 --> S8[8 Full base game]
   S7 --> S8
   S8 --> S9[9 Release prep]
+  S9 --> S10[10 Sync]
+  S10 --> S11[11 Layout]
+  S11 --> S12[12 Cards fly]
+  S12 --> S13[13 Food flies]
+  S13 --> S14[14 Death]
 ```
 
 Slices 2 and 3 do not depend on each other. We can do them in either order. Slice 5 needs slice 3.
