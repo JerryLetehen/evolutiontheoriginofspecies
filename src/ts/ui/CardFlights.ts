@@ -2,7 +2,6 @@ import { ANIMATION_MS } from './AnimationTimings';
 import { CardArt } from './CardArt';
 import { buildGhost, GhostLook, turnAngles } from './GhostCard';
 import { Motion } from './Motion';
-import { TABLE_LAYOUT } from './TableLayout';
 
 // Photo of the table's card shape (art is 726 x 1063 px).
 const CARD_RATIO = 1063 / 726;
@@ -101,21 +100,52 @@ export class CardFlights {
                 { transform: `rotateY(${until}deg)` },
             ], timing),
         ];
-        if (card.kind !== 'animal') {
+        if (card.kind === 'link') {
+            // A pairwise card is a strip in its lane: the flying card is cut down to the strip on the way.
             ghost.el.classList.add('evo-ghost-clipped');
-            // The card ends tucked under the animal: only its strip stays visible.
-            // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.
-            const visible = card.kind === 'trait' ? height * TABLE_LAYOUT.traitVisibleShare : to.height;
-            animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${visible}px` }], timing));
-            if (card.face === 'bottom') {
-                animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));
-            }
+            animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${to.height}px` }], timing));
         }
+        if (card.kind !== 'animal' && card.face === 'bottom') {
+            animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));
+        }
+        // A trait card flies as a whole card and lands under the animal (and under its older trait cards).
+        const covers = card.kind === 'trait' ? this.coversOf(target) : [];
+        covers.forEach((el) => this.motion.layer().appendChild(el));
         try {
             await Promise.all(animations.map((a) => a.finished));
         } finally {
             target.classList.remove(HIDDEN);
             ghost.el.remove();
+            covers.forEach((el) => el.remove());
         }
+    }
+
+    // The flying card lies in a layer above the whole page, but a trait card must go UNDER its animal. So the
+    // cards that will lie above it (the animal and the older trait cards of the animal) are copied into the
+    // layer, on top of the flying card, exactly over the originals. The copies look the same as the originals,
+    // so the player sees the card slide in under them. They are removed when the flight ends.
+    private coversOf(target: HTMLElement): HTMLElement[] {
+        const stack = target.closest<HTMLElement>('.evo-animal-stack');
+        if (stack === null) {
+            return [];
+        }
+        const zOf = (el: HTMLElement): number => Number(getComputedStyle(el).zIndex) || 0;
+        const above = [...stack.querySelectorAll<HTMLElement>('.evo-trait, .evo-animal')]
+            .filter((el) => el !== target && zOf(el) > zOf(target));
+        return above.map((el) => {
+            const rect = el.getBoundingClientRect();
+            const copy = el.cloneNode(true) as HTMLElement;
+            copy.classList.remove(HIDDEN);
+            copy.style.position = 'absolute';
+            copy.style.margin = '0';
+            copy.style.transform = 'none';
+            copy.style.left = `${rect.left}px`;
+            copy.style.top = `${rect.top}px`;
+            copy.style.width = `${rect.width}px`;
+            copy.style.height = `${rect.height}px`;
+            copy.style.zIndex = String(zOf(el));
+            copy.style.pointerEvents = 'none';
+            return copy;
+        });
     }
 }

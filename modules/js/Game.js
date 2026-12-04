@@ -787,31 +787,6 @@ function turnAngles(look) {
     return [from, look.flip ? from + 180 : from];
 }
 
-// Distances and cuts of the cards under and around the animals. Change a number, then run `npm run build:ts`.
-// They are given to the stylesheet as CSS variables (`applyTableLayout`), and used by the line drawing.
-// @see docs/spec/11-frontend.md ("Table details")
-const TABLE_LAYOUT = {
-    // A trait card lies under its animal. This much of it shows from the top, as a share of the card height
-    // (0.2 = the top fifth, the part with the trait name). It is also how far each trait card is shifted up.
-    traitVisibleShare: 0.18,
-    // Space in pixels between the shown strips of two trait cards.
-    traitGap: 0,
-    // A pairwise card is cut to a strip in a row under the animals. This much of it shows from the top,
-    // as a share of the card height.
-    pairwiseVisibleShare: 0.18,
-    // Space in pixels between the animals and the first row of pairwise cards.
-    pairwiseGapToAnimals: 10,
-    // Space in pixels between two rows of pairwise cards.
-    pairwiseGapBetweenRows: 8,
-};
-// Sets the CSS variables the stylesheet reads. Call once, with the element that holds the table.
-function applyTableLayout(el) {
-    el.style.setProperty('--evo-trait-share', String(TABLE_LAYOUT.traitVisibleShare));
-    el.style.setProperty('--evo-trait-gap', `${TABLE_LAYOUT.traitGap}px`);
-    el.style.setProperty('--evo-link-share', String(TABLE_LAYOUT.pairwiseVisibleShare));
-    el.style.setProperty('--evo-link-gap-animals', `${TABLE_LAYOUT.pairwiseGapToAnimals}px`);
-}
-
 // Photo of the table's card shape (art is 726 x 1063 px).
 const CARD_RATIO$2 = 1063 / 726;
 const HIDDEN$3 = 'evo-flight-hidden';
@@ -885,23 +860,53 @@ class CardFlights {
                 { transform: `rotateY(${until}deg)` },
             ], timing),
         ];
-        if (card.kind !== 'animal') {
+        if (card.kind === 'link') {
+            // A pairwise card is a strip in its lane: the flying card is cut down to the strip on the way.
             ghost.el.classList.add('evo-ghost-clipped');
-            // The card ends tucked under the animal: only its strip stays visible.
-            // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.
-            const visible = card.kind === 'trait' ? height * TABLE_LAYOUT.traitVisibleShare : to.height;
-            animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${visible}px` }], timing));
-            if (card.face === 'bottom') {
-                animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));
-            }
+            animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${to.height}px` }], timing));
         }
+        if (card.kind !== 'animal' && card.face === 'bottom') {
+            animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));
+        }
+        // A trait card flies as a whole card and lands under the animal (and under its older trait cards).
+        const covers = card.kind === 'trait' ? this.coversOf(target) : [];
+        covers.forEach((el) => this.motion.layer().appendChild(el));
         try {
             await Promise.all(animations.map((a) => a.finished));
         }
         finally {
             target.classList.remove(HIDDEN$3);
             ghost.el.remove();
+            covers.forEach((el) => el.remove());
         }
+    }
+    // The flying card lies in a layer above the whole page, but a trait card must go UNDER its animal. So the
+    // cards that will lie above it (the animal and the older trait cards of the animal) are copied into the
+    // layer, on top of the flying card, exactly over the originals. The copies look the same as the originals,
+    // so the player sees the card slide in under them. They are removed when the flight ends.
+    coversOf(target) {
+        const stack = target.closest('.evo-animal-stack');
+        if (stack === null) {
+            return [];
+        }
+        const zOf = (el) => Number(getComputedStyle(el).zIndex) || 0;
+        const above = [...stack.querySelectorAll('.evo-trait, .evo-animal')]
+            .filter((el) => el !== target && zOf(el) > zOf(target));
+        return above.map((el) => {
+            const rect = el.getBoundingClientRect();
+            const copy = el.cloneNode(true);
+            copy.classList.remove(HIDDEN$3);
+            copy.style.position = 'absolute';
+            copy.style.margin = '0';
+            copy.style.transform = 'none';
+            copy.style.left = `${rect.left}px`;
+            copy.style.top = `${rect.top}px`;
+            copy.style.width = `${rect.width}px`;
+            copy.style.height = `${rect.height}px`;
+            copy.style.zIndex = String(zOf(el));
+            copy.style.pointerEvents = 'none';
+            return copy;
+        });
     }
 }
 
@@ -1053,6 +1058,31 @@ class DealFlights {
     handCards() {
         return [...this.root.querySelectorAll('.evo-hand .evo-card')];
     }
+}
+
+// Distances and cuts of the cards under and around the animals. Change a number, then run `npm run build:ts`.
+// They are given to the stylesheet as CSS variables (`applyTableLayout`), and used by the line drawing.
+// @see docs/spec/11-frontend.md ("Table details")
+const TABLE_LAYOUT = {
+    // A trait card lies under its animal. This much of it shows from the top, as a share of the card height
+    // (0.2 = the top fifth, the part with the trait name). It is also how far each trait card is shifted up.
+    traitVisibleShare: 0.18,
+    // Space in pixels between the shown strips of two trait cards.
+    traitGap: 0,
+    // A pairwise card is cut to a strip in a row under the animals. This much of it shows from the top,
+    // as a share of the card height.
+    pairwiseVisibleShare: 0.18,
+    // Space in pixels between the animals and the first row of pairwise cards.
+    pairwiseGapToAnimals: 10,
+    // Space in pixels between two rows of pairwise cards.
+    pairwiseGapBetweenRows: 8,
+};
+// Sets the CSS variables the stylesheet reads. Call once, with the element that holds the table.
+function applyTableLayout(el) {
+    el.style.setProperty('--evo-trait-share', String(TABLE_LAYOUT.traitVisibleShare));
+    el.style.setProperty('--evo-trait-gap', `${TABLE_LAYOUT.traitGap}px`);
+    el.style.setProperty('--evo-link-share', String(TABLE_LAYOUT.pairwiseVisibleShare));
+    el.style.setProperty('--evo-link-gap-animals', `${TABLE_LAYOUT.pairwiseGapToAnimals}px`);
 }
 
 const CARD_RATIO = 1063 / 726;
@@ -1332,6 +1362,8 @@ class Motion {
         if (this.layerEl === null) {
             this.layerEl = document.createElement('div');
             this.layerEl.className = 'evo-motion-layer';
+            // Copies of table cards live in this layer, so it has the same sizes as the table.
+            applyTableLayout(this.layerEl);
             document.body.appendChild(this.layerEl);
         }
         return this.layerEl;

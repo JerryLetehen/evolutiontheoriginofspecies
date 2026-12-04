@@ -22,15 +22,17 @@
   --evo-token: calc(var(--evo-card-w) * 0.19);
   --evo-pile-w: calc(var(--evo-card-w) / 2);
   --evo-pile-h: calc(var(--evo-pile-w) * 1.4642);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 8px 0;
 }
 @media only screen and (min-width: 740px) {
   #evo-table {
     --evo-card-w: 168px;
   }
+}
+#evo-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
 }
 
 .evo-center {
@@ -619,6 +621,20 @@
 }
 
 /********* Animations (slice 12) *********/
+.evo-motion-layer {
+  --evo-card-w: 128px;
+  --evo-card-h: calc(var(--evo-card-w) * 1.4642);
+  --evo-strip-h: calc(var(--evo-card-h) * var(--evo-trait-share, 0.2));
+  --evo-link-strip-h: calc(var(--evo-card-h) * var(--evo-link-share, 0.2));
+  --evo-token: calc(var(--evo-card-w) * 0.19);
+  --evo-pile-w: calc(var(--evo-card-w) / 2);
+  --evo-pile-h: calc(var(--evo-pile-w) * 1.4642);
+}
+@media only screen and (min-width: 740px) {
+  .evo-motion-layer {
+    --evo-card-w: 168px;
+  }
+}
 .evo-motion-layer {
   position: fixed;
   inset: 0;

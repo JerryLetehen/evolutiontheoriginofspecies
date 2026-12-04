@@ -39,7 +39,8 @@ $evo-strip-share: 0.2;
 
 /********* Layout *********/
 
-#evo-table {
+// The sizes of the table. The flying layer has them too, because copies of table cards live there.
+@mixin evo-sizes {
     --evo-card-w: #{$evo-card-w-phone};
     --evo-card-h: calc(var(--evo-card-w) * #{$evo-card-ratio});
     // How much of a trait card shows, and how much of a pairwise card. The shares come from TableLayout.ts
@@ -51,14 +52,18 @@ $evo-strip-share: 0.2;
     --evo-pile-w: calc(var(--evo-card-w) / 2);
     --evo-pile-h: calc(var(--evo-pile-w) * #{$evo-card-ratio});
 
+    @media only screen and (min-width: 740px) {
+        --evo-card-w: #{$evo-card-w-desktop};
+    }
+}
+
+#evo-table {
+    @include evo-sizes;
+
     display: flex;
     flex-direction: column;
     gap: $evo-gap;
     margin: $evo-gap 0;
-
-    @media only screen and (min-width: 740px) {
-        --evo-card-w: #{$evo-card-w-desktop};
-    }
 }
 
 // The middle of the table: turn, deck pile, food bank, blue token supply.
@@ -738,6 +743,8 @@ $evo-strip-share: 0.2;
 
 // Flying things live in one fixed layer over the page, so the scrolling field never cuts them off.
 .evo-motion-layer {
+    @include evo-sizes;
+
     position: fixed;
     inset: 0;
     z-index: 9000;

@@ -1,3 +1,5 @@
+import { applyTableLayout } from './TableLayout';
+
 // Shared base for animations: one overlay layer above the page, and the switch that turns
 // animations off. Animations only show what the server already decided, never a rule.
 // @see docs/spec/11-frontend.md ("Animations")
@@ -22,6 +24,8 @@ export class Motion {
         if (this.layerEl === null) {
             this.layerEl = document.createElement('div');
             this.layerEl.className = 'evo-motion-layer';
+            // Copies of table cards live in this layer, so it has the same sizes as the table.
+            applyTableLayout(this.layerEl);
             document.body.appendChild(this.layerEl);
         }
         return this.layerEl;
