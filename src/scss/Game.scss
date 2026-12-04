@@ -655,3 +655,101 @@ $evo-strip-share: 0.2;
         filter: brightness(1.08);
     }
 }
+
+/********* Animations (slice 12) *********/
+
+// Flying things live in one fixed layer over the page, so the scrolling field never cuts them off.
+.evo-motion-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+// The real card stays hidden while its flying copy is on the way.
+.evo-flight-hidden {
+    visibility: hidden;
+}
+
+// A card in flight. Its inner box turns around the vertical axis, so the other face shows on arrival.
+.evo-ghost {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+    border-radius: $evo-radius;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+    perspective: 900px;
+    transform-origin: 0 0;
+}
+
+.evo-ghost-inner {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+}
+
+.evo-ghost-face {
+    position: absolute;
+    inset: 0;
+    border-radius: $evo-radius;
+    backface-visibility: hidden;
+    background-size: cover;
+}
+
+.evo-ghost-back {
+    transform: rotateY(180deg);
+}
+
+// The front picture is the full card, anchored at the top. When the card ends under an animal,
+// the box above is cut to the strip, and a bottom trait turns the picture 180 degrees (same as .evo-strip-art).
+.evo-ghost-art {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    transform-origin: 50% 50%;
+}
+
+/********* Dice (slice 12) *********/
+
+.evo-dice-tray {
+    position: absolute;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.55);
+    transform: translate(-50%, -50%);
+}
+
+// A die is drawn with CSS (no picture): a white square with pips on a 3 x 3 grid.
+.evo-die {
+    display: grid;
+    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    width: 76px;
+    height: 76px;
+    padding: 9px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.evo-pip {
+    align-self: center;
+    justify-self: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #222;
+}
+
+.evo-dice-bonus {
+    color: #fff;
+    font-size: 36px;
+    font-weight: bold;
+}

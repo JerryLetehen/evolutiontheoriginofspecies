@@ -1,0 +1,83 @@
+import { Motion } from './Motion';
+
+const APPEAR_MS = 250;
+const HOLD_MS = 1000;
+const VANISH_MS = 250;
+
+// Pips of a die face on a 3 x 3 grid (cells 0 to 8, row by row).
+const PIPS: { [value: number]: number[] } = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8],
+};
+
+function dieElement(value: number): HTMLElement {
+    const die = document.createElement('div');
+    die.className = 'evo-die';
+    die.setAttribute('role', 'img');
+    die.setAttribute('aria-label', String(value));
+    for (const cell of PIPS[value] ?? []) {
+        const pip = document.createElement('span');
+        pip.className = 'evo-pip';
+        pip.style.gridArea = `${Math.floor(cell / 3) + 1} / ${(cell % 3) + 1}`;
+        die.appendChild(pip);
+    }
+    return die;
+}
+
+// The dice of the food bank roll: they appear over the middle of the table, stay one second, and vanish.
+// The values come from the server (foodBankRolled). The client never rolls.
+// @see docs/spec/11-frontend.md ("Animations")
+export class DiceTray {
+    constructor(
+        private readonly motion: Motion,
+        private readonly anchor: () => HTMLElement | null,
+    ) {
+    }
+
+    async show(dice: number[], bonus: number): Promise<void> {
+        if (!this.motion.enabled() || dice.length === 0) {
+            return;
+        }
+        const tray = document.createElement('div');
+        tray.className = 'evo-dice-tray';
+        dice.forEach((value) => tray.appendChild(dieElement(value)));
+        if (bonus > 0) {
+            const extra = document.createElement('span');
+            extra.className = 'evo-dice-bonus';
+            extra.textContent = `+${bonus}`;
+            tray.appendChild(extra);
+        }
+        this.place(tray);
+        this.motion.layer().appendChild(tray);
+
+        const base = 'translate(-50%, -50%)';
+        try {
+            await tray.animate([
+                { opacity: 0, transform: `${base} scale(0.5)` },
+                { opacity: 1, transform: `${base} scale(1)` },
+            ], { duration: APPEAR_MS, easing: 'ease-out', fill: 'forwards' }).finished;
+            await this.motion.wait(HOLD_MS);
+            await tray.animate([
+                { opacity: 1, transform: `${base} scale(1)` },
+                { opacity: 0, transform: `${base} scale(0.5)` },
+            ], { duration: VANISH_MS, easing: 'ease-in', fill: 'forwards' }).finished;
+        } finally {
+            tray.remove();
+        }
+    }
+
+    // Over the middle of the table, or over the middle of the screen when that is out of sight.
+    private place(tray: HTMLElement): void {
+        const rect = this.anchor()?.getBoundingClientRect();
+        const inView = rect !== undefined
+            && rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+        const x = inView && rect !== undefined ? rect.left + rect.width / 2 : window.innerWidth / 2;
+        const y = inView && rect !== undefined ? rect.top + rect.height / 2 : window.innerHeight / 2;
+        tray.style.left = `${x}px`;
+        tray.style.top = `${y}px`;
+    }
+}

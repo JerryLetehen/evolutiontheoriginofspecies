@@ -97,12 +97,21 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - An animal that leaves a row: the others slide to close the gap.
 - Link lines are hidden during a flight and redrawn after it.
 - Owner asked for front-end best practice: small classes per object type, CSS classes for state, CSS variables for sizes, only `transform` and `opacity` animated, animations obey the BGA animation setting and reduced motion.
-- Libraries: `bga-animations` (and `bga-cards` for piles if it fits). Only BGA's own libraries are used.
+- Libraries (changed 2026-12-04, slice 12): our own small code, not `bga-animations`. It uses the browser's `Element.animate` (the same base as `bga-animations`). Reasons: our scene already keeps one element per card, so a flying copy over a fixed layer is simple, and it can be checked offline in Chrome. BGA's libraries stay possible for later. The switch is `bgaAnimationsActive()` plus the system's reduced-motion setting (`Motion.enabled`).
 - Dice: values come from the `foodBankRolled` event (`dice`, `bonus`, `size`). The server rolls. The client only shows it.
 - Built in slice 10 (`src/ts/ui`): `TableScene.sync(input)` is the one entry. Views: `InfoView`, `SeatView`, `AnimalStackView` (in `AnimalView.ts`), `TraitStripView` and `LinkStripView`, `HandView`. `dom.ts` has `ViewList` (one view per key, kept while the key stays in the data) and `placeChildren`. `TableView` only handles clicks, zoom and resize. Types are in `TableTypes.ts`, shared helpers in `TableFormat.ts`.
 - No view creates its fields from constructor parameters in a field initializer. Do it in the constructor body (a field initializer runs before parameter properties under newer build targets).
 - Player names go in with `textContent`, so they cannot inject HTML.
 - Drift check: off by default. Turn it on in the browser console with `localStorage.setItem('evo_debug', '1')`, then reload. After every sync it builds a fresh scene from the same state and warns in the console (`[evolution] screen differs from a fresh build: ...`) at the first difference. Class order and measured values (strip places, lane height, line paths) are ignored.
+- Built in slice 12 (`src/ts/ui`):
+  - `Motion`: the fixed layer over the page and the on/off switch.
+  - `DiceTray`: the dice of the food bank roll appear over the center (0.25 s), stay 1 s, and vanish (0.25 s). Values come from `foodBankRolled` (`dice`, `bonus`). Drawn with CSS, no art. The bank grows after the dice are gone.
+  - `CardFlights` with `GhostCard`: a played card flies in 0.55 s from where it was to where it lands. Use: `prepare` before the scene changes, change the scene, `await run()`. The real target stays hidden (`evo-flight-hidden`) during the flight.
+  - Start: my card starts at its place in my hand. Another player's card starts at their hand pile (half size, grows on the way).
+  - Animal: my card turns over on the way and lands back side up. Another player's card is a back side already.
+  - Trait or pairwise card: it lands front side up as a strip (the box shrinks to the strip height, a bottom trait turns 180 degrees). Another player's card turns over on the way, so its face shows on arrival.
+  - A Parasite on another player's animal flies the same way, to that animal.
+  - No flight when the start or the target is not found (the card just appears).
 - Wanted from the owner's list (2026-12-03): dice animation; cards 2x; card flies to its place with its final turn; a dead animal's cards flip and go to the discard pile with a big count on it; hand pile and discard pile look different; first player marker; deck pile with a big number; blue token supply; red tokens appear in the middle; red token flies to the animal; Piracy token flies animal to animal; placeholder token images with a yellow fat token to come from the owner.
 
 ## Pairwise links (decided 2026-11-29, owner)

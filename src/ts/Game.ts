@@ -4,6 +4,9 @@ import { Development } from './States/Development';
 import { Feeding } from './States/Feeding';
 import { ShareFood } from './States/ShareFood';
 import { CardArt } from './ui/CardArt';
+import { CardFlights } from './ui/CardFlights';
+import { DiceTray } from './ui/DiceTray';
+import { Motion } from './ui/Motion';
 import { PanelView } from './ui/PanelView';
 import { NO_SELECTION, PlayerInfo, Selection } from './ui/TableTypes';
 import { TableView } from './ui/TableView';
@@ -20,6 +23,8 @@ export class Game {
     private board!: BoardState;
     private view!: TableView;
     private panels!: PanelView;
+    private flights!: CardFlights;
+    private dice!: DiceTray;
     private cardTypes: { [cardType: string]: CardTypeInfo } = {};
     private seats: PlayerInfo[] = [];
     private meId: number | null = null;
@@ -43,9 +48,14 @@ export class Game {
 
         this.panels = new PanelView(this.bga, this.seats.map((p) => p.id));
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
+        const table = document.getElementById('evo-table') as HTMLElement;
+        const art = new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en');
+        const motion = new Motion(() => this.bga.gameui.bgaAnimationsActive());
+        this.flights = new CardFlights(table, art, motion, this.meId);
+        this.dice = new DiceTray(motion, () => table.querySelector<HTMLElement>('.evo-center'));
         this.view = new TableView(
-            document.getElementById('evo-table') as HTMLElement,
-            new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en'),
+            table,
+            art,
             {
                 onCardClick: (cardId) => this.input.onCardClick?.(cardId),
                 onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
@@ -116,19 +126,27 @@ export class Game {
     }
 
     async notif_foodBankRolled(args: FoodBankRolledArgs): Promise<void> {
+        await this.dice.show(args.dice, args.bonus);
         this.dispatch({ type: 'foodBankRolled', size: args.size });
     }
 
     async notif_animalPlayed(args: AnimalPlayedArgs): Promise<void> {
-        this.dispatch({
-            type: 'animalPlayed',
-            playerId: Number(args.player_id),
-            animalId: Number(args.animal_id),
-            position: Number(args.position),
-        });
+        const playerId = Number(args.player_id);
+        const animalId = Number(args.animal_id);
+        const flight = this.flights.prepare({ kind: 'animal', playerId, cardId: animalId });
+        this.dispatch({ type: 'animalPlayed', playerId, animalId, position: Number(args.position) });
+        await flight.run();
     }
 
     async notif_traitPlayed(args: TraitPlayedArgs): Promise<void> {
+        const flight = this.flights.prepare({
+            kind: 'trait', playerId: Number(args.player_id), cardId: Number(args.card_id), cardType: args.card_type, face: args.face,
+        });
+        this.dispatchTraitPlayed(args);
+        await flight.run();
+    }
+
+    private dispatchTraitPlayed(args: TraitPlayedArgs): void {
         this.dispatch({
             type: 'traitPlayed',
             playerId: Number(args.player_id),
@@ -139,6 +157,14 @@ export class Game {
     }
 
     async notif_pairTraitPlayed(args: PairTraitPlayedArgs): Promise<void> {
+        const flight = this.flights.prepare({
+            kind: 'link', playerId: Number(args.player_id), cardId: Number(args.card_id), cardType: args.card_type, face: args.face,
+        });
+        this.dispatchPairTraitPlayed(args);
+        await flight.run();
+    }
+
+    private dispatchPairTraitPlayed(args: PairTraitPlayedArgs): void {
         this.dispatch({
             type: 'pairTraitPlayed',
             playerId: Number(args.player_id),

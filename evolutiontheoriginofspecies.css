@@ -558,3 +558,93 @@
 .notouch-device .evo-animal.evo-selectable:hover {
   filter: brightness(1.08);
 }
+
+/********* Animations (slice 12) *********/
+.evo-motion-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.evo-flight-hidden {
+  visibility: hidden;
+}
+
+.evo-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  perspective: 900px;
+  transform-origin: 0 0;
+}
+
+.evo-ghost-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.evo-ghost-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  backface-visibility: hidden;
+  background-size: cover;
+}
+
+.evo-ghost-back {
+  transform: rotateY(180deg);
+}
+
+.evo-ghost-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  transform-origin: 50% 50%;
+}
+
+/********* Dice (slice 12) *********/
+.evo-dice-tray {
+  position: absolute;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -50%);
+}
+
+.evo-die {
+  display: grid;
+  grid-template: repeat(3, 1fr)/repeat(3, 1fr);
+  width: 76px;
+  height: 76px;
+  padding: 9px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.evo-pip {
+  align-self: center;
+  justify-self: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #222;
+}
+
+.evo-dice-bonus {
+  color: #fff;
+  font-size: 36px;
+  font-weight: bold;
+}

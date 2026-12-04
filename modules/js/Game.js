@@ -701,6 +701,237 @@ class CardArt {
     }
 }
 
+// A card that flies. It has two faces, so it can turn over on the way.
+// @see docs/spec/11-frontend.md ("Animations")
+function buildGhost(look, width, height) {
+    const el = document.createElement('div');
+    el.className = 'evo-ghost';
+    el.style.width = `${width}px`;
+    el.style.height = `${height}px`;
+    const inner = document.createElement('div');
+    inner.className = 'evo-ghost-inner';
+    const front = document.createElement('div');
+    front.className = 'evo-ghost-face evo-ghost-front';
+    const art = document.createElement('div');
+    art.className = 'evo-ghost-art';
+    if (look.frontUrl === null) {
+        art.classList.add('evo-card-blank');
+    }
+    else {
+        art.style.backgroundImage = `url("${look.frontUrl}")`;
+    }
+    front.appendChild(art);
+    const back = document.createElement('div');
+    back.className = 'evo-ghost-face evo-ghost-back';
+    back.style.backgroundImage = `url("${look.backUrl}")`;
+    inner.append(front, back);
+    el.appendChild(inner);
+    return { el, inner, art };
+}
+// Angles (degrees, around the vertical axis) the inner box turns from and to.
+function turnAngles(look) {
+    const from = look.startFace === 'front' ? 0 : 180;
+    return [from, look.flip ? from + 180 : from];
+}
+
+// Photo of the table's card shape (art is 726 x 1063 px).
+const CARD_RATIO = 1063 / 726;
+const FLIGHT_MS = 550;
+const HIDDEN = 'evo-flight-hidden';
+const NO_FLIGHT = { run: () => Promise.resolve() };
+// A played card flies from my hand card, or from the other player's hand pile, to where it lands.
+// Use: `prepare` before the scene changes, then change the scene, then `await run()`.
+// @see docs/spec/11-frontend.md ("Animations")
+class CardFlights {
+    constructor(root, art, motion, meId) {
+        this.root = root;
+        this.art = art;
+        this.motion = motion;
+        this.meId = meId;
+    }
+    prepare(card) {
+        if (!this.motion.enabled()) {
+            return NO_FLIGHT;
+        }
+        const source = this.source(card);
+        if (source === null) {
+            return NO_FLIGHT;
+        }
+        return { run: () => this.fly(card, source) };
+    }
+    // Where the card starts, read before the scene changes (my hand card is removed by the change).
+    source(card) {
+        if (card.playerId === this.meId) {
+            const el = this.root.querySelector(`.evo-card[data-card-id="${card.cardId}"]`);
+            return el === null ? null : { rect: el.getBoundingClientRect(), type: el.dataset.zoomType ?? null, mine: true };
+        }
+        const pile = this.root.querySelector(`[data-player-id="${card.playerId}"] .evo-pile-hand .evo-pile-stack`);
+        return pile === null ? null : { rect: pile.getBoundingClientRect(), type: card.cardType ?? null, mine: false };
+    }
+    target(card) {
+        const selector = card.kind === 'animal'
+            ? `.evo-animal[data-animal-id="${card.cardId}"]`
+            : `[data-trait-card-id="${card.cardId}"]`;
+        return this.root.querySelector(selector);
+    }
+    look(card, type, mine) {
+        const back = this.art.back();
+        const front = type === null ? null : this.art.front(type);
+        if (card.kind === 'animal') {
+            // The animal lies back side up. My card turns over on the way. A hidden card is a back already.
+            return { frontUrl: front, backUrl: back, startFace: mine ? 'front' : 'back', flip: mine, bottom: false };
+        }
+        // A trait lies front side up. A hidden card turns over on the way.
+        return { frontUrl: front, backUrl: back, startFace: mine ? 'front' : 'back', flip: !mine, bottom: card.face === 'bottom' };
+    }
+    async fly(card, source) {
+        const target = this.target(card);
+        if (target === null) {
+            return;
+        }
+        const to = target.getBoundingClientRect();
+        const width = to.width;
+        const height = width * CARD_RATIO;
+        const ghost = buildGhost(this.look(card, source.type, source.mine), width, height);
+        const [from, until] = turnAngles(this.look(card, source.type, source.mine));
+        const scale = source.rect.width / width;
+        target.classList.add(HIDDEN);
+        this.motion.layer().appendChild(ghost.el);
+        const timing = { duration: FLIGHT_MS, easing: 'ease-in-out', fill: 'forwards' };
+        const animations = [
+            ghost.el.animate([
+                { transform: `translate(${source.rect.left}px, ${source.rect.top}px) scale(${scale})` },
+                { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
+            ], timing),
+            ghost.inner.animate([
+                { transform: `rotateY(${from}deg)` },
+                { transform: `rotateY(${until}deg)` },
+            ], timing),
+        ];
+        if (card.kind !== 'animal') {
+            // The card ends tucked under the animal: only its strip stays visible.
+            animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${to.height}px` }], timing));
+            if (card.face === 'bottom') {
+                animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));
+            }
+        }
+        try {
+            await Promise.all(animations.map((a) => a.finished));
+        }
+        finally {
+            target.classList.remove(HIDDEN);
+            ghost.el.remove();
+        }
+    }
+}
+
+const APPEAR_MS = 250;
+const HOLD_MS = 1000;
+const VANISH_MS = 250;
+// Pips of a die face on a 3 x 3 grid (cells 0 to 8, row by row).
+const PIPS = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8],
+};
+function dieElement(value) {
+    const die = document.createElement('div');
+    die.className = 'evo-die';
+    die.setAttribute('role', 'img');
+    die.setAttribute('aria-label', String(value));
+    for (const cell of PIPS[value] ?? []) {
+        const pip = document.createElement('span');
+        pip.className = 'evo-pip';
+        pip.style.gridArea = `${Math.floor(cell / 3) + 1} / ${(cell % 3) + 1}`;
+        die.appendChild(pip);
+    }
+    return die;
+}
+// The dice of the food bank roll: they appear over the middle of the table, stay one second, and vanish.
+// The values come from the server (foodBankRolled). The client never rolls.
+// @see docs/spec/11-frontend.md ("Animations")
+class DiceTray {
+    constructor(motion, anchor) {
+        this.motion = motion;
+        this.anchor = anchor;
+    }
+    async show(dice, bonus) {
+        if (!this.motion.enabled() || dice.length === 0) {
+            return;
+        }
+        const tray = document.createElement('div');
+        tray.className = 'evo-dice-tray';
+        dice.forEach((value) => tray.appendChild(dieElement(value)));
+        if (bonus > 0) {
+            const extra = document.createElement('span');
+            extra.className = 'evo-dice-bonus';
+            extra.textContent = `+${bonus}`;
+            tray.appendChild(extra);
+        }
+        this.place(tray);
+        this.motion.layer().appendChild(tray);
+        const base = 'translate(-50%, -50%)';
+        try {
+            await tray.animate([
+                { opacity: 0, transform: `${base} scale(0.5)` },
+                { opacity: 1, transform: `${base} scale(1)` },
+            ], { duration: APPEAR_MS, easing: 'ease-out', fill: 'forwards' }).finished;
+            await this.motion.wait(HOLD_MS);
+            await tray.animate([
+                { opacity: 1, transform: `${base} scale(1)` },
+                { opacity: 0, transform: `${base} scale(0.5)` },
+            ], { duration: VANISH_MS, easing: 'ease-in', fill: 'forwards' }).finished;
+        }
+        finally {
+            tray.remove();
+        }
+    }
+    // Over the middle of the table, or over the middle of the screen when that is out of sight.
+    place(tray) {
+        const rect = this.anchor()?.getBoundingClientRect();
+        const inView = rect !== undefined
+            && rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+        const x = inView && rect !== undefined ? rect.left + rect.width / 2 : window.innerWidth / 2;
+        const y = inView && rect !== undefined ? rect.top + rect.height / 2 : window.innerHeight / 2;
+        tray.style.left = `${x}px`;
+        tray.style.top = `${y}px`;
+    }
+}
+
+// Shared base for animations: one overlay layer above the page, and the switch that turns
+// animations off. Animations only show what the server already decided, never a rule.
+// @see docs/spec/11-frontend.md ("Animations")
+class Motion {
+    // `active` is BGA's "animations on" setting (gameui.bgaAnimationsActive).
+    constructor(active) {
+        this.active = active;
+        this.layerEl = null;
+    }
+    // Off when the player turned animations off (also during replays), when the system asks for
+    // reduced motion, or when the browser cannot animate.
+    enabled() {
+        if (!this.active() || typeof Element.prototype.animate !== 'function') {
+            return false;
+        }
+        return !(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+    // A fixed layer over the page, so a flying card is never cut off by the scrolling field.
+    layer() {
+        if (this.layerEl === null) {
+            this.layerEl = document.createElement('div');
+            this.layerEl.className = 'evo-motion-layer';
+            document.body.appendChild(this.layerEl);
+        }
+        return this.layerEl;
+    }
+    wait(ms) {
+        return new Promise((resolve) => window.setTimeout(resolve, ms));
+    }
+}
+
 class PanelView {
     constructor(bga, playerIds) {
         this.bga = bga;
@@ -1516,7 +1747,12 @@ class Game {
         this.seats = this.seatOrder(gamedatas);
         this.panels = new PanelView(this.bga, this.seats.map((p) => p.id));
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
-        this.view = new TableView(document.getElementById('evo-table'), new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en'), {
+        const table = document.getElementById('evo-table');
+        const art = new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en');
+        const motion = new Motion(() => this.bga.gameui.bgaAnimationsActive());
+        this.flights = new CardFlights(table, art, motion, this.meId);
+        this.dice = new DiceTray(motion, () => table.querySelector('.evo-center'));
+        this.view = new TableView(table, art, {
             onCardClick: (cardId) => this.input.onCardClick?.(cardId),
             onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
             onTraitClick: (cardId) => this.input.onTraitClick?.(cardId),
@@ -1571,17 +1807,24 @@ class Game {
         this.dispatch({ type: 'playerPassed', playerId: Number(args.player_id) });
     }
     async notif_foodBankRolled(args) {
+        await this.dice.show(args.dice, args.bonus);
         this.dispatch({ type: 'foodBankRolled', size: args.size });
     }
     async notif_animalPlayed(args) {
-        this.dispatch({
-            type: 'animalPlayed',
-            playerId: Number(args.player_id),
-            animalId: Number(args.animal_id),
-            position: Number(args.position),
-        });
+        const playerId = Number(args.player_id);
+        const animalId = Number(args.animal_id);
+        const flight = this.flights.prepare({ kind: 'animal', playerId, cardId: animalId });
+        this.dispatch({ type: 'animalPlayed', playerId, animalId, position: Number(args.position) });
+        await flight.run();
     }
     async notif_traitPlayed(args) {
+        const flight = this.flights.prepare({
+            kind: 'trait', playerId: Number(args.player_id), cardId: Number(args.card_id), cardType: args.card_type, face: args.face,
+        });
+        this.dispatchTraitPlayed(args);
+        await flight.run();
+    }
+    dispatchTraitPlayed(args) {
         this.dispatch({
             type: 'traitPlayed',
             playerId: Number(args.player_id),
@@ -1591,6 +1834,13 @@ class Game {
         });
     }
     async notif_pairTraitPlayed(args) {
+        const flight = this.flights.prepare({
+            kind: 'link', playerId: Number(args.player_id), cardId: Number(args.card_id), cardType: args.card_type, face: args.face,
+        });
+        this.dispatchPairTraitPlayed(args);
+        await flight.run();
+    }
+    dispatchPairTraitPlayed(args) {
         this.dispatch({
             type: 'pairTraitPlayed',
             playerId: Number(args.player_id),
