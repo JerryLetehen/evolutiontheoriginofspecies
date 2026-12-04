@@ -595,8 +595,7 @@
 }
 
 .evo-pile-hand .evo-pile-stack {
-  transform: rotate(-6deg);
-  box-shadow: -6px 3px 0 -1px #fff, -7px 4px 0 -1px #777, 6px 2px 0 -1px #fff, 7px 3px 0 -1px #777;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 .evo-pile-discard .evo-pile-stack {
