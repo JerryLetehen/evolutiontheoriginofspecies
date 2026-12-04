@@ -86,6 +86,7 @@ No names, no text, no personal data. Hands are not logged unless an event needs 
 | `token_stolen` | player_id, pirate_id, card_id, victim_id, victim_owner_id, red, outcome (`food`, `fat`, `lost`) |
 | `animal_hibernated` | player_id, animal_id, card_id, turn_no |
 | `animal_died` | animal_id, reason (`starved`, `poisoned`, `eaten`) |
+| `extinction` | animals (list of owner_id, animal_id, reason). One event for all animals that die at the end of a feeding phase, published after their `animal_died` events. Only for the screen: the client shows the extinction as one action. Not a stats event. |
 | `trait_used` | trait_id, animal_id |
 | `cards_dealt` | player_id, count |
 | `last_turn_started` | deck_count |

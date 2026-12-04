@@ -190,13 +190,8 @@ final class NotificationSubscriber implements EventSubscriber
                     : clienttranslate('A Scavenger of ${player_name} gets a blue token'),
                 [...$this->player($d['owner_id']), 'animal_id' => $d['animal_id'], 'to_fat' => $d['to_fat']],
             ),
-            'animal_died' => $this->notify->all(
-                'animalDied',
-                $d['reason'] === 'poisoned'
-                    ? clienttranslate('An animal of ${player_name} dies of poison')
-                    : clienttranslate('An animal of ${player_name} dies of hunger'),
-                [...$this->player($d['owner_id']), 'animal_id' => $d['animal_id'], 'reason' => $d['reason']],
-            ),
+            // One `animal_died` event per animal has no notification: the whole extinction is one `extinction` event.
+            'extinction' => $this->extinction($d),
             'cards_dealt' => $this->cardsDealt($d),
             'last_turn_started' => $this->notify->all(
                 'lastTurnStarted',
@@ -210,6 +205,36 @@ final class NotificationSubscriber implements EventSubscriber
             ),
             default => null,
         };
+    }
+
+    /**
+     * The client removes all animals in one motion (`animalsDied`, no log text). The log gets one line
+     * per player and cause (`extinctionLog`, no client handler).
+     *
+     * @param array<string, mixed> $d
+     */
+    private function extinction(array $d): void
+    {
+        $this->notify->all('animalsDied', '', ['animals' => $d['animals']]);
+
+        /** @var array<int, array<string, int>> $counts */
+        $counts = [];
+        foreach ($d['animals'] as $animal) {
+            $counts[$animal['owner_id']][$animal['reason']] = ($counts[$animal['owner_id']][$animal['reason']] ?? 0) + 1;
+        }
+        foreach ($counts as $ownerId => $byReason) {
+            foreach ($byReason as $reason => $count) {
+                $poison = $reason === 'poisoned';
+                $message = $count === 1
+                    ? ($poison
+                        ? clienttranslate('An animal of ${player_name} dies of poison')
+                        : clienttranslate('An animal of ${player_name} dies of hunger'))
+                    : ($poison
+                        ? clienttranslate('${count} animals of ${player_name} die of poison')
+                        : clienttranslate('${count} animals of ${player_name} die of hunger'));
+                $this->notify->all('extinctionLog', $message, [...$this->player($ownerId), 'count' => $count, 'reason' => $reason]);
+            }
+        }
     }
 
     /** @param array<string, mixed> $d */

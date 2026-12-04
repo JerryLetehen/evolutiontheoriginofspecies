@@ -187,8 +187,8 @@ function applyEvent(state, event) {
                 : { ...state, poisoned: [...state.poisoned, event.animalId] };
         case 'scavengerFed':
             return updateAnimal(state, event.animalId, (a) => (event.toFat ? storeFat(a, 1) : { ...a, blue: a.blue + 1 }));
-        case 'animalDied':
-            return removeAnimal(state, event.animalId, event.ownerId);
+        case 'animalsDied':
+            return event.animals.reduce((board, a) => removeAnimal(board, a.animalId, a.ownerId), state);
         case 'cardsDealt':
             return {
                 ...state,
@@ -727,6 +727,8 @@ const ANIMATION_MS = {
     // A dying animal: each card flies to the discard pile. The next card starts `deathStagger` later.
     deathFlight: t(1000),
     deathStagger: t(140),
+    // But all the cards of one player (an extinction) never start more than this far apart.
+    deathStaggerTotal: t(2000),
     // The animals that stay slide together to close the gap.
     rowSlide: t(600),
     // Dealing: every player's cards leave the deck at the same time. Inside one player's deal,
@@ -1011,8 +1013,9 @@ class DealFlights {
 const CARD_RATIO = 1063 / 726;
 const HIDDEN$1 = 'evo-flight-hidden';
 const NO_FLIGHT$1 = { run: () => Promise.resolve() };
-// A dying animal: its cards turn back side up and fly to the owner's discard pile, the count on the
-// pile grows card by card, and the neighbors slide together to close the gap.
+// Dying animals (one, or a whole extinction at once): their cards turn back side up and fly to the
+// owners' discard piles, the count on each pile grows card by card, and the animals that stay slide
+// together to close the gaps.
 // Use: `prepare` before the scene changes, then change the scene, then `await run()`.
 // @see docs/spec/11-frontend.md ("Animations")
 class DeathFlights {
@@ -1021,80 +1024,100 @@ class DeathFlights {
         this.art = art;
         this.motion = motion;
     }
-    // `linkCardIds` are the pairwise cards on this animal (the caller knows the board, the screen does not).
-    prepare(ownerId, animalId, linkCardIds) {
+    prepare(deaths) {
         if (!this.motion.enabled()) {
             return NO_FLIGHT$1;
         }
-        const card = this.root.querySelector(`.evo-animal[data-animal-id="${animalId}"]`);
-        const stack = card?.closest('.evo-animal-stack') ?? null;
-        const pile = this.pile(ownerId);
-        if (card === null || stack === null || pile === null) {
+        const groups = new Map();
+        const neighbors = new Map();
+        const rows = new Set();
+        const seenLinks = new Set();
+        for (const death of deaths) {
+            const card = this.root.querySelector(`.evo-animal[data-animal-id="${death.animalId}"]`);
+            const stack = card?.closest('.evo-animal-stack') ?? null;
+            const pile = this.pile(death.ownerId);
+            if (card === null || stack === null || pile === null) {
+                continue;
+            }
+            const group = groups.get(death.ownerId) ?? { leavers: [], countBefore: Number(pile.count.textContent) || 0 };
+            stack.querySelectorAll('.evo-trait').forEach((el) => group.leavers.push(this.leaver(el)));
+            for (const id of death.linkCardIds) {
+                // A pairwise card between two dying animals leaves once.
+                if (seenLinks.has(id)) {
+                    continue;
+                }
+                seenLinks.add(id);
+                const el = this.root.querySelector(`[data-link-card-id="${id}"]`);
+                if (el !== null) {
+                    group.leavers.push(this.leaver(el));
+                }
+            }
+            group.leavers.push({ rect: card.getBoundingClientRect(), type: null, face: 'top', strip: false });
+            groups.set(death.ownerId, group);
+            [...(stack.parentElement?.children ?? [])].forEach((el) => {
+                if (el instanceof HTMLElement && !neighbors.has(el)) {
+                    neighbors.set(el, el.getBoundingClientRect());
+                }
+            });
+            // The name label and the piles stand beside the animals in one centered group. They move too.
+            stack.closest('.evo-player')?.querySelectorAll('.evo-piles, .evo-player-head').forEach((el) => {
+                neighbors.set(el, el.getBoundingClientRect());
+            });
+            const rowInner = stack.closest('.evo-row-inner');
+            if (rowInner !== null) {
+                rows.add(rowInner);
+            }
+        }
+        if (groups.size === 0) {
             return NO_FLIGHT$1;
         }
-        const leavers = [];
-        stack.querySelectorAll('.evo-trait').forEach((el) => leavers.push(this.leaver(el, true)));
-        for (const id of linkCardIds) {
-            const el = this.root.querySelector(`[data-link-card-id="${id}"]`);
-            if (el !== null) {
-                leavers.push(this.leaver(el, true));
-            }
-        }
-        leavers.push({ rect: card.getBoundingClientRect(), type: null, face: 'top', strip: false });
-        const neighbors = new Map();
-        [...(stack.parentElement?.children ?? [])].forEach((el) => {
-            if (el !== stack && el instanceof HTMLElement) {
-                neighbors.set(el, el.getBoundingClientRect());
-            }
-        });
-        const rowInner = stack.closest('.evo-row-inner');
-        // The name label and the piles stand beside the animals in one centered group. They move too.
-        stack.closest('.evo-player')?.querySelectorAll('.evo-piles, .evo-player-head').forEach((el) => {
-            neighbors.set(el, el.getBoundingClientRect());
-        });
-        return { run: () => this.fly(ownerId, pile.before, leavers, neighbors, rowInner) };
+        return { run: () => this.fly(groups, neighbors, rows) };
     }
-    leaver(el, strip) {
+    leaver(el) {
         return {
             rect: el.getBoundingClientRect(),
             type: el.dataset.zoomType ?? null,
             face: el.dataset.zoomFace === 'bottom' ? 'bottom' : 'top',
-            strip,
+            strip: true,
         };
     }
     pile(ownerId) {
         const stack = this.root.querySelector(`[data-player-id="${ownerId}"] .evo-pile-discard .evo-pile-stack`);
         const count = stack?.querySelector('.evo-pile-count') ?? null;
-        if (stack === null || count === null) {
-            return null;
-        }
-        return { rect: stack.getBoundingClientRect(), count, before: Number(count.textContent) || 0 };
+        return stack === null || count === null ? null : { rect: stack.getBoundingClientRect(), count };
     }
-    async fly(ownerId, countBefore, leavers, neighbors, rowInner) {
-        // Read where the pile is now: the group around it moved when the row got narrower.
-        const pile = this.pile(ownerId);
-        if (pile === null) {
-            return;
-        }
-        pile.before = countBefore;
-        // The scene already shows the final count. Show the old count again, then count up as cards land.
-        const finalCount = pile.count.textContent ?? '';
-        pile.count.textContent = String(pile.before);
-        // Link lines are measured for the final row, so they stay hidden while the row closes up.
-        const lines = rowInner === null ? [] : [...rowInner.querySelectorAll('.evo-lanes, .evo-link-lines')];
+    async fly(groups, neighbors, rows) {
+        // Link lines are measured for the final rows, so they stay hidden while the rows close up.
+        const lines = [...rows].flatMap((row) => [...row.querySelectorAll('.evo-lanes, .evo-link-lines')]);
         lines.forEach((el) => el.classList.add(HIDDEN$1));
-        try {
+        const finals = new Map();
+        const flights = [this.slide(neighbors)];
+        groups.forEach((group, ownerId) => {
+            // Read where the pile is now: the group around it moved when the row got narrower.
+            const pile = this.pile(ownerId);
+            if (pile === null) {
+                return;
+            }
+            // The scene already shows the final count. Show the old count again, then count up as cards land.
+            const finalCount = pile.count.textContent ?? '';
+            finals.set(pile.count, finalCount);
+            pile.count.textContent = String(group.countBefore);
+            const step = Math.min(ANIMATION_MS.deathStagger, ANIMATION_MS.deathStaggerTotal / group.leavers.length);
             let landed = 0;
-            await Promise.all([
-                this.slide(neighbors),
-                ...leavers.map((leaver, i) => this.flyOne(leaver, pile, i).then(() => {
+            group.leavers.forEach((leaver, i) => {
+                flights.push(this.flyOne(leaver, pile, i * step).then(() => {
                     landed += 1;
-                    pile.count.textContent = String(Math.min(pile.before + landed, Number(finalCount) || pile.before + landed));
-                })),
-            ]);
+                    pile.count.textContent = String(Math.min(group.countBefore + landed, Number(finalCount) || group.countBefore + landed));
+                }));
+            });
+        });
+        try {
+            await Promise.all(flights);
         }
         finally {
-            pile.count.textContent = finalCount;
+            finals.forEach((text, count) => {
+                count.textContent = text;
+            });
             lines.forEach((el) => el.classList.remove(HIDDEN$1));
         }
     }
@@ -1114,7 +1137,7 @@ class DeathFlights {
         });
         await Promise.all(moves);
     }
-    async flyOne(leaver, pile, index) {
+    async flyOne(leaver, pile, delay) {
         const width = leaver.rect.width;
         const height = width * CARD_RATIO;
         const look = {
@@ -1130,7 +1153,7 @@ class DeathFlights {
         ghost.el.style.height = `${startHeight}px`;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;
-        const timing = { duration: ANIMATION_MS.deathFlight, delay: index * ANIMATION_MS.deathStagger, easing: 'ease-in-out', fill: 'both' };
+        const timing = { duration: ANIMATION_MS.deathFlight, delay, easing: 'ease-in-out', fill: 'both' };
         this.motion.layer().appendChild(ghost.el);
         const animations = [
             ghost.el.animate([
@@ -2376,7 +2399,7 @@ class Game {
     async notif_animalEaten(args) {
         const victimId = Number(args.victim_id);
         const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
-        const death = this.deaths.prepare(Number(args.victim_owner_id), victimId, this.linkCardsOf(victimId));
+        const death = this.deaths.prepare([{ ownerId: Number(args.victim_owner_id), animalId: victimId, linkCardIds: this.linkCardsOf(victimId) }]);
         this.dispatch({
             type: 'animalEaten',
             attackerId: Number(args.attacker_id),
@@ -2398,11 +2421,12 @@ class Game {
         this.dispatch({ type: 'scavengerFed', animalId, toFat: Boolean(args.to_fat) });
         await flight.run();
     }
-    async notif_animalDied(args) {
-        const ownerId = Number(args.player_id);
-        const animalId = Number(args.animal_id);
-        const death = this.deaths.prepare(ownerId, animalId, this.linkCardsOf(animalId));
-        this.dispatch({ type: 'animalDied', ownerId, animalId });
+    // The extinction: every animal that dies at the end of the feeding phase, as one action. All the cards
+    // leave at the same time and the rows close up together. The server sends it without a log text.
+    async notif_animalsDied(args) {
+        const animals = args.animals.map((a) => ({ ownerId: Number(a.owner_id), animalId: Number(a.animal_id) }));
+        const death = this.deaths.prepare(animals.map((a) => ({ ...a, linkCardIds: this.linkCardsOf(a.animalId) })));
+        this.dispatch({ type: 'animalsDied', animals });
         await death.run();
     }
     linkCardsOf(animalId) {

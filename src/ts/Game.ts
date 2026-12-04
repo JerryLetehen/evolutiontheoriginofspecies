@@ -272,7 +272,7 @@ export class Game {
     async notif_animalEaten(args: AnimalEatenArgs): Promise<void> {
         const victimId = Number(args.victim_id);
         const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
-        const death = this.deaths.prepare(Number(args.victim_owner_id), victimId, this.linkCardsOf(victimId));
+        const death = this.deaths.prepare([{ ownerId: Number(args.victim_owner_id), animalId: victimId, linkCardIds: this.linkCardsOf(victimId) }]);
         this.dispatch({
             type: 'animalEaten',
             attackerId: Number(args.attacker_id),
@@ -297,11 +297,12 @@ export class Game {
         await flight.run();
     }
 
-    async notif_animalDied(args: AnimalDiedArgs): Promise<void> {
-        const ownerId = Number(args.player_id);
-        const animalId = Number(args.animal_id);
-        const death = this.deaths.prepare(ownerId, animalId, this.linkCardsOf(animalId));
-        this.dispatch({ type: 'animalDied', ownerId, animalId });
+    // The extinction: every animal that dies at the end of the feeding phase, as one action. All the cards
+    // leave at the same time and the rows close up together. The server sends it without a log text.
+    async notif_animalsDied(args: AnimalsDiedArgs): Promise<void> {
+        const animals = args.animals.map((a) => ({ ownerId: Number(a.owner_id), animalId: Number(a.animal_id) }));
+        const death = this.deaths.prepare(animals.map((a) => ({ ...a, linkCardIds: this.linkCardsOf(a.animalId) })));
+        this.dispatch({ type: 'animalsDied', animals });
         await death.run();
     }
 

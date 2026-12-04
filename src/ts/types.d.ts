@@ -234,9 +234,8 @@ interface AnimalIdArgs extends PlayerArgs {
     animal_id: number;
 }
 
-interface AnimalDiedArgs extends PlayerArgs {
-    animal_id: number;
-    reason: string;
+interface AnimalsDiedArgs {
+    animals: Array<{ owner_id: number; animal_id: number; reason: string }>;
 }
 
 interface CardsDealtArgs extends PlayerArgs {

@@ -66,7 +66,7 @@ export type BoardEvent =
     | { type: 'attackerPoisoned'; animalId: number }
     | { type: 'scavengerFed'; animalId: number; toFat: boolean }
     | { type: 'fatUsed'; animalId: number; count: number }
-    | { type: 'animalDied'; ownerId: number; animalId: number }
+    | { type: 'animalsDied'; animals: Array<{ ownerId: number; animalId: number }> }
     | { type: 'cardsDealt'; playerId: number; handCount: number; deckCount: number; cards: HandCard[] }
     | { type: 'lastTurnStarted' };
 
@@ -280,8 +280,8 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
                 : { ...state, poisoned: [...state.poisoned, event.animalId] };
         case 'scavengerFed':
             return updateAnimal(state, event.animalId, (a) => (event.toFat ? storeFat(a, 1) : { ...a, blue: a.blue + 1 }));
-        case 'animalDied':
-            return removeAnimal(state, event.animalId, event.ownerId);
+        case 'animalsDied':
+            return event.animals.reduce((board, a) => removeAnimal(board, a.animalId, a.ownerId), state);
         case 'cardsDealt':
             return {
                 ...state,

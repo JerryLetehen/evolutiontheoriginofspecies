@@ -6,6 +6,7 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Application\Turn;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Link;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\AnimalDied;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\Extinction;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
@@ -41,6 +42,9 @@ final class RunExtinction
 
         foreach ($died as $event) {
             $this->events->publish($event);
+        }
+        if ($died !== []) {
+            $this->events->publish(new Extinction($died));
         }
 
         return $board->lastTurn;

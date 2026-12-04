@@ -27,6 +27,8 @@ export const ANIMATION_MS = {
     // A dying animal: each card flies to the discard pile. The next card starts `deathStagger` later.
     deathFlight: t(1000),
     deathStagger: t(140),
+    // But all the cards of one player (an extinction) never start more than this far apart.
+    deathStaggerTotal: t(2000),
     // The animals that stay slide together to close the gap.
     rowSlide: t(600),
 

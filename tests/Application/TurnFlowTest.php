@@ -189,6 +189,36 @@ final class TurnFlowTest extends TestCase
         self::assertSame(0, $game->board()->foodBank, 'leftover food is removed');
     }
 
+    public function testExtinctionIsOneEventWithEveryAnimalThatDied(): void
+    {
+        $cards = new InMemoryCardZones([]);
+        $cards->animals = [11 => [1, 2], 22 => [3]];
+        $game = new TestGame(
+            new Board([11, 22], foodBank: 3, animals: [new Animal(1, 11, 1), new Animal(2, 11, 2), new Animal(3, 22, 1)]),
+            $cards
+        );
+
+        $game->runExtinction->run();
+
+        $names = $game->events->names();
+        self::assertSame(['animal_died', 'animal_died', 'animal_died', 'extinction'], array_slice($names, -4));
+        $extinction = $game->events->events[array_key_last($game->events->events)];
+        self::assertSame(
+            [[11, 1], [11, 2], [22, 3]],
+            array_map(static fn (array $a): array => [$a['owner_id'], $a['animal_id']], $extinction->data()['animals']),
+        );
+    }
+
+    public function testNoDeathsMeansNoExtinctionEvent(): void
+    {
+        $cards = new InMemoryCardZones([]);
+        $game = new TestGame(new Board([11], foodBank: 3, animals: [new Animal(1, 11, 1, red: 1)]), $cards);
+
+        $game->runExtinction->run();
+
+        self::assertNotContains('extinction', $game->events->names());
+    }
+
     public function testDealingGoesOneCardAtATimeAndClearsFood(): void
     {
         $cards = new InMemoryCardZones([100, 101, 102, 103, 104]);
