@@ -1,12 +1,10 @@
+import { ANIMATION_MS } from './AnimationTimings';
 import { CardArt } from './CardArt';
 import { Flight } from './CardFlights';
 import { buildGhost, GhostLook, turnAngles } from './GhostCard';
 import { Motion } from './Motion';
 
 const CARD_RATIO = 1063 / 726;
-const FLIGHT_MS = 500;
-const STAGGER_MS = 70;
-const SLIDE_MS = 300;
 const HIDDEN = 'evo-flight-hidden';
 const NO_FLIGHT: Flight = { run: () => Promise.resolve() };
 
@@ -137,7 +135,7 @@ export class DeathFlights {
             if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
                 moves.push(el.animate(
                     [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
-                    { duration: SLIDE_MS, easing: 'ease-in-out' },
+                    { duration: ANIMATION_MS.rowSlide, easing: 'ease-in-out' },
                 ).finished);
             }
         });
@@ -160,7 +158,7 @@ export class DeathFlights {
         ghost.el.style.height = `${startHeight}px`;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;
-        const timing: KeyframeAnimationOptions = { duration: FLIGHT_MS, delay: index * STAGGER_MS, easing: 'ease-in-out', fill: 'both' };
+        const timing: KeyframeAnimationOptions = { duration: ANIMATION_MS.deathFlight, delay: index * ANIMATION_MS.deathStagger, easing: 'ease-in-out', fill: 'both' };
         this.motion.layer().appendChild(ghost.el);
         const animations: Animation[] = [
             ghost.el.animate([

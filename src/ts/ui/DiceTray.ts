@@ -1,8 +1,5 @@
+import { ANIMATION_MS } from './AnimationTimings';
 import { Motion } from './Motion';
-
-const APPEAR_MS = 250;
-const HOLD_MS = 1000;
-const VANISH_MS = 250;
 
 // Pips of a die face on a 3 x 3 grid (cells 0 to 8, row by row).
 const PIPS: { [value: number]: number[] } = {
@@ -64,12 +61,12 @@ export class DiceTray {
             await tray.animate([
                 { opacity: 0, transform: `${base} scale(0.5)` },
                 { opacity: 1, transform: `${base} scale(1)` },
-            ], { duration: APPEAR_MS, easing: 'ease-out', fill: 'forwards' }).finished;
-            await this.motion.wait(HOLD_MS);
+            ], { duration: ANIMATION_MS.diceAppear, easing: 'ease-out', fill: 'forwards' }).finished;
+            await this.motion.wait(ANIMATION_MS.diceHold);
             await tray.animate([
                 { opacity: 1, transform: `${base} scale(1)` },
                 { opacity: 0, transform: `${base} scale(0.5)` },
-            ], { duration: VANISH_MS, easing: 'ease-in', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.diceVanish, easing: 'ease-in', fill: 'forwards' }).finished;
         } finally {
             tray.remove();
         }

@@ -1,8 +1,8 @@
+import { ANIMATION_MS } from './AnimationTimings';
 import { CardArt } from './CardArt';
 import { Flight } from './CardFlights';
 import { Motion } from './Motion';
 
-const FLIGHT_MS = 450;
 const HIDDEN = 'evo-flight-hidden';
 const NO_FLIGHT: Flight = { run: () => Promise.resolve() };
 
@@ -41,10 +41,10 @@ export class TokenFlights {
         return {
             run: async () => {
                 const added = this.bankTokens().filter((t) => !before.has(t));
-                const step = Math.min(60, 500 / Math.max(1, added.length));
+                const step = Math.min(ANIMATION_MS.bankPopStep, ANIMATION_MS.bankPopTotal / Math.max(1, added.length));
                 await Promise.all(added.map((token, i) => token.animate(
                     [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
-                    { duration: 220, delay: i * step, easing: 'ease-out', fill: 'both' },
+                    { duration: ANIMATION_MS.bankPop, delay: i * step, easing: 'ease-out', fill: 'both' },
                 ).finished));
             },
         };
@@ -124,7 +124,7 @@ export class TokenFlights {
                 { transform: `translate(${from.left}px, ${from.top}px) scale(${scale})` },
                 { transform: `translate(${midX}px, ${midY}px) scale(1.25)`, offset: 0.5 },
                 { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
-            ], { duration: FLIGHT_MS, easing: 'ease-in-out', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.tokenFlight, easing: 'ease-in-out', fill: 'forwards' }).finished;
         } finally {
             ghost.remove();
         }

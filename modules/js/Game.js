@@ -704,6 +704,33 @@ class CardArt {
     }
 }
 
+// All animation lengths in one place. Change a number, then run `npm run build:ts`.
+// Times are in milliseconds. Raise a number to make that animation slower.
+// @see docs/spec/11-frontend.md ("Animations")
+// Multiplies every time below. 1 = as written. 0.5 = twice as fast. 2 = twice as slow.
+const SPEED_FACTOR = 1;
+const t = (ms) => Math.round(ms * SPEED_FACTOR);
+const ANIMATION_MS = {
+    // Dice (food bank roll, Running): appear, stay, vanish.
+    diceAppear: t(500),
+    diceHold: t(2000),
+    diceVanish: t(500),
+    // A played card flies from the hand (or a hand pile) to where it lands.
+    cardFlight: t(1100),
+    // A food token flies to an animal.
+    tokenFlight: t(900),
+    // A token of a new food bank pops in. Each token waits `bankPopStep` after the one before,
+    // but the whole row never takes longer than `bankPopTotal`.
+    bankPop: t(440),
+    bankPopStep: t(120),
+    bankPopTotal: t(1000),
+    // A dying animal: each card flies to the discard pile. The next card starts `deathStagger` later.
+    deathFlight: t(1000),
+    deathStagger: t(140),
+    // The animals that stay slide together to close the gap.
+    rowSlide: t(600),
+};
+
 // A card that flies. It has two faces, so it can turn over on the way.
 // @see docs/spec/11-frontend.md ("Animations")
 function buildGhost(look, width, height) {
@@ -739,7 +766,6 @@ function turnAngles(look) {
 
 // Photo of the table's card shape (art is 726 x 1063 px).
 const CARD_RATIO$1 = 1063 / 726;
-const FLIGHT_MS$2 = 550;
 const HIDDEN$2 = 'evo-flight-hidden';
 const NO_FLIGHT$2 = { run: () => Promise.resolve() };
 // A played card flies from my hand card, or from the other player's hand pile, to where it lands.
@@ -800,7 +826,7 @@ class CardFlights {
         const scale = source.rect.width / width;
         target.classList.add(HIDDEN$2);
         this.motion.layer().appendChild(ghost.el);
-        const timing = { duration: FLIGHT_MS$2, easing: 'ease-in-out', fill: 'forwards' };
+        const timing = { duration: ANIMATION_MS.cardFlight, easing: 'ease-in-out', fill: 'forwards' };
         const animations = [
             ghost.el.animate([
                 { transform: `translate(${source.rect.left}px, ${source.rect.top}px) scale(${scale})` },
@@ -829,9 +855,6 @@ class CardFlights {
 }
 
 const CARD_RATIO = 1063 / 726;
-const FLIGHT_MS$1 = 500;
-const STAGGER_MS = 70;
-const SLIDE_MS = 300;
 const HIDDEN$1 = 'evo-flight-hidden';
 const NO_FLIGHT$1 = { run: () => Promise.resolve() };
 // A dying animal: its cards turn back side up and fly to the owner's discard pile, the count on the
@@ -932,7 +955,7 @@ class DeathFlights {
             const dx = before.left - now.left;
             const dy = before.top - now.top;
             if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
-                moves.push(el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: SLIDE_MS, easing: 'ease-in-out' }).finished);
+                moves.push(el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: ANIMATION_MS.rowSlide, easing: 'ease-in-out' }).finished);
             }
         });
         await Promise.all(moves);
@@ -953,7 +976,7 @@ class DeathFlights {
         ghost.el.style.height = `${startHeight}px`;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;
-        const timing = { duration: FLIGHT_MS$1, delay: index * STAGGER_MS, easing: 'ease-in-out', fill: 'both' };
+        const timing = { duration: ANIMATION_MS.deathFlight, delay: index * ANIMATION_MS.deathStagger, easing: 'ease-in-out', fill: 'both' };
         this.motion.layer().appendChild(ghost.el);
         const animations = [
             ghost.el.animate([
@@ -977,9 +1000,6 @@ class DeathFlights {
     }
 }
 
-const APPEAR_MS = 250;
-const HOLD_MS = 1000;
-const VANISH_MS = 250;
 // Pips of a die face on a 3 x 3 grid (cells 0 to 8, row by row).
 const PIPS = {
     1: [4],
@@ -1035,12 +1055,12 @@ class DiceTray {
             await tray.animate([
                 { opacity: 0, transform: `${base} scale(0.5)` },
                 { opacity: 1, transform: `${base} scale(1)` },
-            ], { duration: APPEAR_MS, easing: 'ease-out', fill: 'forwards' }).finished;
-            await this.motion.wait(HOLD_MS);
+            ], { duration: ANIMATION_MS.diceAppear, easing: 'ease-out', fill: 'forwards' }).finished;
+            await this.motion.wait(ANIMATION_MS.diceHold);
             await tray.animate([
                 { opacity: 1, transform: `${base} scale(1)` },
                 { opacity: 0, transform: `${base} scale(0.5)` },
-            ], { duration: VANISH_MS, easing: 'ease-in', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.diceVanish, easing: 'ease-in', fill: 'forwards' }).finished;
         }
         finally {
             tray.remove();
@@ -1089,7 +1109,6 @@ class Motion {
     }
 }
 
-const FLIGHT_MS = 450;
 const HIDDEN = 'evo-flight-hidden';
 const NO_FLIGHT = { run: () => Promise.resolve() };
 function kindOf(token) {
@@ -1115,8 +1134,8 @@ class TokenFlights {
         return {
             run: async () => {
                 const added = this.bankTokens().filter((t) => !before.has(t));
-                const step = Math.min(60, 500 / Math.max(1, added.length));
-                await Promise.all(added.map((token, i) => token.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 220, delay: i * step, easing: 'ease-out', fill: 'both' }).finished));
+                const step = Math.min(ANIMATION_MS.bankPopStep, ANIMATION_MS.bankPopTotal / Math.max(1, added.length));
+                await Promise.all(added.map((token, i) => token.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: ANIMATION_MS.bankPop, delay: i * step, easing: 'ease-out', fill: 'both' }).finished));
             },
         };
     }
@@ -1191,7 +1210,7 @@ class TokenFlights {
                 { transform: `translate(${from.left}px, ${from.top}px) scale(${scale})` },
                 { transform: `translate(${midX}px, ${midY}px) scale(1.25)`, offset: 0.5 },
                 { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
-            ], { duration: FLIGHT_MS, easing: 'ease-in-out', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.tokenFlight, easing: 'ease-in-out', fill: 'forwards' }).finished;
         }
         finally {
             ghost.remove();

@@ -1,10 +1,10 @@
+import { ANIMATION_MS } from './AnimationTimings';
 import { CardArt } from './CardArt';
 import { buildGhost, GhostLook, turnAngles } from './GhostCard';
 import { Motion } from './Motion';
 
 // Photo of the table's card shape (art is 726 x 1063 px).
 const CARD_RATIO = 1063 / 726;
-const FLIGHT_MS = 550;
 const HIDDEN = 'evo-flight-hidden';
 
 export type PlayedKind = 'animal' | 'trait' | 'link';
@@ -89,7 +89,7 @@ export class CardFlights {
 
         target.classList.add(HIDDEN);
         this.motion.layer().appendChild(ghost.el);
-        const timing: KeyframeAnimationOptions = { duration: FLIGHT_MS, easing: 'ease-in-out', fill: 'forwards' };
+        const timing: KeyframeAnimationOptions = { duration: ANIMATION_MS.cardFlight, easing: 'ease-in-out', fill: 'forwards' };
         const animations: Animation[] = [
             ghost.el.animate([
                 { transform: `translate(${source.rect.left}px, ${source.rect.top}px) scale(${scale})` },

@@ -103,6 +103,7 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - No view creates its fields from constructor parameters in a field initializer. Do it in the constructor body (a field initializer runs before parameter properties under newer build targets).
 - Player names go in with `textContent`, so they cannot inject HTML.
 - Drift check: off by default. Turn it on in the browser console with `localStorage.setItem('evo_debug', '1')`, then reload. After every sync it builds a fresh scene from the same state and warns in the console (`[evolution] screen differs from a fresh build: ...`) at the first difference. Class order and measured values (strip places, lane height, line paths) are ignored.
+- Animation lengths (owner, 2026-12-04): all times are in one file, `src/ts/ui/AnimationTimings.ts`, in milliseconds. `SPEED_FACTOR` scales all of them (1 = as written, 2 = twice as slow). They are twice the first values: dice 0.5 s in, 2 s hold, 0.5 s out; a card flight 1.1 s; a token flight 0.9 s; a dying card 1 s (140 ms apart); a row slide 0.6 s. Change a number, then run `npm run build:ts`. Other numbers in the animation text below are the first values.
 - Built in slice 12 (`src/ts/ui`):
   - `Motion`: the fixed layer over the page and the on/off switch.
   - `DiceTray`: the dice of the food bank roll appear over the center (0.25 s), stay 1 s, and vanish (0.25 s). Values come from `foodBankRolled` (`dice`, `bonus`). Drawn with CSS, no art. The bank grows after the dice are gone.

@@ -1,0 +1,32 @@
+// All animation lengths in one place. Change a number, then run `npm run build:ts`.
+// Times are in milliseconds. Raise a number to make that animation slower.
+// @see docs/spec/11-frontend.md ("Animations")
+
+// Multiplies every time below. 1 = as written. 0.5 = twice as fast. 2 = twice as slow.
+export const SPEED_FACTOR = 1;
+
+const t = (ms: number): number => Math.round(ms * SPEED_FACTOR);
+
+export const ANIMATION_MS = {
+    // Dice (food bank roll, Running): appear, stay, vanish.
+    diceAppear: t(500),
+    diceHold: t(2000),
+    diceVanish: t(500),
+
+    // A played card flies from the hand (or a hand pile) to where it lands.
+    cardFlight: t(1100),
+
+    // A food token flies to an animal.
+    tokenFlight: t(900),
+    // A token of a new food bank pops in. Each token waits `bankPopStep` after the one before,
+    // but the whole row never takes longer than `bankPopTotal`.
+    bankPop: t(440),
+    bankPopStep: t(120),
+    bankPopTotal: t(1000),
+
+    // A dying animal: each card flies to the discard pile. The next card starts `deathStagger` later.
+    deathFlight: t(1000),
+    deathStagger: t(140),
+    // The animals that stay slide together to close the gap.
+    rowSlide: t(600),
+};
