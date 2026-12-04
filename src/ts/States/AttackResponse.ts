@@ -20,6 +20,7 @@ export class AttackResponse {
             targetId: Number(args.targetId),
             defenses: (args.defenses ?? []).map((d) => ({ ...d, cardId: Number(d.cardId), choices: d.choices.map(Number) })),
         };
+        this.game.showAttack(this.options.attackerId, this.options.targetId);
         this.reset();
     }
 

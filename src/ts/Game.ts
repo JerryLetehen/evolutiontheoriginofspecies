@@ -65,6 +65,7 @@ export class Game {
         this.view = new TableView(
             table,
             art,
+            motion,
             {
                 onCardClick: (cardId) => this.input.onCardClick?.(cardId),
                 onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
@@ -244,10 +245,19 @@ export class Game {
     }
 
     async notif_attackStarted(args: AttackStartedArgs): Promise<void> {
-        this.dispatch({ type: 'attackStarted', attackerId: Number(args.attacker_id) });
+        this.dispatch({ type: 'attackStarted', attackerId: Number(args.attacker_id), targetId: Number(args.target_id) });
+        // The arrow grows from the attacker to the target.
+        await this.view.attackArrowSettled();
+    }
+
+    // The state AttackResponse calls this, so the arrow is also there after a page reload.
+    showAttack(attackerId: number, targetId: number): void {
+        this.dispatch({ type: 'attackShown', attackerId, targetId });
     }
 
     async notif_defenseUsed(args: DefenseUsedArgs): Promise<void> {
+        // The arrow has been seen for a while before the defense is shown.
+        await this.view.holdAttackArrow();
         // Running rolls a die. The die shows over the defending animal, green if it escaped.
         if (Number(args.roll) > 0) {
             const animal = document.querySelector<HTMLElement>(`#evo-table .evo-animal[data-animal-id="${Number(args.animal_id)}"]`);
@@ -265,11 +275,16 @@ export class Game {
             attackerId: Number(args.attacker_id),
             blueGained: Number(args.blue_gained),
             fatGained: Number(args.fat_gained),
+            result: String(args.result),
+            newTargetId: Number(args.new_target_id),
         });
-        await flight.run();
+        // The arrow swings to a new target, or fades.
+        await Promise.all([flight.run(), this.view.attackArrowSettled()]);
     }
 
     async notif_animalEaten(args: AnimalEatenArgs): Promise<void> {
+        // The arrow has been seen for a while before the animal is eaten.
+        await this.view.holdAttackArrow();
         const victimId = Number(args.victim_id);
         const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
         const death = this.deaths.prepare([{ ownerId: Number(args.victim_owner_id), animalId: victimId, linkCardIds: this.linkCardsOf(victimId) }]);
@@ -281,8 +296,8 @@ export class Game {
             blueGained: args.blue_gained,
             fatGained: args.fat_gained ?? 0,
         });
-        // The victim's cards leave first, then the attacker gets its food.
-        await death.run();
+        // The victim's cards leave (the arrow fades at the same time), then the attacker gets its food.
+        await Promise.all([death.run(), this.view.attackArrowSettled()]);
         await flight.run();
     }
 

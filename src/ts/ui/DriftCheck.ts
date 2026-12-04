@@ -1,4 +1,5 @@
 import { CardArt } from './CardArt';
+import { Motion } from './Motion';
 import { TableScene } from './TableScene';
 import { TableInput } from './TableTypes';
 
@@ -22,7 +23,7 @@ function normalized(root: HTMLElement): HTMLElement {
         el.style.removeProperty('left');
         el.style.removeProperty('top');
     });
-    copy.querySelectorAll('.evo-link-lines').forEach((el) => el.replaceChildren());
+    copy.querySelectorAll('.evo-link-lines, .evo-attack-layer').forEach((el) => el.replaceChildren());
     return copy;
 }
 
@@ -60,7 +61,7 @@ function firstDifference(a: Element, b: Element, path: string): string | null {
 
 export function findDrift(live: HTMLElement, input: TableInput, art: CardArt): string | null {
     const probe = document.createElement('div');
-    new TableScene(probe, art).sync(input, false);
+    new TableScene(probe, art, new Motion(() => false)).sync(input, false);
     const a = normalized(live);
     const b = normalized(probe);
     if (a.children.length !== b.children.length) {

@@ -1,5 +1,7 @@
+import { AttackArrow } from './AttackArrow';
 import { CardArt } from './CardArt';
 import { CenterView } from './CenterView';
+import { Motion } from './Motion';
 import { create, placeChildren, setClass, ViewList } from './dom';
 import { HandView } from './HandView';
 import { ringClass, ringSlots } from './SeatRing';
@@ -20,13 +22,17 @@ export class TableScene {
     private readonly field = create('div', 'evo-field');
     private lastFieldWidth = 0;
     private readonly playersBox = create('div', 'evo-players');
+    private readonly attackLayer = create('div', 'evo-attack-layer');
     private readonly seats: ViewList<SeatView>;
     private readonly hand: HandView;
+    readonly arrow: AttackArrow;
 
     constructor(
         private readonly root: HTMLElement,
         art: CardArt,
+        motion: Motion,
     ) {
+        this.arrow = new AttackArrow(this.attackLayer, this.field, motion);
         this.seats = new ViewList<SeatView>(
             this.playersBox,
             () => new SeatView(art),
@@ -59,13 +65,14 @@ export class TableScene {
         if (input.meId !== null) {
             this.hand.update(input);
         }
-        placeChildren(this.field, [this.playersBox]);
+        placeChildren(this.field, [this.playersBox, this.attackLayer]);
         placeChildren(this.root, [
             this.defs, this.field,
             ...(input.meId === null ? [] : [this.hand.el]),
         ]);
         if (measure) {
             this.layoutLinks();
+            this.arrow.update(input.board.attack ?? null);
         }
     }
 
@@ -73,6 +80,7 @@ export class TableScene {
     layoutLinks(): void {
         this.centerWhenWider();
         this.seats.values().forEach((seat) => seat.layoutLinks());
+        this.arrow.relayout();
     }
 
     // Seats are centered in the field. The field grows and shrinks around its middle, so the view

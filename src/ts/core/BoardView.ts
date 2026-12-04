@@ -43,6 +43,8 @@ export interface BoardState {
     handCounts: { [playerId: number]: number };
     discardCounts: { [playerId: number]: number };
     hand: HandCard[];
+    // The attack that is going on (who attacks whom), or null. For the arrow on the screen.
+    attack: { attackerId: number; targetId: number } | null;
 }
 
 export type BoardEvent =
@@ -57,10 +59,13 @@ export type BoardEvent =
     | { type: 'tokenStolen'; pirateId: number; cardId: number; victimId: number; red: boolean; outcome: string }
     | { type: 'animalHibernated'; animalId: number; cardId: number }
     | { type: 'foodTaken'; animalId: number; foodBank: number; toFat: boolean }
-    | { type: 'attackStarted'; attackerId: number }
+    | { type: 'attackStarted'; attackerId: number; targetId: number }
+    // The state AttackResponse shows who attacks whom. It sets the same value again, and sets it after a page reload.
+    | { type: 'attackShown'; attackerId: number; targetId: number }
     | {
         type: 'defenseUsed'; animalId: number; ownerId: number; cardId: number; cardUsed: boolean;
         droppedCardId: number; foodNeed: number; attackerId: number; blueGained: number; fatGained: number;
+        result: string; newTargetId: number;
     }
     | { type: 'animalEaten'; attackerId: number; victimId: number; victimOwnerId: number; blueGained: number; fatGained: number }
     | { type: 'attackerPoisoned'; animalId: number }
@@ -88,6 +93,7 @@ export function fromSnapshot(data: EvolutionTheOriginofSpeciesGamedatas): BoardS
         handCounts: { ...data.handCounts },
         discardCounts: { ...data.discardCounts },
         hand: data.hand.map((c) => ({ ...c })),
+        attack: null,
     };
 }
 
@@ -181,6 +187,7 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
                 firstPlayerId: event.firstPlayerId,
                 foodBank: 0,
                 passed: [],
+                attack: null,
                 poisoned: [],
                 animals: state.animals.map((a) => ({
                     ...a,
@@ -242,10 +249,12 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
         case 'fatUsed':
             return updateAnimal(state, event.animalId, (a) => useFat(a, event.count));
         case 'attackStarted':
-            return updateAnimal(state, event.attackerId, (a) => ({
+            return updateAnimal({ ...state, attack: { attackerId: event.attackerId, targetId: event.targetId } }, event.attackerId, (a) => ({
                 ...a,
                 traits: a.traits.map((t) => (t.traitId === 'carnivorous' ? { ...t, used: true } : t)),
             }));
+        case 'attackShown':
+            return { ...state, attack: { attackerId: event.attackerId, targetId: event.targetId } };
         case 'defenseUsed': {
             const dropped = event.droppedCardId > 0;
             const defended = updateAnimal(state, event.animalId, (a) => ({
@@ -262,11 +271,16 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
                     discardCounts: { ...defended.discardCounts, [event.ownerId]: (defended.discardCounts[event.ownerId] ?? 0) + 1 },
                 }
                 : defended;
-            return updateAnimal(withDiscard, event.attackerId, (a) => storeFat({ ...a, blue: a.blue + event.blueGained }, event.fatGained));
+            // The arrow: a redirect aims it at the new target. An escape or a dropped trait ends the attack.
+            // A failed defense leaves it (the attack goes on).
+            const attack = event.result === 'redirected'
+                ? { attackerId: event.attackerId, targetId: event.newTargetId }
+                : event.result === 'escaped' || event.result === 'trait_dropped' ? null : withDiscard.attack;
+            return updateAnimal({ ...withDiscard, attack }, event.attackerId, (a) => storeFat({ ...a, blue: a.blue + event.blueGained }, event.fatGained));
         }
         case 'animalEaten':
             return updateAnimal(
-                removeAnimal(state, event.victimId, event.victimOwnerId),
+                removeAnimal({ ...state, attack: null }, event.victimId, event.victimOwnerId),
                 event.attackerId,
                 (a) => storeFat({
                     ...a,

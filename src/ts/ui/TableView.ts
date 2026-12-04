@@ -1,5 +1,6 @@
 import { CardArt } from './CardArt';
 import { driftCheckEnabled, findDrift } from './DriftCheck';
+import { Motion } from './Motion';
 import { safeType } from './TableFormat';
 import { TableScene } from './TableScene';
 import { TableHandlers, TableInput } from './TableTypes';
@@ -13,9 +14,10 @@ export class TableView {
     constructor(
         private readonly root: HTMLElement,
         private readonly art: CardArt,
+        motion: Motion,
         handlers: TableHandlers,
     ) {
-        this.scene = new TableScene(root, art);
+        this.scene = new TableScene(root, art, motion);
         this.zoom = document.createElement('div');
         this.zoom.className = 'evo-zoom';
         this.zoom.hidden = true;
@@ -45,6 +47,16 @@ export class TableView {
                 this.showZoom(zoomable.dataset.zoomType ?? 'blank', zoomable.dataset.zoomFace === 'bottom');
             }
         });
+    }
+
+    // Waits until the attack arrow has been fully visible for a while (the next step of the attack comes after).
+    holdAttackArrow(): Promise<void> {
+        return this.scene.arrow.hold();
+    }
+
+    // Waits until the attack arrow has finished moving or fading.
+    attackArrowSettled(): Promise<unknown> {
+        return this.scene.arrow.settled();
     }
 
     sync(input: TableInput): void {

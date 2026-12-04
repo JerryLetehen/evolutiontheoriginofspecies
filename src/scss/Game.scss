@@ -138,7 +138,46 @@ $evo-strip-share: 0.2;
 
 // The whole playing field scrolls sideways, not the single seats (owner, 2026-12-04).
 .evo-field {
+    position: relative;
     overflow-x: auto;
+}
+
+// The attack arrow (slice 16) lies over the table inside the scrolling field, so it moves with it.
+// The layer has no size. The arrow is placed with a transform from its left end (the attacker).
+.evo-attack-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    z-index: 20;
+    pointer-events: none;
+}
+
+.evo-attack-arrow {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    transform-origin: 0 50%;
+    // A white edge, so the red shows on dark and on light cards.
+    filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff);
+}
+
+.evo-attack-shaft {
+    flex: 1 1 auto;
+    height: 10px;
+    background: $evo-attack;
+}
+
+.evo-attack-head {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    background: $evo-attack;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 // Wide screen: a grid. TableScene gives each seat --evo-col and --evo-row from its place on the oval.

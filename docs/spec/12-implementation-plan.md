@@ -397,7 +397,7 @@ Why a rewrite first: `TableView.render()` rebuilds all HTML on every change, so 
 | 13 Food flies (done 2026-12-04, Studio checks passed by the owner) | Tokens move | Red tokens appear in the middle when the bank is set. Red token flies to the animal. Blue tokens fly from a supply box, one at a time in order. Piracy: the token flies from animal to animal. |
 | 14 Death (done 2026-12-04, Studio checks passed by the owner) | Animals die | The animal leaves the row. Its traits and links turn face down and fly to the owner's discard pile. The pile count grows. Neighbors slide to close the gap. |
 | 15 Dealing (built 2026-12-04, Studio checks open) | Cards come from the deck | See "Slice 15: Dealing" below. |
-| 16 Attack arrow (planned 2026-12-04, not built) | Who attacks whom | See "Slice 16: Attack arrow" below. |
+| 16 Attack arrow (built 2026-12-04, Studio checks open) | Who attacks whom | See "Slice 16: Attack arrow" below. |
 
 Rules for slices 12 to 16:
 
@@ -436,7 +436,7 @@ As built (`DealFlights`, `src/ts/ui`):
 - Lengths in `AnimationTimings.ts`: `dealFlight` 1 s, `dealGap` 0.2 s. An 8 player deal of 6 cards: 5 x 0.2 + 1 = 2 s.
 - Not checked on BGA: that a notification without a log text really gets no 500 ms minimum.
 
-### Slice 16: Attack arrow (planned 2026-12-04, owner idea, not built)
+### Slice 16: Attack arrow (built 2026-12-04, Studio checks open)
 
 Problem (owner): today a player cannot see which animal tries to eat which animal. Rule texts and the log say it, the table does not.
 
@@ -452,7 +452,16 @@ Decided with the owner (2026-12-04). The look can change later.
 - Data: the screen keeps one value, "current attack" (attacker animal, target animal). `attackStarted` sets it. `defenseUsed` with a redirect (`new_target_id`) changes the target. An escape, a dropped trait and `animalEaten` clear it. On a page reload the state arguments of `AttackResponse` (`attackerId`, `targetId`) set it. It lives in the client view model (`src/ts/core`), with a reducer test as for the other events.
 - Place: an SVG layer inside the scrolling field, so the arrow moves with the field. It is drawn again after every sync and on resize, like the link lines.
 - Times: new lines in `AnimationTimings.ts` (draw, hold, fade).
-- Check before building: that `attackStarted` always comes before the state `AttackResponse` and before `animalEaten` (also when no defense is possible), and what the other clients see for the arrow while the defender picks.
+- Checked in the code before building: `Attack.run` publishes `AttackStarted` first, then `AttackFlow.proceed` publishes `DefenseUsed` (for a defense with no choice) or `AnimalEaten`, or stops and waits in the state `AttackResponse`. A failed defense (`failed`) goes on to the next defense or the eating. The state arguments `attackerId` and `targetId` go to every client.
+
+As built (`AttackArrow`, `src/ts/ui`):
+
+- `BoardState.attack` (attacker animal, target animal, or null). `attackStarted` sets it, the state `AttackResponse` sets it again (`attackShown`, also after a reload), `defenseUsed` with `redirected` sets the new target, `escaped` and `trait_dropped` clear it, `animalEaten` clears it, `turnStarted` clears it.
+- The arrow is an HTML element (a shaft and a head, turned around its left end) in an overlay inside the scrolling field. It is placed after every table change and on resize. The tip stops 40 px before the middle of the target card.
+- `attackStarted` waits until the arrow is drawn (0.8 s). Before a defense or the eating is shown, `AttackArrow.hold` waits until the arrow has been fully drawn for 1.2 s. So with no choice for the defender the arrow is seen for about 2 s in all. While a human defender decides, the arrow just stays.
+- A redirect moves the arrow to the new target in 0.6 s. The end of the attack fades it in 0.4 s, at the same time as the victim's cards leave.
+- Lengths are in `AnimationTimings.ts` (`attackDraw`, `attackHold`, `attackRetarget`, `attackFade`).
+- With animations off the arrow just appears and disappears.
 
 ## Zombie mode (a player who left)
 

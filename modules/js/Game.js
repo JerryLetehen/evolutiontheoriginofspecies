@@ -17,6 +17,7 @@ function fromSnapshot(data) {
         handCounts: { ...data.handCounts },
         discardCounts: { ...data.discardCounts },
         hand: data.hand.map((c) => ({ ...c })),
+        attack: null,
     };
 }
 function isFed(animal) {
@@ -96,6 +97,7 @@ function applyEvent(state, event) {
                 firstPlayerId: event.firstPlayerId,
                 foodBank: 0,
                 passed: [],
+                attack: null,
                 poisoned: [],
                 animals: state.animals.map((a) => ({
                     ...a,
@@ -153,10 +155,12 @@ function applyEvent(state, event) {
         case 'fatUsed':
             return updateAnimal(state, event.animalId, (a) => useFat(a, event.count));
         case 'attackStarted':
-            return updateAnimal(state, event.attackerId, (a) => ({
+            return updateAnimal({ ...state, attack: { attackerId: event.attackerId, targetId: event.targetId } }, event.attackerId, (a) => ({
                 ...a,
                 traits: a.traits.map((t) => (t.traitId === 'carnivorous' ? { ...t, used: true } : t)),
             }));
+        case 'attackShown':
+            return { ...state, attack: { attackerId: event.attackerId, targetId: event.targetId } };
         case 'defenseUsed': {
             const dropped = event.droppedCardId > 0;
             const defended = updateAnimal(state, event.animalId, (a) => ({
@@ -173,10 +177,15 @@ function applyEvent(state, event) {
                     discardCounts: { ...defended.discardCounts, [event.ownerId]: (defended.discardCounts[event.ownerId] ?? 0) + 1 },
                 }
                 : defended;
-            return updateAnimal(withDiscard, event.attackerId, (a) => storeFat({ ...a, blue: a.blue + event.blueGained }, event.fatGained));
+            // The arrow: a redirect aims it at the new target. An escape or a dropped trait ends the attack.
+            // A failed defense leaves it (the attack goes on).
+            const attack = event.result === 'redirected'
+                ? { attackerId: event.attackerId, targetId: event.newTargetId }
+                : event.result === 'escaped' || event.result === 'trait_dropped' ? null : withDiscard.attack;
+            return updateAnimal({ ...withDiscard, attack }, event.attackerId, (a) => storeFat({ ...a, blue: a.blue + event.blueGained }, event.fatGained));
         }
         case 'animalEaten':
-            return updateAnimal(removeAnimal(state, event.victimId, event.victimOwnerId), event.attackerId, (a) => storeFat({
+            return updateAnimal(removeAnimal({ ...state, attack: null }, event.victimId, event.victimOwnerId), event.attackerId, (a) => storeFat({
                 ...a,
                 blue: a.blue + event.blueGained,
                 traits: a.traits.map((t) => (t.traitId === 'carnivorous' ? { ...t, used: true } : t)),
@@ -241,6 +250,7 @@ class AttackResponse {
             targetId: Number(args.targetId),
             defenses: (args.defenses ?? []).map((d) => ({ ...d, cardId: Number(d.cardId), choices: d.choices.map(Number) })),
         };
+        this.game.showAttack(this.options.attackerId, this.options.targetId);
         this.reset();
     }
     onLeavingState() {
@@ -731,6 +741,13 @@ const ANIMATION_MS = {
     deathStaggerTotal: t(2000),
     // The animals that stay slide together to close the gap.
     rowSlide: t(600),
+    // The attack arrow: it grows from the attacker to the target, stays at least `attackHold`
+    // (counted from when it is fully drawn) before the next step of the attack is shown, swings to a new
+    // target (Mimicry), and fades when the attack is over.
+    attackDraw: t(800),
+    attackHold: t(1200),
+    attackRetarget: t(600),
+    attackFade: t(400),
     // Dealing: every player's cards leave the deck at the same time. Inside one player's deal,
     // the next card starts `dealGap` after the one before.
     dealFlight: t(1000),
@@ -1503,6 +1520,152 @@ class ViewList {
     }
 }
 
+// The arrow is this tall. Its left end is the middle of the attacker card, so it turns around that point.
+const HEIGHT = 36;
+// The tip stops this far before the middle of the target card, so the head is easy to see on the card.
+const TIP_BACKOFF = 40;
+const MIN_LENGTH = 24;
+// A red arrow from the animal that attacks to the animal it attacks. It stays while the defender decides,
+// swings to a new target when the attack is redirected, and fades when the attack is over.
+// It lives in an overlay inside the scrolling field, so it moves with the field.
+// @see docs/spec/12-implementation-plan.md (slice 16)
+class AttackArrow {
+    constructor(overlay, field, motion) {
+        this.overlay = overlay;
+        this.field = field;
+        this.motion = motion;
+        this.el = null;
+        this.current = null;
+        this.geometry = null;
+        this.pending = Promise.resolve();
+        // When the arrow was fully drawn, so a following step can wait until it has been seen long enough.
+        this.shownAt = 0;
+    }
+    // Makes the arrow match the attack. Call after the table changed and its animals are in place.
+    update(attack) {
+        if (attack === null) {
+            this.leave();
+            return;
+        }
+        const geometry = this.measure(attack);
+        if (geometry === null) {
+            return;
+        }
+        const el = this.el;
+        if (el === null) {
+            this.appear(attack, geometry);
+        }
+        else if (this.current !== null && this.current.attackerId === attack.attackerId && this.current.targetId === attack.targetId) {
+            this.place(el, geometry);
+        }
+        else {
+            this.retarget(el, geometry);
+        }
+        this.current = attack;
+    }
+    // Draws it again at the same places (the table was resized or scrolled into a new layout).
+    relayout() {
+        if (this.el === null || this.current === null) {
+            return;
+        }
+        const geometry = this.measure(this.current);
+        if (geometry !== null) {
+            this.place(this.el, geometry);
+        }
+    }
+    // Resolves when the arrow has finished its last movement.
+    settled() {
+        return this.pending;
+    }
+    // Resolves when the arrow has been fully visible for `attackHold`. At once when there is no arrow.
+    async hold() {
+        await this.pending;
+        if (this.el === null || !this.motion.enabled()) {
+            return;
+        }
+        const wait = this.shownAt + ANIMATION_MS.attackHold - performance.now();
+        if (wait > 0) {
+            await this.motion.wait(wait);
+        }
+    }
+    appear(attack, geometry) {
+        const el = create('div', 'evo-attack-arrow');
+        el.appendChild(create('div', 'evo-attack-shaft'));
+        el.appendChild(create('div', 'evo-attack-head'));
+        el.setAttribute('aria-hidden', 'true');
+        this.place(el, geometry);
+        this.overlay.appendChild(el);
+        this.el = el;
+        this.current = attack;
+        if (!this.motion.enabled()) {
+            return;
+        }
+        this.pending = el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: ANIMATION_MS.attackDraw, easing: 'ease-out' }).finished.then(() => {
+            this.shownAt = performance.now();
+        });
+    }
+    retarget(el, geometry) {
+        const from = this.geometry;
+        this.place(el, geometry);
+        if (from === null || !this.motion.enabled()) {
+            return;
+        }
+        this.pending = el.animate([
+            { transform: from.transform, width: `${from.width}px` },
+            { transform: geometry.transform, width: `${geometry.width}px` },
+        ], { duration: ANIMATION_MS.attackRetarget, easing: 'ease-in-out' }).finished;
+    }
+    leave() {
+        const el = this.el;
+        this.el = null;
+        this.current = null;
+        this.geometry = null;
+        if (el === null) {
+            return;
+        }
+        if (!this.motion.enabled()) {
+            el.remove();
+            return;
+        }
+        this.pending = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ANIMATION_MS.attackFade, fill: 'forwards' })
+            .finished.finally(() => el.remove());
+    }
+    place(el, geometry) {
+        el.style.transform = geometry.transform;
+        el.style.width = `${geometry.width}px`;
+        this.geometry = geometry;
+    }
+    // From the middle of the attacker card to just before the middle of the target card,
+    // in the coordinates of the scrolling field.
+    measure(attack) {
+        const from = this.center(attack.attackerId);
+        const to = this.center(attack.targetId);
+        if (from === null || to === null) {
+            return null;
+        }
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const distance = Math.hypot(dx, dy);
+        const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+        return {
+            transform: `translate(${from.x}px, ${from.y - HEIGHT / 2}px) rotate(${angle}deg)`,
+            width: Math.max(MIN_LENGTH, distance - TIP_BACKOFF),
+        };
+    }
+    center(animalId) {
+        const card = this.field.querySelector(`.evo-animal[data-animal-id="${animalId}"]`);
+        if (card === null) {
+            return null;
+        }
+        const base = this.field.getBoundingClientRect();
+        const rect = card.getBoundingClientRect();
+        return {
+            x: rect.left + rect.width / 2 - base.left + this.field.scrollLeft,
+            y: rect.top + rect.height / 2 - base.top + this.field.scrollTop,
+        };
+    }
+}
+
 // A pile of card backs with a big number: the deck, a hand, or a discard pile.
 // Hand: fanned and tilted. Discard: flat and dimmed. Deck: straight stack.
 // @see docs/spec/11-frontend.md ("Piles")
@@ -1971,13 +2134,15 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 // then the next players, the center, me). On a wide screen it is a grid with the seats on an oval.
 // @see docs/spec/11-frontend.md
 class TableScene {
-    constructor(root, art) {
+    constructor(root, art, motion) {
         this.root = root;
         this.defs = TableScene.arrowDefs();
         this.center = new CenterView();
         this.field = create('div', 'evo-field');
         this.lastFieldWidth = 0;
         this.playersBox = create('div', 'evo-players');
+        this.attackLayer = create('div', 'evo-attack-layer');
+        this.arrow = new AttackArrow(this.attackLayer, this.field, motion);
         this.seats = new ViewList(this.playersBox, () => new SeatView(art), (els) => (els.length === 0 ? [this.center.el] : [...els.slice(0, -1), this.center.el, els[els.length - 1]]));
         this.hand = new HandView(art);
     }
@@ -2004,19 +2169,21 @@ class TableScene {
         if (input.meId !== null) {
             this.hand.update(input);
         }
-        placeChildren(this.field, [this.playersBox]);
+        placeChildren(this.field, [this.playersBox, this.attackLayer]);
         placeChildren(this.root, [
             this.defs, this.field,
             ...(input.meId === null ? [] : [this.hand.el]),
         ]);
         if (measure) {
             this.layoutLinks();
+            this.arrow.update(input.board.attack ?? null);
         }
     }
     // Called after every sync and on resize. Screen-only measuring, never rules.
     layoutLinks() {
         this.centerWhenWider();
         this.seats.values().forEach((seat) => seat.layoutLinks());
+        this.arrow.relayout();
     }
     // Seats are centered in the field. The field grows and shrinks around its middle, so the view
     // moves by half of the change: what the player sees stays where it is. The first time, the view
@@ -2086,7 +2253,7 @@ function normalized(root) {
         el.style.removeProperty('left');
         el.style.removeProperty('top');
     });
-    copy.querySelectorAll('.evo-link-lines').forEach((el) => el.replaceChildren());
+    copy.querySelectorAll('.evo-link-lines, .evo-attack-layer').forEach((el) => el.replaceChildren());
     return copy;
 }
 // Class order does not matter, only the set.
@@ -2121,7 +2288,7 @@ function firstDifference(a, b, path) {
 }
 function findDrift(live, input, art) {
     const probe = document.createElement('div');
-    new TableScene(probe, art).sync(input, false);
+    new TableScene(probe, art, new Motion(() => false)).sync(input, false);
     const a = normalized(live);
     const b = normalized(probe);
     if (a.children.length !== b.children.length) {
@@ -2139,10 +2306,10 @@ function findDrift(live, input, art) {
 // Click handling and the zoom layer around the table scene.
 // @see docs/spec/11-frontend.md
 class TableView {
-    constructor(root, art, handlers) {
+    constructor(root, art, motion, handlers) {
         this.root = root;
         this.art = art;
-        this.scene = new TableScene(root, art);
+        this.scene = new TableScene(root, art, motion);
         this.zoom = document.createElement('div');
         this.zoom.className = 'evo-zoom';
         this.zoom.hidden = true;
@@ -2171,6 +2338,14 @@ class TableView {
                 this.showZoom(zoomable.dataset.zoomType ?? 'blank', zoomable.dataset.zoomFace === 'bottom');
             }
         });
+    }
+    // Waits until the attack arrow has been fully visible for a while (the next step of the attack comes after).
+    holdAttackArrow() {
+        return this.scene.arrow.hold();
+    }
+    // Waits until the attack arrow has finished moving or fading.
+    attackArrowSettled() {
+        return this.scene.arrow.settled();
     }
     sync(input) {
         this.scene.sync(input);
@@ -2222,7 +2397,7 @@ class Game {
         this.deaths = new DeathFlights(table, art, motion);
         this.dealing = new DealFlights(table, art, motion, this.meId);
         this.dice = new DiceTray(motion, () => table.querySelector('.evo-center'));
-        this.view = new TableView(table, art, {
+        this.view = new TableView(table, art, motion, {
             onCardClick: (cardId) => this.input.onCardClick?.(cardId),
             onAnimalClick: (animalId) => this.input.onAnimalClick?.(animalId),
             onTraitClick: (cardId) => this.input.onTraitClick?.(cardId),
@@ -2373,9 +2548,17 @@ class Game {
         this.dispatch({ type: 'fatUsed', animalId: Number(args.animal_id), count: Number(args.count) });
     }
     async notif_attackStarted(args) {
-        this.dispatch({ type: 'attackStarted', attackerId: Number(args.attacker_id) });
+        this.dispatch({ type: 'attackStarted', attackerId: Number(args.attacker_id), targetId: Number(args.target_id) });
+        // The arrow grows from the attacker to the target.
+        await this.view.attackArrowSettled();
+    }
+    // The state AttackResponse calls this, so the arrow is also there after a page reload.
+    showAttack(attackerId, targetId) {
+        this.dispatch({ type: 'attackShown', attackerId, targetId });
     }
     async notif_defenseUsed(args) {
+        // The arrow has been seen for a while before the defense is shown.
+        await this.view.holdAttackArrow();
         // Running rolls a die. The die shows over the defending animal, green if it escaped.
         if (Number(args.roll) > 0) {
             const animal = document.querySelector(`#evo-table .evo-animal[data-animal-id="${Number(args.animal_id)}"]`);
@@ -2393,10 +2576,15 @@ class Game {
             attackerId: Number(args.attacker_id),
             blueGained: Number(args.blue_gained),
             fatGained: Number(args.fat_gained),
+            result: String(args.result),
+            newTargetId: Number(args.new_target_id),
         });
-        await flight.run();
+        // The arrow swings to a new target, or fades.
+        await Promise.all([flight.run(), this.view.attackArrowSettled()]);
     }
     async notif_animalEaten(args) {
+        // The arrow has been seen for a while before the animal is eaten.
+        await this.view.holdAttackArrow();
         const victimId = Number(args.victim_id);
         const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
         const death = this.deaths.prepare([{ ownerId: Number(args.victim_owner_id), animalId: victimId, linkCardIds: this.linkCardsOf(victimId) }]);
@@ -2408,8 +2596,8 @@ class Game {
             blueGained: args.blue_gained,
             fatGained: args.fat_gained ?? 0,
         });
-        // The victim's cards leave first, then the attacker gets its food.
-        await death.run();
+        // The victim's cards leave (the arrow fades at the same time), then the attacker gets its food.
+        await Promise.all([death.run(), this.view.attackArrowSettled()]);
         await flight.run();
     }
     async notif_attackerPoisoned(args) {

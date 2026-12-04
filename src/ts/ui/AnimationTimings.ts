@@ -32,6 +32,14 @@ export const ANIMATION_MS = {
     // The animals that stay slide together to close the gap.
     rowSlide: t(600),
 
+    // The attack arrow: it grows from the attacker to the target, stays at least `attackHold`
+    // (counted from when it is fully drawn) before the next step of the attack is shown, swings to a new
+    // target (Mimicry), and fades when the attack is over.
+    attackDraw: t(800),
+    attackHold: t(1200),
+    attackRetarget: t(600),
+    attackFade: t(400),
+
     // Dealing: every player's cards leave the deck at the same time. Inside one player's deal,
     // the next card starts `dealGap` after the one before.
     dealFlight: t(1000),
