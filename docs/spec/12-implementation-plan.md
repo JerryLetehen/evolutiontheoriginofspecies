@@ -383,7 +383,7 @@ Studio acceptance checklist (slice 9):
 2. Hover (or long-press) a red, blue and fat token: each shows a tooltip.
 3. Go through the "Owner" rows of `13-release-checklist.md` that are Studio checks (minified JS and CSS, spectator, replay, browsers, phone, realtime, waiting screen, dark mode).
 
-### Slices 10 to 15: New UI and animations (planned 2026-12-04)
+### Slices 10 to 16: New UI and animations (planned 2026-12-04)
 
 Owner idea (2026-12-03): a new table layout, bigger cards, piles, and animations. Design decisions are in 11-frontend.md ("Seat layout", "Client build and animation decisions"). Rule: the owner sees and checks each slice on Studio before the next one starts. Layout comes before motion.
 
@@ -397,8 +397,9 @@ Why a rewrite first: `TableView.render()` rebuilds all HTML on every change, so 
 | 13 Food flies (built 2026-12-04, Studio checks open) | Tokens move | Red tokens appear in the middle when the bank is set. Red token flies to the animal. Blue tokens fly from a supply box, one at a time in order. Piracy: the token flies from animal to animal. |
 | 14 Death (built 2026-12-04, Studio checks open) | Animals die | The animal leaves the row. Its traits and links turn face down and fly to the owner's discard pile. The pile count grows. Neighbors slide to close the gap. |
 | 15 Dealing (planned 2026-12-04, not built) | Cards come from the deck | See "Slice 15: Dealing" below. |
+| 16 Attack arrow (planned 2026-12-04, not built) | Who attacks whom | See "Slice 16: Attack arrow" below. |
 
-Rules for slices 12 to 15:
+Rules for slices 12 to 16:
 
 - Every animation follows `bgaAnimationsActive()` and the reduced-motion setting. With animations off the end state is the same.
 - Handlers return a promise, so BGA runs one notification at a time.
@@ -422,6 +423,24 @@ Idea (owner): dealing is one action, not one card to one player after the other 
 - Many cards: the first deal of an 8 player game is 48 cards. Use a short gap (about 100 ms) and keep the whole deal near 2 s. Both numbers go into `AnimationTimings.ts`.
 - Cards of other players are card backs, so no new art.
 - Same switches as the other animations (animations off, reduced motion). A page reload shows the final state.
+
+### Slice 16: Attack arrow (planned 2026-12-04, owner idea, not built)
+
+Problem (owner): today a player cannot see which animal tries to eat which animal. Rule texts and the log say it, the table does not.
+
+Decided with the owner (2026-12-04). The look can change later.
+
+- Arrow: a thick red line with an arrow head, from the middle of the attacker's animal card to the middle of the target animal card. It grows in about 0.8 s and stays while the defender decides.
+- No defense possible: the arrow stays visible about 1.2 s before the animal is eaten, so the players can read it.
+- Running: the arrow stays and the die shows over the defender (built in slice 12). Escaped: the arrow fades. Failed: the eating follows.
+- Mimicry: the arrow head moves to the new target.
+- Tail Loss (a trait is dropped): the arrow fades. Nothing more is shown (a flight of the dropped card is in the to-do list).
+- Eaten: the victim's cards fly to the discard pile (slice 14) and the arrow fades as they leave.
+- Escape and dropped trait show only the fade, no extra mark (owner). The arrow is red only, with a thick line and a head, no second mark (owner: no more annotation).
+- Data: the screen keeps one value, "current attack" (attacker animal, target animal). `attackStarted` sets it. `defenseUsed` with a redirect (`new_target_id`) changes the target. An escape, a dropped trait and `animalEaten` clear it. On a page reload the state arguments of `AttackResponse` (`attackerId`, `targetId`) set it. It lives in the client view model (`src/ts/core`), with a reducer test as for the other events.
+- Place: an SVG layer inside the scrolling field, so the arrow moves with the field. It is drawn again after every sync and on resize, like the link lines.
+- Times: new lines in `AnimationTimings.ts` (draw, hold, fade).
+- Check before building: that `attackStarted` always comes before the state `AttackResponse` and before `animalEaten` (also when no defense is possible), and what the other clients see for the arrow while the defender picks.
 
 ## Zombie mode (a player who left)
 
@@ -463,6 +482,7 @@ flowchart LR
   S12 --> S13[13 Food flies]
   S13 --> S14[14 Death]
   S14 --> S15[15 Dealing]
+  S14 --> S16[16 Attack arrow]
 ```
 
 Slices 2 and 3 do not depend on each other. We can do them in either order. Slice 5 needs slice 3.

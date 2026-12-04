@@ -7,7 +7,7 @@ Rule questions go to `open-questions.md`, code clean-ups to `refactor-list.md`.
 |---|---|---|---|---|
 | T1 | Analytics subscriber and event list | See `09-analytics.md`. Only if BGA allows storage (open-questions.md, item 23). | Slice 9 | Later |
 | T2 | Color-blind support for tokens | Red, blue and fat tokens must differ by shape or mark, not only by color. | Slice 9 | Later |
-| T3 | Animations | Slices 10 to 14 are built. Slice 15 (dealing) is planned. Tail Loss (a dropped trait) has no flight yet (12-implementation-plan.md). | Slice 9 | Planned |
+| T3 | Animations | Slices 10 to 14 are built. Slices 15 (dealing) and 16 (attack arrow) are planned. Tail Loss (a dropped trait) has no flight yet (12-implementation-plan.md). | Slice 9 | Planned |
 | T4 | Final `game_interface_width.min` | Today 740. Planned about 540 for phones (11-frontend.md). Set it after slice 11 (layout). | Slice 9 | Later |
 | T5 | Redesign of the pairwise link drawing | The owner plans a new design (slice 6). | Slice 6 | Later |
 | T6 | Free actions after the closing action | Only if item 35 is decided that way (open-questions.md, item 35). | Slice 7 | Waits for item 35 |
