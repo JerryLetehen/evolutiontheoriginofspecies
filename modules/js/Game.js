@@ -1107,11 +1107,15 @@ class DeathFlights {
         // Link lines are measured for the final rows, so they stay hidden while the rows close up.
         const lines = [...rows].flatMap((row) => [...row.querySelectorAll('.evo-lanes, .evo-link-lines')]);
         lines.forEach((el) => el.classList.add(HIDDEN$1));
+        // Read where the piles are NOW, before the slide starts. The group around a pile moved when the row
+        // got narrower, and the slide moves it from its old place to this one. A pile read after the slide
+        // started would be read at its old place (the start of the slide), and the cards would miss it.
+        const piles = new Map();
+        groups.forEach((_group, ownerId) => piles.set(ownerId, this.pile(ownerId)));
         const finals = new Map();
         const flights = [this.slide(neighbors)];
         groups.forEach((group, ownerId) => {
-            // Read where the pile is now: the group around it moved when the row got narrower.
-            const pile = this.pile(ownerId);
+            const pile = piles.get(ownerId) ?? null;
             if (pile === null) {
                 return;
             }
