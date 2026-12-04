@@ -5,7 +5,8 @@ import { Feeding } from './States/Feeding';
 import { ShareFood } from './States/ShareFood';
 import { CardArt } from './ui/CardArt';
 import { PanelView } from './ui/PanelView';
-import { NO_SELECTION, PlayerInfo, Selection, TableView } from './ui/TableView';
+import { NO_SELECTION, PlayerInfo, Selection } from './ui/TableTypes';
+import { TableView } from './ui/TableView';
 
 interface StateInput {
     onCardClick?(cardId: number): void;
@@ -252,7 +253,7 @@ export class Game {
     }
 
     private render(): void {
-        this.view.render({ board: this.board, seats: this.seats, meId: this.meId, selection: this.selection });
+        this.view.sync({ board: this.board, seats: this.seats, meId: this.meId, selection: this.selection });
         this.panels.render(this.board);
     }
 }

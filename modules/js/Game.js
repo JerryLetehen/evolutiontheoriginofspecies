@@ -731,6 +731,309 @@ class PanelView {
     }
 }
 
+const NO_SELECTION = {
+    cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null,
+};
+
+// Small DOM helpers. A view creates its elements once and only changes what differs.
+// @see docs/spec/11-frontend.md
+function create(tag, className = '') {
+    const el = document.createElement(tag);
+    if (className !== '') {
+        el.className = className;
+    }
+    return el;
+}
+function setText(node, text) {
+    if (node.textContent !== text) {
+        node.textContent = text;
+    }
+}
+function setAttr(el, name, value) {
+    if (value === null) {
+        if (el.hasAttribute(name)) {
+            el.removeAttribute(name);
+        }
+        return;
+    }
+    if (el.getAttribute(name) !== value) {
+        el.setAttribute(name, value);
+    }
+}
+function setClass(el, name, on) {
+    if (el.classList.contains(name) !== on) {
+        el.classList.toggle(name, on);
+    }
+}
+function setBackground(el, url) {
+    const wanted = url === null ? '' : `url("${url}")`;
+    if (el.style.backgroundImage !== wanted) {
+        el.style.backgroundImage = wanted;
+    }
+}
+// Makes the element children of `parent` exactly `wanted`, in that order.
+// Moves only what is out of place. The parent must hold no other element children.
+function placeChildren(parent, wanted) {
+    wanted.forEach((el, i) => {
+        const at = parent.children[i];
+        if (at !== el) {
+            parent.insertBefore(el, at ?? null);
+        }
+    });
+    while (parent.children.length > wanted.length) {
+        parent.lastElementChild.remove();
+    }
+}
+// Keeps one view per key. A view lives as long as its key stays in the data.
+class ViewList {
+    constructor(parent, make) {
+        this.parent = parent;
+        this.make = make;
+        this.views = new Map();
+    }
+    sync(items, keyOf, update) {
+        const next = new Map();
+        for (const item of items) {
+            const key = keyOf(item);
+            const view = this.views.get(key) ?? this.make(key);
+            update(view, item);
+            next.set(key, view);
+        }
+        this.views = next;
+        placeChildren(this.parent, [...next.values()].map((v) => v.el));
+    }
+    values() {
+        return [...this.views.values()];
+    }
+}
+
+// @see docs/spec/11-frontend.md
+const SHOW_TRAIT_NAMES = false;
+const LINK_COLORS = {
+    communication: '#3b7dd8',
+    cooperation: '#2e8b57',
+    symbiosis: '#d4a017',
+};
+const LINK_DEFAULT_COLOR = '#555555';
+function linkColor(traitId) {
+    return LINK_COLORS[traitId] ?? LINK_DEFAULT_COLOR;
+}
+// Player colors come from BGA. Only a plain hex color goes into a style.
+function safeColor(color) {
+    return /^[0-9a-fA-F]{6}$/.test(color) ? color : '000000';
+}
+// Card types come from our own catalog. Anything else falls back to the blank card.
+function safeType(type) {
+    return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
+}
+
+class HandCardView {
+    constructor(art) {
+        this.art = art;
+        this.el = create('div', 'evo-card');
+        this.label = create('span', 'evo-card-label');
+        setAttr(this.el, 'role', 'button');
+    }
+    update(card, input) {
+        const type = safeType(card.type);
+        const url = this.art.front(type);
+        setClass(this.el, 'evo-selectable', input.selection.cards);
+        setClass(this.el, 'evo-selected', input.selection.selectedCardId === card.id);
+        setClass(this.el, 'evo-card-blank', url === null);
+        setAttr(this.el, 'data-card-id', String(card.id));
+        setAttr(this.el, 'data-zoom-type', type);
+        setBackground(this.el, url);
+        setText(this.label, _('Blank card'));
+        placeChildren(this.el, url === null ? [this.label] : []);
+    }
+}
+class EmptyHandView {
+    constructor() {
+        this.el = create('div', 'evo-empty');
+    }
+}
+// My hand.
+class HandView {
+    constructor(art) {
+        this.el = create('div', 'evo-hand-area');
+        this.title = create('div', 'evo-hand-title');
+        this.cards = create('div', 'evo-hand');
+        this.empty = new EmptyHandView();
+        this.list = new ViewList(this.cards, (key) => (key === 'empty' ? this.empty : new HandCardView(art)));
+    }
+    update(input) {
+        const hand = input.board.hand;
+        setText(this.title, _('My hand'));
+        if (hand.length === 0) {
+            this.list.sync(['empty'], (k) => k, () => setText(this.empty.el, _('No cards')));
+        }
+        else {
+            this.list.sync(hand, (c) => `card:${c.id}`, (view, c) => view.update(c, input));
+        }
+        placeChildren(this.el, [this.title, this.cards]);
+    }
+}
+
+function labeled(className, valueId) {
+    const el = create('span', className);
+    const label = document.createTextNode('');
+    const value = create('b');
+    if (valueId !== null) {
+        value.id = valueId;
+    }
+    el.append(label, value);
+    return { el, label, value };
+}
+// Turn number, food bank and deck count.
+class InfoView {
+    constructor() {
+        this.el = create('div', 'evo-info');
+        this.turn = labeled('', null);
+        this.bank = labeled('evo-food-bank', 'evo-food-bank');
+        this.deck = labeled('', 'evo-deck-count');
+        this.lastTurn = create('span', 'evo-last-turn');
+    }
+    update(board) {
+        this.turn.label.data = `${_('Turn')} `;
+        this.bank.label.data = `${_('Food bank')} `;
+        this.deck.label.data = `${_('Deck')} `;
+        setText(this.turn.value, String(board.turnNo));
+        setText(this.bank.value, String(board.foodBank));
+        setText(this.deck.value, String(board.deckCount));
+        setText(this.lastTurn, _('Last turn'));
+        placeChildren(this.el, [
+            this.turn.el, this.bank.el, this.deck.el,
+            ...(board.lastTurn ? [this.lastTurn] : []),
+        ]);
+    }
+}
+
+// The visible strip of one trait card under an animal.
+// @see docs/spec/11-frontend.md
+class TraitStripView {
+    constructor(cards) {
+        this.cards = cards;
+        this.el = create('div', 'evo-trait');
+        this.art = create('div', 'evo-strip-art');
+        this.label = create('span', 'evo-trait-name');
+        this.fat = create('span', 'evo-token evo-token-fat');
+    }
+    update(t, selectable) {
+        const type = safeType(t.cardType);
+        const url = this.cards.front(type);
+        const name = traitName(t.traitId);
+        setClass(this.el, 'evo-used', t.used);
+        setClass(this.el, 'evo-selectable', selectable.includes(t.cardId));
+        setAttr(this.el, 'data-trait-card-id', String(t.cardId));
+        setAttr(this.el, 'data-zoom-type', type);
+        setAttr(this.el, 'data-zoom-face', t.face);
+        setAttr(this.el, 'title', name);
+        setAttr(this.el, 'aria-label', name);
+        setClass(this.art, 'evo-face-bottom', t.face === 'bottom');
+        setBackground(this.art, url);
+        setText(this.label, name);
+        const showFat = t.traitId === 'fat_tissue' && t.fat;
+        setAttr(this.fat, 'title', _('Fat token: can become food later'));
+        setAttr(this.fat, 'aria-label', _('Fat'));
+        placeChildren(this.el, [
+            ...(url === null ? [] : [this.art]),
+            ...(SHOW_TRAIT_NAMES || url === null ? [this.label] : []),
+            ...(showFat ? [this.fat] : []),
+        ]);
+    }
+}
+// A pairwise card, drawn as a strip in a lane under the animal row.
+class LinkStripView {
+    constructor(cards) {
+        this.cards = cards;
+        this.el = create('div', 'evo-trait evo-link-strip');
+        this.art = create('div', 'evo-strip-art');
+        this.label = create('span', 'evo-trait-name');
+    }
+    update(l, selectable) {
+        const type = safeType(l.cardType);
+        const url = this.cards.front(type);
+        const name = traitName(l.traitId);
+        setClass(this.el, 'evo-selectable', selectable.includes(l.cardId));
+        setAttr(this.el, 'data-link-card-id', String(l.cardId));
+        setAttr(this.el, 'data-trait-card-id', String(l.cardId));
+        setAttr(this.el, 'data-zoom-type', type);
+        setAttr(this.el, 'data-zoom-face', l.face);
+        setAttr(this.el, 'title', name);
+        setAttr(this.el, 'aria-label', name);
+        this.el.style.borderColor = linkColor(l.traitId);
+        setClass(this.art, 'evo-face-bottom', l.face === 'bottom');
+        setBackground(this.art, url);
+        setText(this.label, name);
+        placeChildren(this.el, [url === null ? this.label : this.art]);
+    }
+}
+
+class TokenView {
+    constructor(kind) {
+        this.el = create('span', `evo-token evo-token-${kind}`);
+        setAttr(this.el, 'title', kind === 'red' ? _('Red food token (from the food bank)') : _('Blue food token (from a trait)'));
+        setAttr(this.el, 'aria-hidden', 'true');
+    }
+}
+// The animal card itself (card back) with its food tokens.
+class AnimalCardView {
+    constructor() {
+        this.el = create('div', 'evo-animal');
+        this.tokenBox = create('div', 'evo-tokens');
+        this.poisoned = create('div', 'evo-poisoned');
+        this.foodLabel = create('div', 'evo-food-label');
+        this.tokens = new ViewList(this.tokenBox, (key) => new TokenView(key.startsWith('red') ? 'red' : 'blue'));
+        setAttr(this.el, 'role', 'button');
+        setText(this.poisoned, '☠');
+    }
+    update(a, selection, board) {
+        const mark = selection.animals[a.id];
+        for (const m of ['feed', 'place', 'attacker', 'target']) {
+            setClass(this.el, `evo-mark-${m}`, m === mark);
+        }
+        setClass(this.el, 'evo-fed', isFed(a));
+        setClass(this.el, 'evo-selectable', mark !== undefined);
+        setClass(this.el, 'evo-selected', selection.selectedAnimalId === a.id);
+        setAttr(this.el, 'data-animal-id', String(a.id));
+        const label = `${a.red + a.blue}/${a.foodNeed}`;
+        setAttr(this.el, 'aria-label', `${_('Animal')} ${label}`);
+        setText(this.foodLabel, label);
+        setAttr(this.poisoned, 'title', _('Will die of poison'));
+        const kinds = [
+            ...Array.from({ length: a.red }, (_x, i) => `red:${i}`),
+            ...Array.from({ length: a.blue }, (_x, i) => `blue:${i}`),
+        ];
+        this.tokens.sync(kinds, (key) => key, () => undefined);
+        placeChildren(this.el, [
+            this.tokenBox,
+            ...(board.poisoned.includes(a.id) ? [this.poisoned] : []),
+            this.foodLabel,
+        ]);
+    }
+}
+// One animal with its trait strips above it. Keys are card ids, so a strip keeps its element
+// while the animal changes around it.
+class AnimalStackView {
+    constructor(art) {
+        this.el = create('div', 'evo-animal-stack');
+        this.card = new AnimalCardView();
+        this.parts = new ViewList(this.el, (key) => (key === 'animal' ? this.card : new TraitStripView(art)));
+    }
+    update(a, selection, board) {
+        const items = [...[...a.traits].reverse().map((t) => `trait:${t.cardId}`), 'animal'];
+        const byKey = new Map(a.traits.map((t) => [`trait:${t.cardId}`, t]));
+        this.parts.sync(items, (key) => key, (view, key) => {
+            if (view instanceof TraitStripView) {
+                view.update(byKey.get(key), selection.traits ?? []);
+            }
+            else {
+                this.card.update(a, selection, board);
+            }
+        });
+    }
+}
+
 // @see docs/spec/11-frontend.md
 function entryKey(cardId, animalId) {
     return `${cardId}:${animalId}`;
@@ -774,48 +1077,258 @@ function layoutRow(order, links) {
     return { lanes: lanes.length, links: placed, entries };
 }
 
-const NO_SELECTION = {
-    cards: false, selectedCardId: null, animals: {}, selectedAnimalId: null,
-};
-function escapeHtml(text) {
-    return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-function safeColor(color) {
-    return /^[0-9a-fA-F]{6}$/.test(color) ? color : '000000';
-}
-const SHOW_TRAIT_NAMES = false;
-// @see docs/spec/11-frontend.md
-const LINK_COLORS = {
-    communication: '#3b7dd8',
-    cooperation: '#2e8b57',
-    symbiosis: '#d4a017',
-};
-const LINK_DEFAULT_COLOR = '#555555';
 const LANE_GAP = 4;
+const SVG_NS$1 = 'http://www.w3.org/2000/svg';
+class EmptyView {
+    constructor() {
+        this.el = create('div', 'evo-empty');
+    }
+}
+// One player's area: name, animal row, and the lanes with link lines under the row.
+// @see docs/spec/11-frontend.md
+class SeatView {
+    constructor(cards) {
+        this.el = create('div', 'evo-player');
+        this.head = create('div', 'evo-player-head');
+        this.name = create('b');
+        this.passed = create('span', 'evo-passed');
+        this.row = create('div', 'evo-row');
+        this.inner = create('div', 'evo-row-inner');
+        this.animalBox = create('div', 'evo-animals');
+        this.lanes = create('div', 'evo-lanes');
+        this.lines = document.createElementNS(SVG_NS$1, 'svg');
+        this.empty = new EmptyView();
+        this.seatAnimals = [];
+        this.seatLinks = [];
+        this.animals = new ViewList(this.animalBox, (key) => (key === 'empty' ? this.empty : new AnimalStackView(cards)));
+        this.strips = new ViewList(this.lanes, () => new LinkStripView(cards));
+        this.row.appendChild(this.inner);
+        this.lines.setAttribute('class', 'evo-link-lines');
+        this.lines.setAttribute('aria-hidden', 'true');
+        setText(this.passed, _('Passed'));
+    }
+    update(input, p) {
+        const { board, selection } = input;
+        const animals = animalsOf(board, p.id);
+        const ids = new Set(animals.map((a) => a.id));
+        const links = board.links.filter((l) => ids.has(l.animalA) && ids.has(l.animalB));
+        this.seatAnimals = animals;
+        this.seatLinks = links;
+        setClass(this.el, 'evo-me', input.meId === p.id);
+        this.el.dataset.playerId = String(p.id);
+        this.head.style.borderColor = `#${safeColor(p.color)}`;
+        this.name.style.color = `#${safeColor(p.color)}`;
+        setText(this.name, p.name);
+        placeChildren(this.head, [this.name, ...(board.passed.includes(p.id) ? [this.passed] : [])]);
+        this.inner.dataset.rowPlayer = String(p.id);
+        if (animals.length === 0) {
+            this.animals.sync(['empty'], (k) => k, () => setText(this.empty.el, _('No animals')));
+        }
+        else {
+            this.animals.sync(animals, (a) => `animal:${a.id}`, (view, a) => view.update(a, selection, board));
+        }
+        this.strips.sync(links, (l) => `link:${l.cardId}`, (view, l) => view.update(l, selection.traits ?? []));
+        placeChildren(this.inner, [this.animalBox, ...(links.length === 0 ? [] : [this.lanes, this.lines])]);
+        placeChildren(this.el, [this.head, this.row]);
+    }
+    // Measures the animals and strips, then places the strips and draws the lines.
+    // Call after the row is in the page. Lanes and lines are screen-only code, never rules.
+    layoutLinks() {
+        const animals = this.seatAnimals;
+        const links = this.seatLinks;
+        if (links.length === 0) {
+            return;
+        }
+        const layout = layoutRow(animals.map((a) => a.id), links);
+        const base = this.inner.getBoundingClientRect();
+        const boxes = new Map();
+        this.inner.querySelectorAll('.evo-animal[data-animal-id]').forEach((el) => {
+            boxes.set(Number(el.dataset.animalId), el.getBoundingClientRect());
+        });
+        const firstStrip = this.lanes.querySelector('[data-link-card-id]');
+        const stripH = firstStrip?.offsetHeight ?? 20;
+        const stripW = firstStrip?.offsetWidth ?? 64;
+        const laneH = stripH + LANE_GAP;
+        this.lanes.style.height = `${layout.lanes * laneH + LANE_GAP}px`;
+        const lanesTop = this.lanes.getBoundingClientRect().top - base.top;
+        const paths = [];
+        for (const link of links) {
+            const a = boxes.get(link.animalA);
+            const b = boxes.get(link.animalB);
+            const strip = this.lanes.querySelector(`[data-link-card-id="${link.cardId}"]`);
+            if (!a || !b || !strip) {
+                continue;
+            }
+            const lane = layout.links.get(link.cardId)?.lane ?? 0;
+            const entryX = (animalId, box) => {
+                const slot = layout.entries.get(entryKey(link.cardId, animalId)) ?? { index: 0, count: 1 };
+                return box.left - base.left + ((slot.index + 1) * box.width) / (slot.count + 1);
+            };
+            const xa = entryX(link.animalA, a);
+            const xb = entryX(link.animalB, b);
+            const center = (a.left + a.width / 2 + b.left + b.width / 2) / 2 - base.left;
+            const top = LANE_GAP + lane * laneH;
+            strip.style.left = `${center - stripW / 2}px`;
+            strip.style.top = `${top}px`;
+            const y = lanesTop + top + stripH / 2;
+            const marker = LINK_COLORS[link.traitId] ? link.traitId : 'default';
+            const line = (x, box, arrow) => {
+                const path = document.createElementNS(SVG_NS$1, 'path');
+                path.setAttribute('d', `M${center},${y} H${x} V${box.bottom - base.top + 2}`);
+                path.setAttribute('stroke', linkColor(link.traitId));
+                if (arrow) {
+                    path.setAttribute('marker-end', `url(#evo-arrow-${marker})`);
+                }
+                return path;
+            };
+            paths.push(line(xa, a, false), line(xb, b, link.directed));
+        }
+        this.lines.replaceChildren(...paths);
+    }
+}
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
-function linkColor(traitId) {
-    return LINK_COLORS[traitId] ?? LINK_DEFAULT_COLOR;
+// The table as a scene that lives for the whole game. `sync` moves it to the new state:
+// it creates what is new, updates what stays, and removes what is gone.
+// @see docs/spec/11-frontend.md
+class TableScene {
+    constructor(root, art) {
+        this.root = root;
+        this.defs = TableScene.arrowDefs();
+        this.info = new InfoView();
+        this.playersBox = create('div', 'evo-players');
+        this.seats = new ViewList(this.playersBox, () => new SeatView(art));
+        this.hand = new HandView(art);
+    }
+    // `measure` is false only for the drift check, which builds a scene that is not in the page.
+    sync(input, measure = true) {
+        this.info.update(input.board);
+        this.seats.sync(input.seats, (p) => `seat:${p.id}`, (view, p) => view.update(input, p));
+        if (input.meId !== null) {
+            this.hand.update(input);
+        }
+        placeChildren(this.root, [
+            this.defs, this.info.el, this.playersBox,
+            ...(input.meId === null ? [] : [this.hand.el]),
+        ]);
+        if (measure) {
+            this.layoutLinks();
+        }
+    }
+    layoutLinks() {
+        this.seats.values().forEach((seat) => seat.layoutLinks());
+    }
+    static arrowDefs() {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('class', 'evo-arrow-defs');
+        svg.setAttribute('width', '0');
+        svg.setAttribute('height', '0');
+        svg.setAttribute('aria-hidden', 'true');
+        const defs = document.createElementNS(SVG_NS, 'defs');
+        const colors = [...Object.entries(LINK_COLORS), ['default', LINK_DEFAULT_COLOR]];
+        for (const [id, color] of colors) {
+            const marker = document.createElementNS(SVG_NS, 'marker');
+            marker.setAttribute('id', `evo-arrow-${id}`);
+            marker.setAttribute('viewBox', '0 0 10 10');
+            marker.setAttribute('refX', '8');
+            marker.setAttribute('refY', '5');
+            marker.setAttribute('markerWidth', '4');
+            marker.setAttribute('markerHeight', '4');
+            marker.setAttribute('orient', 'auto-start-reverse');
+            const path = document.createElementNS(SVG_NS, 'path');
+            path.setAttribute('d', 'M0,0 L10,5 L0,10 z');
+            path.setAttribute('fill', color);
+            marker.appendChild(path);
+            defs.appendChild(marker);
+        }
+        svg.appendChild(defs);
+        return svg;
+    }
 }
-function safeType(type) {
-    return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
+
+// Dev check: build a fresh scene from the same state and compare it to the live scene.
+// A difference means an update missed something. Turn it on in the browser console with
+// localStorage.setItem('evo_debug', '1'). It never changes the live scene.
+// @see docs/spec/11-frontend.md
+function driftCheckEnabled() {
+    try {
+        return window.localStorage.getItem('evo_debug') === '1';
+    }
+    catch {
+        return false;
+    }
 }
+// Measured values (strip places, lane height, line paths) differ by design, so they are cleared first.
+function normalized(root) {
+    const copy = root.cloneNode(true);
+    copy.querySelectorAll('.evo-lanes').forEach((el) => el.removeAttribute('style'));
+    copy.querySelectorAll('.evo-link-strip').forEach((el) => {
+        el.style.removeProperty('left');
+        el.style.removeProperty('top');
+    });
+    copy.querySelectorAll('.evo-link-lines').forEach((el) => el.replaceChildren());
+    return copy;
+}
+// Class order does not matter, only the set.
+function sortedClasses(value) {
+    return value.split(/\s+/).filter(Boolean).sort().join(' ');
+}
+function firstDifference(a, b, path) {
+    const here = `${path}/${a.tagName.toLowerCase()}${a.className && typeof a.className === 'string' ? `.${a.className.split(' ').join('.')}` : ''}`;
+    if (a.tagName !== b.tagName || a.attributes.length !== b.attributes.length) {
+        return `${here}: tag or attribute count`;
+    }
+    for (const attr of Array.from(a.attributes)) {
+        const mine = attr.name === 'class' ? sortedClasses(attr.value) : attr.value;
+        const fresh = attr.name === 'class' ? sortedClasses(b.getAttribute('class') ?? '') : b.getAttribute(attr.name);
+        if (mine !== fresh) {
+            return `${here}: attribute ${attr.name} is "${mine}", fresh scene has "${fresh}"`;
+        }
+    }
+    if (a.children.length !== b.children.length) {
+        return `${here}: ${a.children.length} children, fresh scene has ${b.children.length}`;
+    }
+    if (a.children.length === 0 && a.textContent !== b.textContent) {
+        return `${here}: text "${a.textContent}", fresh scene has "${b.textContent}"`;
+    }
+    for (let i = 0; i < a.children.length; i++) {
+        const found = firstDifference(a.children[i], b.children[i], here);
+        if (found !== null) {
+            return found;
+        }
+    }
+    return null;
+}
+function findDrift(live, input, art) {
+    const probe = document.createElement('div');
+    new TableScene(probe, art).sync(input, false);
+    const a = normalized(live);
+    const b = normalized(probe);
+    if (a.children.length !== b.children.length) {
+        return `table has ${a.children.length} parts, fresh scene has ${b.children.length}`;
+    }
+    for (let i = 0; i < a.children.length; i++) {
+        const found = firstDifference(a.children[i], b.children[i], '');
+        if (found !== null) {
+            return found;
+        }
+    }
+    return null;
+}
+
+// Click handling and the zoom layer around the table scene.
 // @see docs/spec/11-frontend.md
 class TableView {
     constructor(root, art, handlers) {
         this.root = root;
         this.art = art;
-        this.lastInput = null;
+        this.scene = new TableScene(root, art);
         this.zoom = document.createElement('div');
         this.zoom.className = 'evo-zoom';
         this.zoom.hidden = true;
         document.body.appendChild(this.zoom);
         this.zoom.addEventListener('click', () => { this.zoom.hidden = true; });
-        window.addEventListener('resize', () => this.layoutLinks());
+        window.addEventListener('resize', () => this.scene.layoutLinks());
         this.root.addEventListener('click', (event) => {
             const target = event.target;
             const trait = target.closest('[data-trait-card-id]');
@@ -839,219 +1352,25 @@ class TableView {
             }
         });
     }
-    render(input) {
-        const { board } = input;
-        this.lastInput = input;
-        this.root.innerHTML = `
-            ${this.arrowDefs()}
-            ${this.info(board)}
-            <div class="evo-players">
-                ${input.seats.map((p) => this.player(input, p)).join('')}
-            </div>
-            ${input.meId === null ? '' : this.hand(input)}
-        `;
-        this.layoutLinks();
-    }
-    arrowDefs() {
-        const colors = [...Object.entries(LINK_COLORS), ['default', LINK_DEFAULT_COLOR]];
-        const markers = colors.map(([id, color]) => `
-            <marker id="evo-arrow-${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-                <path d="M0,0 L10,5 L0,10 z" fill="${color}"></path>
-            </marker>`).join('');
-        return `<svg class="evo-arrow-defs" width="0" height="0" aria-hidden="true"><defs>${markers}</defs></svg>`;
-    }
-    layoutLinks() {
-        const input = this.lastInput;
-        if (input === null) {
-            return;
+    sync(input) {
+        this.scene.sync(input);
+        if (driftCheckEnabled()) {
+            const drift = findDrift(this.root, input, this.art);
+            if (drift !== null) {
+                console.warn(`[evolution] screen differs from a fresh build: ${drift}`);
+            }
         }
-        this.root.querySelectorAll('.evo-row-inner').forEach((inner) => {
-            const playerId = Number(inner.dataset.rowPlayer);
-            const animals = animalsOf(input.board, playerId);
-            const ids = new Set(animals.map((a) => a.id));
-            const links = input.board.links.filter((l) => ids.has(l.animalA) && ids.has(l.animalB));
-            const lanesBox = inner.querySelector('.evo-lanes');
-            const svg = inner.querySelector('.evo-link-lines');
-            if (links.length === 0 || lanesBox === null || svg === null) {
-                return;
-            }
-            const layout = layoutRow(animals.map((a) => a.id), links);
-            const base = inner.getBoundingClientRect();
-            const boxes = new Map();
-            inner.querySelectorAll('.evo-animal[data-animal-id]').forEach((el) => {
-                boxes.set(Number(el.dataset.animalId), el.getBoundingClientRect());
-            });
-            const firstStrip = lanesBox.querySelector('[data-link-card-id]');
-            const stripH = firstStrip?.offsetHeight ?? 20;
-            const stripW = firstStrip?.offsetWidth ?? 64;
-            const laneH = stripH + LANE_GAP;
-            lanesBox.style.height = `${layout.lanes * laneH + LANE_GAP}px`;
-            const lanesTop = lanesBox.getBoundingClientRect().top - base.top;
-            const paths = [];
-            for (const link of links) {
-                const a = boxes.get(link.animalA);
-                const b = boxes.get(link.animalB);
-                const strip = lanesBox.querySelector(`[data-link-card-id="${link.cardId}"]`);
-                if (!a || !b || !strip) {
-                    continue;
-                }
-                const lane = layout.links.get(link.cardId)?.lane ?? 0;
-                const entryX = (animalId, box) => {
-                    const slot = layout.entries.get(entryKey(link.cardId, animalId)) ?? { index: 0, count: 1 };
-                    return box.left - base.left + ((slot.index + 1) * box.width) / (slot.count + 1);
-                };
-                const xa = entryX(link.animalA, a);
-                const xb = entryX(link.animalB, b);
-                const center = (a.left + a.width / 2 + b.left + b.width / 2) / 2 - base.left;
-                const top = LANE_GAP + lane * laneH;
-                strip.style.left = `${center - stripW / 2}px`;
-                strip.style.top = `${top}px`;
-                const y = lanesTop + top + stripH / 2;
-                const color = linkColor(link.traitId);
-                const marker = LINK_COLORS[link.traitId] ? link.traitId : 'default';
-                const line = (x, box, arrow) => `<path d="M${center},${y} H${x} V${box.bottom - base.top + 2}" stroke="${color}"${arrow ? ` marker-end="url(#evo-arrow-${marker})"` : ''}></path>`;
-                paths.push(line(xa, a, false), line(xb, b, link.directed));
-            }
-            svg.innerHTML = paths.join('');
-        });
     }
     showZoom(type, bottom) {
         const url = this.art.front(safeType(type));
         if (url === null) {
             return;
         }
-        this.zoom.innerHTML = `<div class="evo-zoom-card${bottom ? ' evo-face-bottom' : ''}" style="background-image: url('${url}')"></div>`;
+        const card = document.createElement('div');
+        card.className = `evo-zoom-card${bottom ? ' evo-face-bottom' : ''}`;
+        card.style.backgroundImage = `url("${url}")`;
+        this.zoom.replaceChildren(card);
         this.zoom.hidden = false;
-    }
-    info(board) {
-        const lastTurn = board.lastTurn ? `<span class="evo-last-turn">${_('Last turn')}</span>` : '';
-        return `
-            <div class="evo-info">
-                <span>${_('Turn')} <b>${board.turnNo}</b></span>
-                <span class="evo-food-bank">${_('Food bank')} <b id="evo-food-bank">${board.foodBank}</b></span>
-                <span>${_('Deck')} <b id="evo-deck-count">${board.deckCount}</b></span>
-                ${lastTurn}
-            </div>`;
-    }
-    player(input, p) {
-        const { board } = input;
-        const animals = animalsOf(board, p.id);
-        const passed = board.passed.includes(p.id) ? `<span class="evo-passed">${_('Passed')}</span>` : '';
-        const me = input.meId === p.id ? ' evo-me' : '';
-        const body = animals.length === 0
-            ? `<div class="evo-empty">${_('No animals')}</div>`
-            : animals.map((a) => this.animal(a, input)).join('');
-        const ids = new Set(animals.map((a) => a.id));
-        const links = board.links.filter((l) => ids.has(l.animalA) && ids.has(l.animalB));
-        const lanes = links.length === 0
-            ? ''
-            : `<div class="evo-lanes">${links.map((l) => this.linkStrip(l, input.selection.traits ?? [])).join('')}</div>
-               <svg class="evo-link-lines" xmlns="${SVG_NS}" aria-hidden="true"></svg>`;
-        return `
-            <div class="evo-player${me}" data-player-id="${p.id}">
-                <div class="evo-player-head" style="border-color: #${safeColor(p.color)}">
-                    <b style="color: #${safeColor(p.color)}">${escapeHtml(p.name)}</b>
-                    ${passed}
-                </div>
-                <div class="evo-row">
-                    <div class="evo-row-inner" data-row-player="${p.id}">
-                        <div class="evo-animals">${body}</div>
-                        ${lanes}
-                    </div>
-                </div>
-            </div>`;
-    }
-    linkStrip(l, selectable) {
-        const type = safeType(l.cardType);
-        const url = this.art.front(type);
-        const face = l.face === 'bottom' ? ' evo-face-bottom' : '';
-        const pick = selectable.includes(l.cardId) ? ' evo-selectable' : '';
-        const name = traitName(l.traitId);
-        const picture = url === null ? `<span class="evo-trait-name">${name}</span>` : `<div class="evo-strip-art${face}" style="background-image: url('${url}')"></div>`;
-        return `
-            <div class="evo-trait evo-link-strip${pick}" data-link-card-id="${l.cardId}" data-trait-card-id="${l.cardId}"
-                 data-zoom-type="${type}" data-zoom-face="${l.face}" title="${name}" aria-label="${name}"
-                 style="border-color: ${linkColor(l.traitId)}">
-                ${picture}
-            </div>`;
-    }
-    animal(a, input) {
-        const { selection, board } = input;
-        const classes = ['evo-animal'];
-        if (isFed(a)) {
-            classes.push('evo-fed');
-        }
-        const mark = selection.animals[a.id];
-        if (mark) {
-            classes.push('evo-selectable', `evo-mark-${mark}`);
-        }
-        if (selection.selectedAnimalId === a.id) {
-            classes.push('evo-selected');
-        }
-        const poisoned = board.poisoned.includes(a.id)
-            ? `<div class="evo-poisoned" title="${_('Will die of poison')}">☠</div>`
-            : '';
-        const tokens = [
-            ...Array(a.red).fill(`<span class="evo-token evo-token-red" title="${_('Red food token (from the food bank)')}" aria-hidden="true"></span>`),
-            ...Array(a.blue).fill(`<span class="evo-token evo-token-blue" title="${_('Blue food token (from a trait)')}" aria-hidden="true"></span>`),
-        ].join('');
-        const label = `${a.red + a.blue}/${a.foodNeed}`;
-        return `
-            <div class="evo-animal-stack">
-                ${[...a.traits].reverse().map((t) => this.traitStrip(t, selection.traits ?? [])).join('')}
-                <div class="${classes.join(' ')}" data-animal-id="${a.id}" role="button"
-                     aria-label="${_('Animal')} ${label}">
-                    <div class="evo-tokens">${tokens}</div>
-                    ${poisoned}
-                    <div class="evo-food-label">${label}</div>
-                </div>
-            </div>`;
-    }
-    traitStrip(t, selectable) {
-        const type = safeType(t.cardType);
-        const url = this.art.front(type);
-        const face = t.face === 'bottom' ? ' evo-face-bottom' : '';
-        const used = t.used ? ' evo-used' : '';
-        const pick = selectable.includes(t.cardId) ? ' evo-selectable' : '';
-        const fat = t.traitId === 'fat_tissue' && t.fat
-            ? `<span class="evo-token evo-token-fat" title="${_('Fat token: can become food later')}" aria-label="${_('Fat')}"></span>`
-            : '';
-        const picture = url === null ? '' : `<div class="evo-strip-art${face}" style="background-image: url('${url}')"></div>`;
-        const name = traitName(t.traitId);
-        const label = SHOW_TRAIT_NAMES || url === null ? `<span class="evo-trait-name">${name}</span>` : '';
-        return `
-            <div class="evo-trait${used}${pick}" data-trait-card-id="${t.cardId}" data-zoom-type="${type}" data-zoom-face="${t.face}" title="${name}" aria-label="${name}">
-                ${picture}
-                ${label}
-                ${fat}
-            </div>`;
-    }
-    hand(input) {
-        const { hand } = input.board;
-        const cards = hand.length === 0
-            ? `<div class="evo-empty">${_('No cards')}</div>`
-            : hand.map((c) => {
-                const type = safeType(c.type);
-                const classes = ['evo-card'];
-                if (input.selection.cards) {
-                    classes.push('evo-selectable');
-                }
-                if (input.selection.selectedCardId === c.id) {
-                    classes.push('evo-selected');
-                }
-                const url = this.art.front(type);
-                const face = url === null
-                    ? `<span class="evo-card-label">${_('Blank card')}</span>`
-                    : '';
-                const style = url === null ? '' : ` style="background-image: url('${url}')"`;
-                const blank = url === null ? ' evo-card-blank' : '';
-                return `<div class="${classes.join(' ')}${blank}" data-card-id="${c.id}" data-zoom-type="${type}" role="button"${style}>${face}</div>`;
-            }).join('');
-        return `
-            <div class="evo-hand-area">
-                <div class="evo-hand-title">${_('My hand')}</div>
-                <div class="evo-hand">${cards}</div>
-            </div>`;
     }
 }
 
@@ -1248,7 +1567,7 @@ class Game {
         this.render();
     }
     render() {
-        this.view.render({ board: this.board, seats: this.seats, meId: this.meId, selection: this.selection });
+        this.view.sync({ board: this.board, seats: this.seats, meId: this.meId, selection: this.selection });
         this.panels.render(this.board);
     }
 }

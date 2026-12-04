@@ -1,0 +1,131 @@
+import { animalsOf, AnimalState, LinkState } from '../core/BoardView';
+import { AnimalStackView } from './AnimalView';
+import { CardArt } from './CardArt';
+import { create, placeChildren, setClass, setText, View, ViewList } from './dom';
+import { entryKey, layoutRow } from './LinkLayout';
+import { LINK_COLORS, linkColor, safeColor } from './TableFormat';
+import { PlayerInfo, TableInput } from './TableTypes';
+import { LinkStripView } from './TraitStripView';
+
+const LANE_GAP = 4;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+class EmptyView implements View {
+    readonly el = create('div', 'evo-empty');
+}
+
+// One player's area: name, animal row, and the lanes with link lines under the row.
+// @see docs/spec/11-frontend.md
+export class SeatView implements View {
+    readonly el = create('div', 'evo-player');
+    private readonly head = create('div', 'evo-player-head');
+    private readonly name = create('b');
+    private readonly passed = create('span', 'evo-passed');
+    private readonly row = create('div', 'evo-row');
+    private readonly inner = create('div', 'evo-row-inner');
+    private readonly animalBox = create('div', 'evo-animals');
+    private readonly lanes = create('div', 'evo-lanes');
+    private readonly lines = document.createElementNS(SVG_NS, 'svg');
+    private readonly empty = new EmptyView();
+    private readonly animals: ViewList<View>;
+    private readonly strips: ViewList<LinkStripView>;
+    private seatAnimals: AnimalState[] = [];
+    private seatLinks: LinkState[] = [];
+
+    constructor(cards: CardArt) {
+        this.animals = new ViewList<View>(
+            this.animalBox,
+            (key) => (key === 'empty' ? this.empty : new AnimalStackView(cards)),
+        );
+        this.strips = new ViewList<LinkStripView>(this.lanes, () => new LinkStripView(cards));
+        this.row.appendChild(this.inner);
+        this.lines.setAttribute('class', 'evo-link-lines');
+        this.lines.setAttribute('aria-hidden', 'true');
+        setText(this.passed, _('Passed'));
+    }
+
+    update(input: TableInput, p: PlayerInfo): void {
+        const { board, selection } = input;
+        const animals = animalsOf(board, p.id);
+        const ids = new Set(animals.map((a) => a.id));
+        const links = board.links.filter((l) => ids.has(l.animalA) && ids.has(l.animalB));
+        this.seatAnimals = animals;
+        this.seatLinks = links;
+
+        setClass(this.el, 'evo-me', input.meId === p.id);
+        this.el.dataset.playerId = String(p.id);
+        this.head.style.borderColor = `#${safeColor(p.color)}`;
+        this.name.style.color = `#${safeColor(p.color)}`;
+        setText(this.name, p.name);
+        placeChildren(this.head, [this.name, ...(board.passed.includes(p.id) ? [this.passed] : [])]);
+        this.inner.dataset.rowPlayer = String(p.id);
+
+        if (animals.length === 0) {
+            this.animals.sync(['empty'], (k) => k, () => setText(this.empty.el, _('No animals')));
+        } else {
+            this.animals.sync(animals, (a) => `animal:${a.id}`, (view, a) => (view as AnimalStackView).update(a, selection, board));
+        }
+
+        this.strips.sync(links, (l) => `link:${l.cardId}`, (view, l) => view.update(l, selection.traits ?? []));
+        placeChildren(this.inner, [this.animalBox, ...(links.length === 0 ? [] : [this.lanes, this.lines])]);
+        placeChildren(this.el, [this.head, this.row]);
+    }
+
+    // Measures the animals and strips, then places the strips and draws the lines.
+    // Call after the row is in the page. Lanes and lines are screen-only code, never rules.
+    layoutLinks(): void {
+        const animals = this.seatAnimals;
+        const links = this.seatLinks;
+        if (links.length === 0) {
+            return;
+        }
+        const layout = layoutRow(animals.map((a) => a.id), links);
+        const base = this.inner.getBoundingClientRect();
+        const boxes = new Map<number, DOMRect>();
+        this.inner.querySelectorAll<HTMLElement>('.evo-animal[data-animal-id]').forEach((el) => {
+            boxes.set(Number(el.dataset.animalId), el.getBoundingClientRect());
+        });
+
+        const firstStrip = this.lanes.querySelector<HTMLElement>('[data-link-card-id]');
+        const stripH = firstStrip?.offsetHeight ?? 20;
+        const stripW = firstStrip?.offsetWidth ?? 64;
+        const laneH = stripH + LANE_GAP;
+        this.lanes.style.height = `${layout.lanes * laneH + LANE_GAP}px`;
+        const lanesTop = this.lanes.getBoundingClientRect().top - base.top;
+
+        const paths: SVGPathElement[] = [];
+        for (const link of links) {
+            const a = boxes.get(link.animalA);
+            const b = boxes.get(link.animalB);
+            const strip = this.lanes.querySelector<HTMLElement>(`[data-link-card-id="${link.cardId}"]`);
+            if (!a || !b || !strip) {
+                continue;
+            }
+            const lane = layout.links.get(link.cardId)?.lane ?? 0;
+            const entryX = (animalId: number, box: DOMRect): number => {
+                const slot = layout.entries.get(entryKey(link.cardId, animalId)) ?? { index: 0, count: 1 };
+                return box.left - base.left + ((slot.index + 1) * box.width) / (slot.count + 1);
+            };
+            const xa = entryX(link.animalA, a);
+            const xb = entryX(link.animalB, b);
+            const center = (a.left + a.width / 2 + b.left + b.width / 2) / 2 - base.left;
+            const top = LANE_GAP + lane * laneH;
+            strip.style.left = `${center - stripW / 2}px`;
+            strip.style.top = `${top}px`;
+
+            const y = lanesTop + top + stripH / 2;
+            const marker = LINK_COLORS[link.traitId] ? link.traitId : 'default';
+            const line = (x: number, box: DOMRect, arrow: boolean): SVGPathElement => {
+                const path = document.createElementNS(SVG_NS, 'path');
+                path.setAttribute('d', `M${center},${y} H${x} V${box.bottom - base.top + 2}`);
+                path.setAttribute('stroke', linkColor(link.traitId));
+                if (arrow) {
+                    path.setAttribute('marker-end', `url(#evo-arrow-${marker})`);
+                }
+                return path;
+            };
+            paths.push(line(xa, a, false), line(xb, b, link.directed));
+        }
+        this.lines.replaceChildren(...paths);
+    }
+}

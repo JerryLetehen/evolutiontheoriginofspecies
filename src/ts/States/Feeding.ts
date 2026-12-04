@@ -1,5 +1,5 @@
 import type { Game } from '../Game';
-import { AnimalMark } from '../ui/TableView';
+import { AnimalMark } from '../ui/TableTypes';
 
 interface Choice {
     label: string;

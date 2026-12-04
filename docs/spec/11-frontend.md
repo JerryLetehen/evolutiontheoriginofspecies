@@ -83,6 +83,10 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - Owner asked for front-end best practice: small classes per object type, CSS classes for state, CSS variables for sizes, only `transform` and `opacity` animated, animations obey the BGA animation setting and reduced motion.
 - Libraries: `bga-animations` (and `bga-cards` for piles if it fits). Only BGA's own libraries are used.
 - Dice: values come from the `foodBankRolled` event (`dice`, `bonus`, `size`). The server rolls. The client only shows it.
+- Built in slice 10 (`src/ts/ui`): `TableScene.sync(input)` is the one entry. Views: `InfoView`, `SeatView`, `AnimalStackView` (in `AnimalView.ts`), `TraitStripView` and `LinkStripView`, `HandView`. `dom.ts` has `ViewList` (one view per key, kept while the key stays in the data) and `placeChildren`. `TableView` only handles clicks, zoom and resize. Types are in `TableTypes.ts`, shared helpers in `TableFormat.ts`.
+- No view creates its fields from constructor parameters in a field initializer. Do it in the constructor body (a field initializer runs before parameter properties under newer build targets).
+- Player names go in with `textContent`, so they cannot inject HTML.
+- Drift check: off by default. Turn it on in the browser console with `localStorage.setItem('evo_debug', '1')`, then reload. After every sync it builds a fresh scene from the same state and warns in the console (`[evolution] screen differs from a fresh build: ...`) at the first difference. Class order and measured values (strip places, lane height, line paths) are ignored.
 - Wanted from the owner's list (2026-12-03): dice animation; cards 2x; card flies to its place with its final turn; a dead animal's cards flip and go to the discard pile with a big count on it; hand pile and discard pile look different; first player marker; deck pile with a big number; blue token supply; red tokens appear in the middle; red token flies to the animal; Piracy token flies animal to animal; placeholder token images with a yellow fat token to come from the owner.
 
 ## Pairwise links (decided 2026-11-29, owner)
@@ -104,7 +108,7 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - Symbiosis: an arrowhead only at the protected animal. The symbiont end has no arrowhead.
 - Phone: an animal row with links scrolls sideways and does not wrap, so lines never break across rows.
 - Tap a strip: zoom the card, as with traits.
-- Build: `TableView` draws the row and the lane area. After drawing, it measures where the animals and strips are and draws the lines in one SVG layer over the row. It draws again on resize and on every board change. Lanes and line paths are screen-only code in `src/ts/ui`, never rules.
+- Build: `SeatView` keeps the row and the lane area. After each sync it measures where the animals and strips are and draws the lines in one SVG layer over the row (`SeatView.layoutLinks`). It measures again on resize and on every board change. Lanes and line paths are screen-only code in `src/ts/ui`, never rules.
 - Playing a pairwise card: tap the card, then the first animal, then the second. For Symbiosis, the first animal is the symbiont.
 - Lanes in detail: each link, in the order played, takes the highest lane where its span does not overlap a link already there. Spans that only touch at one animal may share a lane, because their lines enter that animal at different points.
 - Entry points: on each animal, lines from partners on the left enter on the left side, lines from partners on the right on the right side. On each side, the line of a deeper lane enters farther from its partner, so it does not cross the horizontal line of a shallower lane.
