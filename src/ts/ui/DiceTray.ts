@@ -38,12 +38,17 @@ export class DiceTray {
     ) {
     }
 
-    async show(dice: number[], bonus: number): Promise<void> {
+    // `over` is the element the dice appear over (default: the middle of the table).
+    // `outcome` gives the tray a green or red ring (Running: escaped or not).
+    async show(dice: number[], bonus: number, over?: HTMLElement | null, outcome?: 'good' | 'bad'): Promise<void> {
         if (!this.motion.enabled() || dice.length === 0) {
             return;
         }
         const tray = document.createElement('div');
         tray.className = 'evo-dice-tray';
+        if (outcome !== undefined) {
+            tray.classList.add(`evo-dice-${outcome}`);
+        }
         dice.forEach((value) => tray.appendChild(dieElement(value)));
         if (bonus > 0) {
             const extra = document.createElement('span');
@@ -51,7 +56,7 @@ export class DiceTray {
             extra.textContent = `+${bonus}`;
             tray.appendChild(extra);
         }
-        this.place(tray);
+        this.place(tray, over ?? this.anchor());
         this.motion.layer().appendChild(tray);
 
         const base = 'translate(-50%, -50%)';
@@ -71,8 +76,8 @@ export class DiceTray {
     }
 
     // Over the middle of the table, or over the middle of the screen when that is out of sight.
-    private place(tray: HTMLElement): void {
-        const rect = this.anchor()?.getBoundingClientRect();
+    private place(tray: HTMLElement, over: HTMLElement | null): void {
+        const rect = over?.getBoundingClientRect();
         const inView = rect !== undefined
             && rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
         const x = inView && rect !== undefined ? rect.left + rect.width / 2 : window.innerWidth / 2;

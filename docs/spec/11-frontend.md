@@ -106,6 +106,7 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - Built in slice 12 (`src/ts/ui`):
   - `Motion`: the fixed layer over the page and the on/off switch.
   - `DiceTray`: the dice of the food bank roll appear over the center (0.25 s), stay 1 s, and vanish (0.25 s). Values come from `foodBankRolled` (`dice`, `bonus`). Drawn with CSS, no art. The bank grows after the dice are gone.
+  - The Running defense also rolls a die: one die over the defending animal, with a green ring when the animal escapes and a red ring when not. The value is `roll` of `defenseUsed` (shown only when it is above 0).
   - `CardFlights` with `GhostCard`: a played card flies in 0.55 s from where it was to where it lands. Use: `prepare` before the scene changes, change the scene, `await run()`. The real target stays hidden (`evo-flight-hidden`) during the flight.
   - Start: my card starts at its place in my hand. Another player's card starts at their hand pile (half size, grows on the way).
   - Animal: my card turns over on the way and lands back side up. Another player's card is a back side already.

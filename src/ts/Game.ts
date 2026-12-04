@@ -240,6 +240,11 @@ export class Game {
     }
 
     async notif_defenseUsed(args: DefenseUsedArgs): Promise<void> {
+        // Running rolls a die. The die shows over the defending animal, green if it escaped.
+        if (Number(args.roll) > 0) {
+            const animal = document.querySelector<HTMLElement>(`#evo-table .evo-animal[data-animal-id="${Number(args.animal_id)}"]`);
+            await this.dice.show([Number(args.roll)], 0, animal, args.result === 'escaped' ? 'good' : 'bad');
+        }
         const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
         this.dispatch({
             type: 'defenseUsed',

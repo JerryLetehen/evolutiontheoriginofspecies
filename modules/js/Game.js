@@ -1010,12 +1010,17 @@ class DiceTray {
         this.motion = motion;
         this.anchor = anchor;
     }
-    async show(dice, bonus) {
+    // `over` is the element the dice appear over (default: the middle of the table).
+    // `outcome` gives the tray a green or red ring (Running: escaped or not).
+    async show(dice, bonus, over, outcome) {
         if (!this.motion.enabled() || dice.length === 0) {
             return;
         }
         const tray = document.createElement('div');
         tray.className = 'evo-dice-tray';
+        if (outcome !== undefined) {
+            tray.classList.add(`evo-dice-${outcome}`);
+        }
         dice.forEach((value) => tray.appendChild(dieElement(value)));
         if (bonus > 0) {
             const extra = document.createElement('span');
@@ -1023,7 +1028,7 @@ class DiceTray {
             extra.textContent = `+${bonus}`;
             tray.appendChild(extra);
         }
-        this.place(tray);
+        this.place(tray, over ?? this.anchor());
         this.motion.layer().appendChild(tray);
         const base = 'translate(-50%, -50%)';
         try {
@@ -1042,8 +1047,8 @@ class DiceTray {
         }
     }
     // Over the middle of the table, or over the middle of the screen when that is out of sight.
-    place(tray) {
-        const rect = this.anchor()?.getBoundingClientRect();
+    place(tray, over) {
+        const rect = over?.getBoundingClientRect();
         const inView = rect !== undefined
             && rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
         const x = inView && rect !== undefined ? rect.left + rect.width / 2 : window.innerWidth / 2;
@@ -2170,6 +2175,11 @@ class Game {
         this.dispatch({ type: 'attackStarted', attackerId: Number(args.attacker_id) });
     }
     async notif_defenseUsed(args) {
+        // Running rolls a die. The die shows over the defending animal, green if it escaped.
+        if (Number(args.roll) > 0) {
+            const animal = document.querySelector(`#evo-table .evo-animal[data-animal-id="${Number(args.animal_id)}"]`);
+            await this.dice.show([Number(args.roll)], 0, animal, args.result === 'escaped' ? 'good' : 'bad');
+        }
         const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
         this.dispatch({
             type: 'defenseUsed',

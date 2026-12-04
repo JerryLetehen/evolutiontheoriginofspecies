@@ -748,6 +748,15 @@ $evo-strip-share: 0.2;
     background: #222;
 }
 
+// A roll that decides something (Running): a ring in green when the animal escapes, red when not.
+.evo-dice-good {
+    box-shadow: 0 0 0 5px #2e8b57;
+}
+
+.evo-dice-bad {
+    box-shadow: 0 0 0 5px #c9302c;
+}
+
 .evo-dice-bonus {
     color: #fff;
     font-size: 36px;

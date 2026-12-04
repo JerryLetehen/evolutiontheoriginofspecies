@@ -643,6 +643,14 @@
   background: #222;
 }
 
+.evo-dice-good {
+  box-shadow: 0 0 0 5px #2e8b57;
+}
+
+.evo-dice-bad {
+  box-shadow: 0 0 0 5px #c9302c;
+}
+
 .evo-dice-bonus {
   color: #fff;
   font-size: 36px;
