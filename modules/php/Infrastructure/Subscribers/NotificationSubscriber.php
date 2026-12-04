@@ -215,11 +215,9 @@ final class NotificationSubscriber implements EventSubscriber
     /** @param array<string, mixed> $d */
     private function cardsDealt(array $d): void
     {
-        $message = $d['count'] === 1
-            ? clienttranslate('${player_name} draws 1 card')
-            : clienttranslate('${player_name} draws ${count} cards');
-
-        $this->notify->all('cardsDealt', $message, [
+        // No log text on purpose: BGA holds every notification with a text for at least 500 ms, so the deals
+        // of 8 players would start 4 s apart. Without text they start together (docs/spec/12, slice 15).
+        $this->notify->all('cardsDealt', '', [
             ...$this->player($d['player_id']),
             'count' => $d['count'],
             'hand_count' => $d['hand_count'],

@@ -2245,24 +2245,11 @@ class Game {
         return card ? this.cardTypes[card.type] : undefined;
     }
     setupNotifications() {
-        // Every other notification first waits until the dealing flights are over.
-        const self = this;
-        Object.getOwnPropertyNames(Game.prototype)
-            .filter((name) => name.startsWith('notif_'))
-            .forEach((name) => {
-            const original = self[name];
-            self[name] = async (...args) => {
-                await this.dealing.settled();
-                return original.apply(this, args);
-            };
-        });
-        this.bga.notifications.setupPromiseNotifications({ handlers: [this], ignoreNotifications: ['cardsDealt'] });
-        // The deal: no minimum duration, so the players' deals start together.
-        this.bga.notifications.setupPromiseNotifications({
-            handlers: [{ notif_cardsDealt: (args) => this.handleCardsDealt(args) }],
-            minDuration: 1,
-            minDurationNoText: 1,
-        });
+        this.bga.notifications.setupPromiseNotifications({});
+    }
+    // Used by the wrapper at the end of this file.
+    dealingSettled() {
+        return this.dealing.settled();
     }
     async notif_turnStarted(args) {
         this.dispatch({ type: 'turnStarted', turnNo: args.turn_no, firstPlayerId: Number(args.first_player_id) });
@@ -2421,9 +2408,9 @@ class Game {
     linkCardsOf(animalId) {
         return this.board.links.filter((l) => l.animalA === animalId || l.animalB === animalId).map((l) => l.cardId);
     }
-    // Not a `notif_` method: it is registered separately in setupNotifications, with no minimum duration,
-    // so the deals of all players start at the same time (slice 15).
-    handleCardsDealt(args) {
+    // The deal returns at once, so the deals of all players start at the same time (slice 15).
+    // The server sends it without a log text, so BGA adds no minimum duration.
+    async notif_cardsDealt(args) {
         const playerId = Number(args.player_id);
         const deal = this.dealing.prepare(playerId);
         this.dispatch({
@@ -2445,6 +2432,20 @@ class Game {
     render() {
         this.view.sync({ board: this.board, seats: this.seats, meId: this.meId, selection: this.selection });
         this.panels.render(this.board);
+    }
+}
+// Every notification except the deal first waits until the dealing flights are over, so the screen never
+// runs ahead of them (slice 15). The methods stay on the prototype, where BGA looks for `notif_` methods.
+{
+    const methods = Game.prototype;
+    for (const name of Object.getOwnPropertyNames(Game.prototype)) {
+        if (name.startsWith('notif_') && name !== 'notif_cardsDealt') {
+            const original = methods[name];
+            methods[name] = async function (...args) {
+                await this.dealingSettled();
+                return original.apply(this, args);
+            };
+        }
     }
 }
 

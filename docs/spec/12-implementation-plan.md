@@ -426,13 +426,15 @@ Idea (owner): dealing is one action, not one card to one player after the other 
 
 As built (`DealFlights`, `src/ts/ui`):
 
-- `cardsDealt` is registered on its own with `minDuration: 1`, because BGA gives every notification with a log text a minimum of 500 ms, and the deals of 8 players would start 0.5 s apart. The other notifications are registered as before and wait for `DealFlights.settled()` first (each `notif_` method is wrapped in `setupNotifications`).
+- BGA holds every notification that has a log text for at least 500 ms, so the deals of 8 players would start 0.5 s apart. So the server sends `cardsDealt` without a log text (the "draws N cards" lines are gone from the log, 2026-12-04), and BGA adds no minimum (1 ms). `notif_cardsDealt` starts its flights and returns at once.
+- The other `notif_` methods wait for `DealFlights.settled()` first. They are wrapped on the prototype at the end of `Game.ts` (they stay normal prototype methods, where BGA looks for them).
+- First version (2026-12-04) used a second `setupPromiseNotifications` call with a plain object for the deal. The owner saw no deal animation on Studio, so it was replaced by the standard way.
 - The first deal of a game comes with the game data (`setup`), so it has no flights.
 - My cards: hidden in my hand while they fly (`evo-flight-hidden`), then shown as each lands. The ghost is a card back that turns over (rotateY) on the way.
 - Other players: one card back per dealt card flies to their hand pile.
 - The deck number stays at the old value and goes down by one for each landed card (all players together). The hand pile numbers count up. When the last flight ends, the real numbers are written.
 - Lengths in `AnimationTimings.ts`: `dealFlight` 1 s, `dealGap` 0.2 s. An 8 player deal of 6 cards: 5 x 0.2 + 1 = 2 s.
-- Not checked on BGA: that two `setupPromiseNotifications` calls work together (the first with `ignoreNotifications: ['cardsDealt']`).
+- Not checked on BGA: that a notification without a log text really gets no 500 ms minimum.
 
 ### Slice 16: Attack arrow (planned 2026-12-04, owner idea, not built)
 
