@@ -5,17 +5,17 @@
 export const TABLE_LAYOUT = {
     // A trait card lies under its animal. This much of it shows from the top, as a share of the card height
     // (0.2 = the top fifth, the part with the trait name). It is also how far each trait card is shifted up.
-    traitVisibleShare: 0.2,
+    traitVisibleShare: 0.18,
     // Space in pixels between the shown strips of two trait cards.
-    traitGap: 2,
+    traitGap: 0,
 
     // A pairwise card is cut to a strip in a row under the animals. This much of it shows from the top,
     // as a share of the card height.
-    pairwiseVisibleShare: 0.2,
+    pairwiseVisibleShare: 0.18,
     // Space in pixels between the animals and the first row of pairwise cards.
-    pairwiseGapToAnimals: 8,
+    pairwiseGapToAnimals: 10,
     // Space in pixels between two rows of pairwise cards.
-    pairwiseGapBetweenRows: 4,
+    pairwiseGapBetweenRows: 8,
 };
 
 // Sets the CSS variables the stylesheet reads. Call once, with the element that holds the table.
