@@ -383,7 +383,7 @@ Studio acceptance checklist (slice 9):
 2. Hover (or long-press) a red, blue and fat token: each shows a tooltip.
 3. Go through the "Owner" rows of `13-release-checklist.md` that are Studio checks (minified JS and CSS, spectator, replay, browsers, phone, realtime, waiting screen, dark mode).
 
-### Slices 10 to 14: New UI and animations (planned 2026-12-04)
+### Slices 10 to 15: New UI and animations (planned 2026-12-04)
 
 Owner idea (2026-12-03): a new table layout, bigger cards, piles, and animations. Design decisions are in 11-frontend.md ("Seat layout", "Client build and animation decisions"). Rule: the owner sees and checks each slice on Studio before the next one starts. Layout comes before motion.
 
@@ -396,8 +396,9 @@ Why a rewrite first: `TableView.render()` rebuilds all HTML on every change, so 
 | 12 Cards fly (built 2026-12-04, Studio checks open) | Motion starts | Own `Motion` code on `Element.animate`, not `bga-animations` (see 11-frontend.md). Dice show and vanish (values come from `foodBankRolled`). Animal and trait cards fly to their place with their final turn. Opponent cards fly face down from their hand pile and flip on arrival. Parasite flies to the other player's animal. |
 | 13 Food flies (built 2026-12-04, Studio checks open) | Tokens move | Red tokens appear in the middle when the bank is set. Red token flies to the animal. Blue tokens fly from a supply box, one at a time in order. Piracy: the token flies from animal to animal. |
 | 14 Death (built 2026-12-04, Studio checks open) | Animals die | The animal leaves the row. Its traits and links turn face down and fly to the owner's discard pile. The pile count grows. Neighbors slide to close the gap. |
+| 15 Dealing (planned 2026-12-04, not built) | Cards come from the deck | See "Slice 15: Dealing" below. |
 
-Rules for slices 12 to 14:
+Rules for slices 12 to 15:
 
 - Every animation follows `bgaAnimationsActive()` and the reduced-motion setting. With animations off the end state is the same.
 - Handlers return a promise, so BGA runs one notification at a time.
@@ -405,6 +406,22 @@ Rules for slices 12 to 14:
 - Link lines are hidden during a flight and redrawn after it.
 - A page reload (F5) builds the final state with no animation.
 - Animations never decide a rule. They only show what the server decided.
+- All lengths are in `src/ts/ui/AnimationTimings.ts`.
+
+### Slice 15: Dealing (planned 2026-12-04, owner idea, not built)
+
+Not in the owner's first list of 15 points. Added after slice 13 (2026-12-04).
+
+Idea (owner): dealing is one action, not one card to one player after the other as at a real table. Every player's cards leave the deck at the same moment.
+
+- Me: my cards fly from the deck pile to my hand, one after another with a short gap. Each turns face up as it lands.
+- Other players: their cards fly face down from the deck pile to their hand pile, at the same time, also one after another with the same gap.
+- Counts: the deck number goes down and each hand count goes up as a card lands (like the discard count in slice 14).
+- Source of the data: the event `cardsDealt` (one message per player: `count`, `hand_count`, `deck_count`, and my own cards in `_private`).
+- How to make it parallel: BGA runs messages one at a time. The `cardsDealt` handler starts its flights and returns at once, without waiting. The next message that is not a deal waits until all deal flights are finished, so the screen never runs ahead of the flights.
+- Many cards: the first deal of an 8 player game is 48 cards. Use a short gap (about 100 ms) and keep the whole deal near 2 s. Both numbers go into `AnimationTimings.ts`.
+- Cards of other players are card backs, so no new art.
+- Same switches as the other animations (animations off, reduced motion). A page reload shows the final state.
 
 ## Zombie mode (a player who left)
 
@@ -445,6 +462,7 @@ flowchart LR
   S11 --> S12[12 Cards fly]
   S12 --> S13[13 Food flies]
   S13 --> S14[14 Death]
+  S14 --> S15[15 Dealing]
 ```
 
 Slices 2 and 3 do not depend on each other. We can do them in either order. Slice 5 needs slice 3.
