@@ -696,6 +696,9 @@ class CardArt {
     front(cardType) {
         return cardType === 'blank' ? null : `${this.imgRoot}cards/${this.locale}/${cardType}.png`;
     }
+    token(kind) {
+        return `${this.imgRoot}tokens/${kind}.svg`;
+    }
     back() {
         return `${this.imgRoot}cards/card_back.png`;
     }
@@ -736,9 +739,9 @@ function turnAngles(look) {
 
 // Photo of the table's card shape (art is 726 x 1063 px).
 const CARD_RATIO = 1063 / 726;
-const FLIGHT_MS = 550;
-const HIDDEN = 'evo-flight-hidden';
-const NO_FLIGHT = { run: () => Promise.resolve() };
+const FLIGHT_MS$1 = 550;
+const HIDDEN$1 = 'evo-flight-hidden';
+const NO_FLIGHT$1 = { run: () => Promise.resolve() };
 // A played card flies from my hand card, or from the other player's hand pile, to where it lands.
 // Use: `prepare` before the scene changes, then change the scene, then `await run()`.
 // @see docs/spec/11-frontend.md ("Animations")
@@ -751,11 +754,11 @@ class CardFlights {
     }
     prepare(card) {
         if (!this.motion.enabled()) {
-            return NO_FLIGHT;
+            return NO_FLIGHT$1;
         }
         const source = this.source(card);
         if (source === null) {
-            return NO_FLIGHT;
+            return NO_FLIGHT$1;
         }
         return { run: () => this.fly(card, source) };
     }
@@ -795,9 +798,9 @@ class CardFlights {
         const ghost = buildGhost(this.look(card, source.type, source.mine), width, height);
         const [from, until] = turnAngles(this.look(card, source.type, source.mine));
         const scale = source.rect.width / width;
-        target.classList.add(HIDDEN);
+        target.classList.add(HIDDEN$1);
         this.motion.layer().appendChild(ghost.el);
-        const timing = { duration: FLIGHT_MS, easing: 'ease-in-out', fill: 'forwards' };
+        const timing = { duration: FLIGHT_MS$1, easing: 'ease-in-out', fill: 'forwards' };
         const animations = [
             ghost.el.animate([
                 { transform: `translate(${source.rect.left}px, ${source.rect.top}px) scale(${scale})` },
@@ -819,7 +822,7 @@ class CardFlights {
             await Promise.all(animations.map((a) => a.finished));
         }
         finally {
-            target.classList.remove(HIDDEN);
+            target.classList.remove(HIDDEN$1);
             ghost.el.remove();
         }
     }
@@ -929,6 +932,116 @@ class Motion {
     }
     wait(ms) {
         return new Promise((resolve) => window.setTimeout(resolve, ms));
+    }
+}
+
+const FLIGHT_MS = 450;
+const HIDDEN = 'evo-flight-hidden';
+const NO_FLIGHT = { run: () => Promise.resolve() };
+function kindOf(token) {
+    return token.classList.contains('evo-token-fat') ? 'fat' : token.classList.contains('evo-token-blue') ? 'blue' : 'red';
+}
+const ORDER = ['red', 'blue', 'fat'];
+// Food tokens that move. A token that is new on an animal (red, blue, or fat on a Fat Tissue) flies
+// from its source. Several new tokens fly one at a time, in order.
+// Use: `prepare` before the scene changes, then change the scene, then `await run()`.
+// @see docs/spec/11-frontend.md ("Animations")
+class TokenFlights {
+    constructor(root, art, motion) {
+        this.root = root;
+        this.art = art;
+        this.motion = motion;
+    }
+    // The red tokens of a new food bank appear one after the other in the middle.
+    prepareFill() {
+        if (!this.motion.enabled()) {
+            return NO_FLIGHT;
+        }
+        const before = new Set(this.bankTokens());
+        return {
+            run: async () => {
+                const added = this.bankTokens().filter((t) => !before.has(t));
+                const step = Math.min(60, 500 / Math.max(1, added.length));
+                await Promise.all(added.map((token, i) => token.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 220, delay: i * step, easing: 'ease-out', fill: 'both' }).finished));
+            },
+        };
+    }
+    // `animalId` is the animal that gets the tokens.
+    prepare(animalId, source) {
+        if (!this.motion.enabled()) {
+            return NO_FLIGHT;
+        }
+        const stack = this.stackOf(animalId);
+        const from = this.sourceRect(source);
+        if (stack === null || from === null) {
+            return NO_FLIGHT;
+        }
+        const before = new Set(this.tokensIn(stack));
+        return { run: () => this.fly(animalId, before, from) };
+    }
+    stackOf(animalId) {
+        return this.root.querySelector(`.evo-animal[data-animal-id="${animalId}"]`)?.closest('.evo-animal-stack') ?? null;
+    }
+    tokensIn(stack) {
+        return [...stack.querySelectorAll('.evo-token')];
+    }
+    bankTokens() {
+        return [...this.root.querySelectorAll('.evo-bank-tokens .evo-token')];
+    }
+    sourceRect(source) {
+        let el = null;
+        if (source.kind === 'bank') {
+            el = this.bankTokens().pop();
+        }
+        else if (source.kind === 'supply') {
+            el = this.root.querySelector('.evo-supply .evo-token');
+        }
+        else {
+            const stack = this.stackOf(source.animalId);
+            el = stack === null ? null : this.tokensIn(stack).filter((t) => kindOf(t) === source.token).pop();
+        }
+        return el ? el.getBoundingClientRect() : null;
+    }
+    async fly(animalId, before, from) {
+        const stack = this.stackOf(animalId);
+        if (stack === null) {
+            return;
+        }
+        const added = this.tokensIn(stack)
+            .filter((t) => !before.has(t))
+            .sort((a, b) => ORDER.indexOf(kindOf(a)) - ORDER.indexOf(kindOf(b)));
+        added.forEach((t) => t.classList.add(HIDDEN));
+        try {
+            for (const token of added) {
+                await this.flyOne(token, from);
+                token.classList.remove(HIDDEN);
+            }
+        }
+        finally {
+            added.forEach((t) => t.classList.remove(HIDDEN));
+        }
+    }
+    async flyOne(token, from) {
+        const to = token.getBoundingClientRect();
+        const ghost = document.createElement('div');
+        ghost.className = 'evo-token-ghost';
+        ghost.style.width = `${to.width}px`;
+        ghost.style.height = `${to.height}px`;
+        ghost.style.backgroundImage = `url("${this.art.token(kindOf(token))}")`;
+        this.motion.layer().appendChild(ghost);
+        const scale = from.width / to.width;
+        const midX = (from.left + to.left) / 2;
+        const midY = (from.top + to.top) / 2 - 30;
+        try {
+            await ghost.animate([
+                { transform: `translate(${from.left}px, ${from.top}px) scale(${scale})` },
+                { transform: `translate(${midX}px, ${midY}px) scale(1.25)`, offset: 0.5 },
+                { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
+            ], { duration: FLIGHT_MS, easing: 'ease-in-out', fill: 'forwards' }).finished;
+        }
+        finally {
+            ghost.remove();
+        }
     }
 }
 
@@ -1751,6 +1864,7 @@ class Game {
         const art = new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en');
         const motion = new Motion(() => this.bga.gameui.bgaAnimationsActive());
         this.flights = new CardFlights(table, art, motion, this.meId);
+        this.tokens = new TokenFlights(table, art, motion);
         this.dice = new DiceTray(motion, () => table.querySelector('.evo-center'));
         this.view = new TableView(table, art, {
             onCardClick: (cardId) => this.input.onCardClick?.(cardId),
@@ -1808,7 +1922,9 @@ class Game {
     }
     async notif_foodBankRolled(args) {
         await this.dice.show(args.dice, args.bonus);
+        const fill = this.tokens.prepareFill();
         this.dispatch({ type: 'foodBankRolled', size: args.size });
+        await fill.run();
     }
     async notif_animalPlayed(args) {
         const playerId = Number(args.player_id);
@@ -1856,32 +1972,42 @@ class Game {
         });
     }
     async notif_foodShared(args) {
+        const animalId = Number(args.animal_id);
+        const flight = this.tokens.prepare(animalId, { kind: args.red ? 'bank' : 'supply' });
         this.dispatch({
             type: 'foodShared',
-            animalId: Number(args.animal_id),
+            animalId,
             red: Boolean(args.red),
             toFat: Boolean(args.to_fat),
             foodBank: Number(args.food_bank),
         });
+        await flight.run();
     }
     async notif_foodDestroyed(args) {
         this.dispatch({ type: 'foodDestroyed', foodBank: Number(args.food_bank) });
     }
     async notif_tokenStolen(args) {
+        const pirateId = Number(args.pirate_id);
+        const victimId = Number(args.victim_id);
+        const flight = this.tokens.prepare(pirateId, { kind: 'animal', animalId: victimId, token: args.red ? 'red' : 'blue' });
         this.dispatch({
             type: 'tokenStolen',
-            pirateId: Number(args.pirate_id),
+            pirateId,
             cardId: Number(args.card_id),
-            victimId: Number(args.victim_id),
+            victimId,
             red: Boolean(args.red),
             outcome: String(args.outcome),
         });
+        await flight.run();
     }
     async notif_animalHibernated(args) {
         this.dispatch({ type: 'animalHibernated', animalId: Number(args.animal_id), cardId: Number(args.card_id) });
     }
     async notif_foodTaken(args) {
-        this.dispatch({ type: 'foodTaken', animalId: Number(args.animal_id), foodBank: args.food_bank, toFat: Boolean(args.to_fat) });
+        const animalId = Number(args.animal_id);
+        const flight = this.tokens.prepare(animalId, { kind: 'bank' });
+        this.dispatch({ type: 'foodTaken', animalId, foodBank: args.food_bank, toFat: Boolean(args.to_fat) });
+        await flight.run();
     }
     async notif_fatUsed(args) {
         this.dispatch({ type: 'fatUsed', animalId: Number(args.animal_id), count: Number(args.count) });
@@ -1890,6 +2016,7 @@ class Game {
         this.dispatch({ type: 'attackStarted', attackerId: Number(args.attacker_id) });
     }
     async notif_defenseUsed(args) {
+        const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
         this.dispatch({
             type: 'defenseUsed',
             animalId: Number(args.animal_id),
@@ -1902,8 +2029,10 @@ class Game {
             blueGained: Number(args.blue_gained),
             fatGained: Number(args.fat_gained),
         });
+        await flight.run();
     }
     async notif_animalEaten(args) {
+        const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
         this.dispatch({
             type: 'animalEaten',
             attackerId: Number(args.attacker_id),
@@ -1912,12 +2041,16 @@ class Game {
             blueGained: args.blue_gained,
             fatGained: args.fat_gained ?? 0,
         });
+        await flight.run();
     }
     async notif_attackerPoisoned(args) {
         this.dispatch({ type: 'attackerPoisoned', animalId: Number(args.animal_id) });
     }
     async notif_scavengerFed(args) {
-        this.dispatch({ type: 'scavengerFed', animalId: Number(args.animal_id), toFat: Boolean(args.to_fat) });
+        const animalId = Number(args.animal_id);
+        const flight = this.tokens.prepare(animalId, { kind: 'supply' });
+        this.dispatch({ type: 'scavengerFed', animalId, toFat: Boolean(args.to_fat) });
+        await flight.run();
     }
     async notif_animalDied(args) {
         this.dispatch({ type: 'animalDied', ownerId: Number(args.player_id), animalId: Number(args.animal_id) });

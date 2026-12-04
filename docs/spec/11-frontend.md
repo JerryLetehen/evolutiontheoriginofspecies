@@ -112,6 +112,13 @@ BGA already shows player panels (name, score). We add per-player counters there:
   - Trait or pairwise card: it lands front side up as a strip (the box shrinks to the strip height, a bottom trait turns 180 degrees). Another player's card turns over on the way, so its face shows on arrival.
   - A Parasite on another player's animal flies the same way, to that animal.
   - No flight when the start or the target is not found (the card just appears).
+- Built in slice 13 (`TokenFlights`, `src/ts/ui`):
+  - A new food bank: after the dice, its red tokens pop in one after the other (at most about 0.5 s in total).
+  - A token that is new on an animal flies in 0.45 s from its source, with a small bump on the way. Which tokens are new is found by comparing the token elements of that animal before and after the change.
+  - Sources: red tokens from the food bank (taking food, Communication). Blue tokens and fat from the blue supply (Cooperation, eating, Scavenger, a defense that gives the attacker food). Piracy: from the victim's animal.
+  - Several new tokens from one event fly one at a time, red first, then blue, then fat.
+  - A stolen token that is lost (Piracy outcome `lost`), or tokens that only leave (eaten animal, fat turned into food), have no flight yet.
+  - Same switches as slice 12 (animations off, reduced motion).
 - Wanted from the owner's list (2026-12-03): dice animation; cards 2x; card flies to its place with its final turn; a dead animal's cards flip and go to the discard pile with a big count on it; hand pile and discard pile look different; first player marker; deck pile with a big number; blue token supply; red tokens appear in the middle; red token flies to the animal; Piracy token flies animal to animal; placeholder token images with a yellow fat token to come from the owner.
 
 ## Pairwise links (decided 2026-11-29, owner)

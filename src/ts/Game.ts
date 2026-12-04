@@ -7,6 +7,7 @@ import { CardArt } from './ui/CardArt';
 import { CardFlights } from './ui/CardFlights';
 import { DiceTray } from './ui/DiceTray';
 import { Motion } from './ui/Motion';
+import { TokenFlights } from './ui/TokenFlights';
 import { PanelView } from './ui/PanelView';
 import { NO_SELECTION, PlayerInfo, Selection } from './ui/TableTypes';
 import { TableView } from './ui/TableView';
@@ -25,6 +26,7 @@ export class Game {
     private panels!: PanelView;
     private flights!: CardFlights;
     private dice!: DiceTray;
+    private tokens!: TokenFlights;
     private cardTypes: { [cardType: string]: CardTypeInfo } = {};
     private seats: PlayerInfo[] = [];
     private meId: number | null = null;
@@ -52,6 +54,7 @@ export class Game {
         const art = new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en');
         const motion = new Motion(() => this.bga.gameui.bgaAnimationsActive());
         this.flights = new CardFlights(table, art, motion, this.meId);
+        this.tokens = new TokenFlights(table, art, motion);
         this.dice = new DiceTray(motion, () => table.querySelector<HTMLElement>('.evo-center'));
         this.view = new TableView(
             table,
@@ -127,7 +130,9 @@ export class Game {
 
     async notif_foodBankRolled(args: FoodBankRolledArgs): Promise<void> {
         await this.dice.show(args.dice, args.bonus);
+        const fill = this.tokens.prepareFill();
         this.dispatch({ type: 'foodBankRolled', size: args.size });
+        await fill.run();
     }
 
     async notif_animalPlayed(args: AnimalPlayedArgs): Promise<void> {
@@ -181,13 +186,16 @@ export class Game {
     }
 
     async notif_foodShared(args: FoodSharedArgs): Promise<void> {
+        const animalId = Number(args.animal_id);
+        const flight = this.tokens.prepare(animalId, { kind: args.red ? 'bank' : 'supply' });
         this.dispatch({
             type: 'foodShared',
-            animalId: Number(args.animal_id),
+            animalId,
             red: Boolean(args.red),
             toFat: Boolean(args.to_fat),
             foodBank: Number(args.food_bank),
         });
+        await flight.run();
     }
 
     async notif_foodDestroyed(args: FoodDestroyedArgs): Promise<void> {
@@ -195,14 +203,18 @@ export class Game {
     }
 
     async notif_tokenStolen(args: TokenStolenArgs): Promise<void> {
+        const pirateId = Number(args.pirate_id);
+        const victimId = Number(args.victim_id);
+        const flight = this.tokens.prepare(pirateId, { kind: 'animal', animalId: victimId, token: args.red ? 'red' : 'blue' });
         this.dispatch({
             type: 'tokenStolen',
-            pirateId: Number(args.pirate_id),
+            pirateId,
             cardId: Number(args.card_id),
-            victimId: Number(args.victim_id),
+            victimId,
             red: Boolean(args.red),
             outcome: String(args.outcome),
         });
+        await flight.run();
     }
 
     async notif_animalHibernated(args: AnimalHibernatedArgs): Promise<void> {
@@ -210,7 +222,10 @@ export class Game {
     }
 
     async notif_foodTaken(args: FoodTakenArgs): Promise<void> {
-        this.dispatch({ type: 'foodTaken', animalId: Number(args.animal_id), foodBank: args.food_bank, toFat: Boolean(args.to_fat) });
+        const animalId = Number(args.animal_id);
+        const flight = this.tokens.prepare(animalId, { kind: 'bank' });
+        this.dispatch({ type: 'foodTaken', animalId, foodBank: args.food_bank, toFat: Boolean(args.to_fat) });
+        await flight.run();
     }
 
     async notif_fatUsed(args: FatUsedArgs): Promise<void> {
@@ -222,6 +237,7 @@ export class Game {
     }
 
     async notif_defenseUsed(args: DefenseUsedArgs): Promise<void> {
+        const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
         this.dispatch({
             type: 'defenseUsed',
             animalId: Number(args.animal_id),
@@ -234,9 +250,11 @@ export class Game {
             blueGained: Number(args.blue_gained),
             fatGained: Number(args.fat_gained),
         });
+        await flight.run();
     }
 
     async notif_animalEaten(args: AnimalEatenArgs): Promise<void> {
+        const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
         this.dispatch({
             type: 'animalEaten',
             attackerId: Number(args.attacker_id),
@@ -245,6 +263,7 @@ export class Game {
             blueGained: args.blue_gained,
             fatGained: args.fat_gained ?? 0,
         });
+        await flight.run();
     }
 
     async notif_attackerPoisoned(args: AnimalIdArgs): Promise<void> {
@@ -252,7 +271,10 @@ export class Game {
     }
 
     async notif_scavengerFed(args: ScavengerFedArgs): Promise<void> {
-        this.dispatch({ type: 'scavengerFed', animalId: Number(args.animal_id), toFat: Boolean(args.to_fat) });
+        const animalId = Number(args.animal_id);
+        const flight = this.tokens.prepare(animalId, { kind: 'supply' });
+        this.dispatch({ type: 'scavengerFed', animalId, toFat: Boolean(args.to_fat) });
+        await flight.run();
     }
 
     async notif_animalDied(args: AnimalDiedArgs): Promise<void> {
