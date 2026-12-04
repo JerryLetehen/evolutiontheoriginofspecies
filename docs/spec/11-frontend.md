@@ -187,3 +187,8 @@ Moved here from code comments (refactor R2).
 - Accessibility: color-blind support. Red, blue and yellow tokens need shapes or labels.
 - Sound: none for now.
 - Final `game_interface_width.min` value, measured on a real layout.
+
+## Zoom on a phone
+
+- `game_interface_width.min` is 740, so on a phone (iPhone 14 Pro: 393 px) BGA zooms the game area with CSS zoom (about 0.53). Browsers disagree on what `getBoundingClientRect` returns inside a zoom, and the link strips, link lines and attack arrow are placed with CSS pixels from those measurements. On the phone the strips were off center and the lines were off (owner, 2026-12-04).
+- Rule: any measurement that is written back into the table (`SeatView.layoutLinks`, `AttackArrow`) reads rects through `logicalRect` (`src/ts/ui/Rects.ts`). `Game.ts` sets the reader to BGA's `getBoundingClientRectIgnoreZoom`. Flights read visual rects and draw in a layer outside the zoom, so they still use `getBoundingClientRect`. Not yet checked on a phone: flights while zoomed.

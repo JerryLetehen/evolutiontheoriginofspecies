@@ -8,6 +8,7 @@ import { TABLE_LAYOUT } from './TableLayout';
 import { PlayerInfo, TableInput } from './TableTypes';
 import { LinkStripView } from './TraitStripView';
 import { PileView } from './PileView';
+import { logicalRect } from './Rects';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -98,10 +99,10 @@ export class SeatView implements View {
             return;
         }
         const layout = layoutRow(animals.map((a) => a.id), links);
-        const base = this.inner.getBoundingClientRect();
+        const base = logicalRect(this.inner);
         const boxes = new Map<number, DOMRect>();
         this.inner.querySelectorAll<HTMLElement>('.evo-animal[data-animal-id]').forEach((el) => {
-            boxes.set(Number(el.dataset.animalId), el.getBoundingClientRect());
+            boxes.set(Number(el.dataset.animalId), logicalRect(el));
         });
 
         const firstStrip = this.lanes.querySelector<HTMLElement>('[data-link-card-id]');
@@ -110,7 +111,7 @@ export class SeatView implements View {
         // The first row starts at the top of the lanes box. The gap to the animals is the margin of the box (CSS).
         const laneH = stripH + TABLE_LAYOUT.pairwiseGapBetweenRows;
         this.lanes.style.height = `${layout.lanes * laneH - TABLE_LAYOUT.pairwiseGapBetweenRows}px`;
-        const lanesTop = this.lanes.getBoundingClientRect().top - base.top;
+        const lanesTop = logicalRect(this.lanes).top - base.top;
 
         const paths: SVGPathElement[] = [];
         for (const link of links) {

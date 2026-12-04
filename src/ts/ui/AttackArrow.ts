@@ -1,4 +1,5 @@
 import { ANIMATION_MS } from './AnimationTimings';
+import { logicalRect } from './Rects';
 import { create } from './dom';
 import { Motion } from './Motion';
 
@@ -166,8 +167,8 @@ export class AttackArrow {
         if (card === null) {
             return null;
         }
-        const base = this.field.getBoundingClientRect();
-        const rect = card.getBoundingClientRect();
+        const base = logicalRect(this.field);
+        const rect = logicalRect(card);
         return {
             x: rect.left + rect.width / 2 - base.left + this.field.scrollLeft,
             y: rect.top + rect.height / 2 - base.top + this.field.scrollTop,

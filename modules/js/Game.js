@@ -1396,6 +1396,14 @@ class Motion {
     }
 }
 
+let reader = (el) => el.getBoundingClientRect();
+function setLogicalRectReader(next) {
+    reader = next;
+}
+function logicalRect(el) {
+    return reader(el);
+}
+
 const HIDDEN = 'evo-flight-hidden';
 const NO_FLIGHT = { run: () => Promise.resolve() };
 function kindOf(token) {
@@ -1784,8 +1792,8 @@ class AttackArrow {
         if (card === null) {
             return null;
         }
-        const base = this.field.getBoundingClientRect();
-        const rect = card.getBoundingClientRect();
+        const base = logicalRect(this.field);
+        const rect = logicalRect(card);
         return {
             x: rect.left + rect.width / 2 - base.left + this.field.scrollLeft,
             y: rect.top + rect.height / 2 - base.top + this.field.scrollTop,
@@ -2217,10 +2225,10 @@ class SeatView {
             return;
         }
         const layout = layoutRow(animals.map((a) => a.id), links);
-        const base = this.inner.getBoundingClientRect();
+        const base = logicalRect(this.inner);
         const boxes = new Map();
         this.inner.querySelectorAll('.evo-animal[data-animal-id]').forEach((el) => {
-            boxes.set(Number(el.dataset.animalId), el.getBoundingClientRect());
+            boxes.set(Number(el.dataset.animalId), logicalRect(el));
         });
         const firstStrip = this.lanes.querySelector('[data-link-card-id]');
         const stripH = firstStrip?.offsetHeight ?? 20;
@@ -2228,7 +2236,7 @@ class SeatView {
         // The first row starts at the top of the lanes box. The gap to the animals is the margin of the box (CSS).
         const laneH = stripH + TABLE_LAYOUT.pairwiseGapBetweenRows;
         this.lanes.style.height = `${layout.lanes * laneH - TABLE_LAYOUT.pairwiseGapBetweenRows}px`;
-        const lanesTop = this.lanes.getBoundingClientRect().top - base.top;
+        const lanesTop = logicalRect(this.lanes).top - base.top;
         const paths = [];
         for (const link of links) {
             const a = boxes.get(link.animalA);
@@ -2530,6 +2538,8 @@ class Game {
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
         const table = document.getElementById('evo-table');
         const art = new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en');
+        // BGA zooms the game area on a narrow screen: the table reads sizes without the zoom.
+        setLogicalRectReader((el) => this.bga.gameui.getBoundingClientRectIgnoreZoom(el));
         const motion = new Motion(() => this.bga.gameui.bgaAnimationsActive());
         this.flights = new CardFlights(table, art, motion, this.meId);
         this.tokens = new TokenFlights(table, art, motion);

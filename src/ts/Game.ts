@@ -9,6 +9,7 @@ import { DealFlights } from './ui/DealFlights';
 import { DeathFlights } from './ui/DeathFlights';
 import { DiceTray } from './ui/DiceTray';
 import { Motion } from './ui/Motion';
+import { setLogicalRectReader } from './ui/Rects';
 import { TokenFlights } from './ui/TokenFlights';
 import { PanelView } from './ui/PanelView';
 import { NO_SELECTION, PlayerInfo, Selection } from './ui/TableTypes';
@@ -56,6 +57,8 @@ export class Game {
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
         const table = document.getElementById('evo-table') as HTMLElement;
         const art = new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en');
+        // BGA zooms the game area on a narrow screen: the table reads sizes without the zoom.
+        setLogicalRectReader((el) => this.bga.gameui.getBoundingClientRectIgnoreZoom(el));
         const motion = new Motion(() => this.bga.gameui.bgaAnimationsActive());
         this.flights = new CardFlights(table, art, motion, this.meId);
         this.tokens = new TokenFlights(table, art, motion);
