@@ -12,7 +12,7 @@ Digital version of the board game *Evolution: The Origin of Species* (D. Knorre,
 
 ## Status
 
-Built in vertical slices. Each slice is tagged (`slice-0` ... `slice-9`).
+Built in vertical slices. Slices 0 to 9 are tagged `slice-0` ... `slice-9`. Slices 10 to 16 have one tag: `layout-and-animations-slices-till-16`.
 
 | Slice | Content | Status |
 |---|---|---|
@@ -26,6 +26,7 @@ Built in vertical slices. Each slice is tagged (`slice-0` ... `slice-9`).
 | 7 | Free feeding actions: Grazing, Piracy, Hibernation | Done |
 | 8 | Full base game, zombie mode | Done |
 | 9 | Release preparation | Done (Studio checks and alpha request left) |
+| 10 to 16 | New UI: persistent table, oval and column layout, flying cards and tokens, dying animals, dealing, attack arrow | Done |
 
 ## Layout
 
@@ -39,7 +40,7 @@ Built in vertical slices. Each slice is tagged (`slice-0` ... `slice-9`).
 | `src/ts/` | Client source (TypeScript). Built into `modules/js/Game.js`. |
 | `src/scss/` | Styles source (SCSS). Built into `evolutiontheoriginofspecies.css`. |
 | `tests/` | PHPUnit tests, with in-memory fakes for every port |
-| `tools/` | Helper scripts (tests, Studio download, stale file cleanup) |
+| `tools/` | Helper scripts (tests, Studio upload and download, stale file cleanup) |
 | `docs/` | Specs, rules notes, plans |
 
 Layers: `States -> Application -> Domain <- Infrastructure` ([docs/spec/05-architecture.md](docs/spec/05-architecture.md)).
@@ -63,6 +64,7 @@ the root BGA config files (`gameinfos.jsonc`, `gameoptions.jsonc`, `gamepreferen
 and `img/`.
 Not needed on the server: `src/`, `tests/`, `tools/`, `docs/`, `node_modules/`, `vendor/` and the build configs.
 
+- `./tools/bga-push`: build, then upload `modules/` and the CSS (system `sftp`, never deletes; `--dry-run` shows the plan).
 - `./tools/bga-pull`: download files from Studio (system `sftp`).
 - `./tools/bga-rm`: delete stale files on Studio that are already gone locally.
 
