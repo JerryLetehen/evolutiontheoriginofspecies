@@ -119,6 +119,7 @@ BGA already shows player panels (name, score). We add per-player counters there:
   - A token that is new on an animal flies in 0.45 s from its source, with a small bump on the way. Which tokens are new is found by comparing the token elements of that animal before and after the change.
   - Sources: red tokens from the food bank (taking food, Communication). Blue tokens and fat from the blue supply (Cooperation, eating, Scavenger, a defense that gives the attacker food). Piracy: from the victim's animal.
   - Several new tokens from one event fly one at a time, red first, then blue, then fat.
+  - Grazing: a red token flies from the middle to the Grazing card and fades out there (`TokenFlights.prepareDestroy`, `grazingFlight` in `AnimationTimings.ts`).
   - A stolen token that is lost (Piracy outcome `lost`), or tokens that only leave (eaten animal, fat turned into food), have no flight yet.
   - Same switches as slice 12 (animations off, reduced motion).
 - Built in slice 14 (`DeathFlights`, `src/ts/ui`):

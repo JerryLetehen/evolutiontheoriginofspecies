@@ -729,6 +729,8 @@ const ANIMATION_MS = {
     cardFlight: t(1100),
     // A food token flies to an animal.
     tokenFlight: t(900),
+    // Grazing: a red token flies from the middle to the Grazing card and fades out there.
+    grazingFlight: t(1000),
     // A token of a new food bank pops in. Each token waits `bankPopStep` after the one before,
     // but the whole row never takes longer than `bankPopTotal`.
     bankPop: t(440),
@@ -1436,6 +1438,40 @@ class TokenFlights {
         }
         const before = new Set(this.tokensIn(stack));
         return { run: () => this.fly(animalId, before, from) };
+    }
+    // Grazing: a red token flies from the middle to the Grazing trait card and fades out.
+    // Call before the scene changes: the token leaves the bank then.
+    prepareDestroy(traitCardId) {
+        if (!this.motion.enabled()) {
+            return NO_FLIGHT;
+        }
+        const from = this.sourceRect({ kind: 'bank' });
+        const trait = this.root.querySelector(`.evo-trait[data-trait-card-id="${traitCardId}"]`);
+        if (from === null || trait === null) {
+            return NO_FLIGHT;
+        }
+        const to = trait.getBoundingClientRect();
+        return { run: () => this.flyAway(from, to) };
+    }
+    async flyAway(from, to) {
+        const ghost = document.createElement('div');
+        ghost.className = 'evo-token-ghost';
+        ghost.style.width = `${from.width}px`;
+        ghost.style.height = `${from.height}px`;
+        ghost.style.backgroundImage = `url("${this.art.token('red')}")`;
+        this.motion.layer().appendChild(ghost);
+        const x = to.left + (to.width - from.width) / 2;
+        const y = to.top + (to.height - from.height) / 2;
+        try {
+            await ghost.animate([
+                { transform: `translate(${from.left}px, ${from.top}px) scale(1)`, opacity: 1 },
+                { transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 1, offset: 0.7 },
+                { transform: `translate(${x}px, ${y}px) scale(0.6)`, opacity: 0 },
+            ], { duration: ANIMATION_MS.grazingFlight, easing: 'ease-in-out', fill: 'forwards' }).finished;
+        }
+        finally {
+            ghost.remove();
+        }
     }
     stackOf(animalId) {
         return this.root.querySelector(`.evo-animal[data-animal-id="${animalId}"]`)?.closest('.evo-animal-stack') ?? null;
@@ -2622,7 +2658,9 @@ class Game {
         await flight.run();
     }
     async notif_foodDestroyed(args) {
+        const flight = this.tokens.prepareDestroy(Number(args.card_id));
         this.dispatch({ type: 'foodDestroyed', foodBank: Number(args.food_bank) });
+        await flight.run();
     }
     async notif_tokenStolen(args) {
         const pirateId = Number(args.pirate_id);

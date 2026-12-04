@@ -18,6 +18,8 @@ export const ANIMATION_MS = {
 
     // A food token flies to an animal.
     tokenFlight: t(900),
+    // Grazing: a red token flies from the middle to the Grazing card and fades out there.
+    grazingFlight: t(1000),
     // A token of a new food bank pops in. Each token waits `bankPopStep` after the one before,
     // but the whole row never takes longer than `bankPopTotal`.
     bankPop: t(440),

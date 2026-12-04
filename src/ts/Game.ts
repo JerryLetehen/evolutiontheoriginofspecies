@@ -211,7 +211,9 @@ export class Game {
     }
 
     async notif_foodDestroyed(args: FoodDestroyedArgs): Promise<void> {
+        const flight = this.tokens.prepareDestroy(Number(args.card_id));
         this.dispatch({ type: 'foodDestroyed', foodBank: Number(args.food_bank) });
+        await flight.run();
     }
 
     async notif_tokenStolen(args: TokenStolenArgs): Promise<void> {

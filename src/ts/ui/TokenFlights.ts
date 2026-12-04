@@ -64,6 +64,41 @@ export class TokenFlights {
         return { run: () => this.fly(animalId, before, from) };
     }
 
+    // Grazing: a red token flies from the middle to the Grazing trait card and fades out.
+    // Call before the scene changes: the token leaves the bank then.
+    prepareDestroy(traitCardId: number): Flight {
+        if (!this.motion.enabled()) {
+            return NO_FLIGHT;
+        }
+        const from = this.sourceRect({ kind: 'bank' });
+        const trait = this.root.querySelector<HTMLElement>(`.evo-trait[data-trait-card-id="${traitCardId}"]`);
+        if (from === null || trait === null) {
+            return NO_FLIGHT;
+        }
+        const to = trait.getBoundingClientRect();
+        return { run: () => this.flyAway(from, to) };
+    }
+
+    private async flyAway(from: DOMRect, to: DOMRect): Promise<void> {
+        const ghost = document.createElement('div');
+        ghost.className = 'evo-token-ghost';
+        ghost.style.width = `${from.width}px`;
+        ghost.style.height = `${from.height}px`;
+        ghost.style.backgroundImage = `url("${this.art.token('red')}")`;
+        this.motion.layer().appendChild(ghost);
+        const x = to.left + (to.width - from.width) / 2;
+        const y = to.top + (to.height - from.height) / 2;
+        try {
+            await ghost.animate([
+                { transform: `translate(${from.left}px, ${from.top}px) scale(1)`, opacity: 1 },
+                { transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 1, offset: 0.7 },
+                { transform: `translate(${x}px, ${y}px) scale(0.6)`, opacity: 0 },
+            ], { duration: ANIMATION_MS.grazingFlight, easing: 'ease-in-out', fill: 'forwards' }).finished;
+        } finally {
+            ghost.remove();
+        }
+    }
+
     private stackOf(animalId: number): HTMLElement | null {
         return this.root.querySelector<HTMLElement>(`.evo-animal[data-animal-id="${animalId}"]`)?.closest<HTMLElement>('.evo-animal-stack') ?? null;
     }
