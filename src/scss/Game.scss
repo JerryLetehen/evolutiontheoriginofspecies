@@ -158,7 +158,8 @@ $evo-strip-share: 0.2;
     left: 0;
     width: 0;
     height: 0;
-    z-index: 20;
+    // Above the animal cards (z-index 100) and everything else on the table.
+    z-index: 200;
     pointer-events: none;
 }
 

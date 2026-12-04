@@ -457,6 +457,7 @@ Decided with the owner (2026-12-04). The look can change later.
 As built (`AttackArrow`, `src/ts/ui`):
 
 - `BoardState.attack` (attacker animal, target animal, or null). `attackStarted` sets it, the state `AttackResponse` sets it again (`attackShown`, also after a reload), `defenseUsed` with `redirected` sets the new target, `escaped` and `trait_dropped` clear it, `animalEaten` clears it, `turnStarted` clears it.
+- The arrow lies above the animal cards (its layer has z-index 200, the animal cards 100). It was below them for a while after the trait cards became whole cards (owner found it, 2026-12-04).
 - The arrow is an HTML element (a shaft and a head, turned around its left end) in an overlay inside the scrolling field. It is placed after every table change and on resize. The tip stops 40 px before the middle of the target card.
 - `attackStarted` waits until the arrow is drawn (0.8 s). Before a defense or the eating is shown, `AttackArrow.hold` waits until the arrow has been fully drawn for 1.2 s. So with no choice for the defender the arrow is seen for about 2 s in all. While a human defender decides, the arrow just stays.
 - A redirect moves the arrow to the new target in 0.6 s. The end of the attack fades it in 0.4 s, at the same time as the victim's cards leave.

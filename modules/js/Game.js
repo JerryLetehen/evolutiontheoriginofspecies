@@ -1149,6 +1149,27 @@ class DeathFlights {
         }
         return { run: () => this.fly(groups, neighbors, rows) };
     }
+    // One trait card of a living animal goes to the discard pile (Tail Loss). The trait cards of the animal
+    // that stay slide to their new places.
+    prepareDrop(ownerId, cardId) {
+        if (!this.motion.enabled()) {
+            return NO_FLIGHT$1;
+        }
+        const el = this.root.querySelector(`.evo-trait:not(.evo-link-strip)[data-trait-card-id="${cardId}"]`);
+        const stack = el?.closest('.evo-animal-stack') ?? null;
+        const pile = this.pile(ownerId);
+        if (el === null || stack === null || pile === null) {
+            return NO_FLIGHT$1;
+        }
+        const group = { leavers: [this.leaver(el)], countBefore: Number(pile.count.textContent) || 0 };
+        const neighbors = new Map();
+        stack.querySelectorAll('.evo-trait').forEach((other) => {
+            if (other !== el) {
+                neighbors.set(other, other.getBoundingClientRect());
+            }
+        });
+        return { run: () => this.fly(new Map([[ownerId, group]]), neighbors, new Set()) };
+    }
     leaver(el) {
         const rect = el.getBoundingClientRect();
         // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.
@@ -2647,6 +2668,9 @@ class Game {
             await this.dice.show([Number(args.roll)], 0, animal, args.result === 'escaped' ? 'good' : 'bad');
         }
         const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
+        // Tail Loss: the dropped trait card (it may be the Tail Loss card itself) flies to the discard pile.
+        const dropped = Number(args.dropped_card_id);
+        const drop = dropped > 0 ? this.deaths.prepareDrop(Number(args.player_id), dropped) : { run: () => Promise.resolve() };
         this.dispatch({
             type: 'defenseUsed',
             animalId: Number(args.animal_id),
@@ -2661,8 +2685,9 @@ class Game {
             result: String(args.result),
             newTargetId: Number(args.new_target_id),
         });
-        // The arrow swings to a new target, or fades.
-        await Promise.all([flight.run(), this.view.attackArrowSettled()]);
+        // The arrow swings to a new target, or fades. The dropped card leaves, then the attacker gets its food.
+        await Promise.all([drop.run(), this.view.attackArrowSettled()]);
+        await flight.run();
     }
     async notif_animalEaten(args) {
         // The arrow has been seen for a while before the animal is eaten.

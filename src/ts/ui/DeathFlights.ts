@@ -103,6 +103,28 @@ export class DeathFlights {
         return { run: () => this.fly(groups, neighbors, rows) };
     }
 
+    // One trait card of a living animal goes to the discard pile (Tail Loss). The trait cards of the animal
+    // that stay slide to their new places.
+    prepareDrop(ownerId: number, cardId: number): Flight {
+        if (!this.motion.enabled()) {
+            return NO_FLIGHT;
+        }
+        const el = this.root.querySelector<HTMLElement>(`.evo-trait:not(.evo-link-strip)[data-trait-card-id="${cardId}"]`);
+        const stack = el?.closest<HTMLElement>('.evo-animal-stack') ?? null;
+        const pile = this.pile(ownerId);
+        if (el === null || stack === null || pile === null) {
+            return NO_FLIGHT;
+        }
+        const group: Group = { leavers: [this.leaver(el)], countBefore: Number(pile.count.textContent) || 0 };
+        const neighbors = new Map<HTMLElement, DOMRect>();
+        stack.querySelectorAll<HTMLElement>('.evo-trait').forEach((other) => {
+            if (other !== el) {
+                neighbors.set(other, other.getBoundingClientRect());
+            }
+        });
+        return { run: () => this.fly(new Map([[ownerId, group]]), neighbors, new Set()) };
+    }
+
     private leaver(el: HTMLElement): Leaver {
         const rect = el.getBoundingClientRect();
         // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.

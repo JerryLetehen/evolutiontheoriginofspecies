@@ -264,6 +264,9 @@ export class Game {
             await this.dice.show([Number(args.roll)], 0, animal, args.result === 'escaped' ? 'good' : 'bad');
         }
         const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
+        // Tail Loss: the dropped trait card (it may be the Tail Loss card itself) flies to the discard pile.
+        const dropped = Number(args.dropped_card_id);
+        const drop = dropped > 0 ? this.deaths.prepareDrop(Number(args.player_id), dropped) : { run: () => Promise.resolve() };
         this.dispatch({
             type: 'defenseUsed',
             animalId: Number(args.animal_id),
@@ -278,8 +281,9 @@ export class Game {
             result: String(args.result),
             newTargetId: Number(args.new_target_id),
         });
-        // The arrow swings to a new target, or fades.
-        await Promise.all([flight.run(), this.view.attackArrowSettled()]);
+        // The arrow swings to a new target, or fades. The dropped card leaves, then the attacker gets its food.
+        await Promise.all([drop.run(), this.view.attackArrowSettled()]);
+        await flight.run();
     }
 
     async notif_animalEaten(args: AnimalEatenArgs): Promise<void> {
