@@ -1,18 +1,9 @@
 import { AnimalState, BoardState, isFed } from '../core/BoardView';
 import { CardArt } from './CardArt';
 import { create, placeChildren, setAttr, setClass, setText, View, ViewList } from './dom';
+import { TokenView } from './TokenView';
 import { Selection } from './TableTypes';
 import { TraitStripView } from './TraitStripView';
-
-class TokenView implements View {
-    readonly el: HTMLElement;
-
-    constructor(kind: 'red' | 'blue') {
-        this.el = create('span', `evo-token evo-token-${kind}`);
-        setAttr(this.el, 'title', kind === 'red' ? _('Red food token (from the food bank)') : _('Blue food token (from a trait)'));
-        setAttr(this.el, 'aria-hidden', 'true');
-    }
-}
 
 // The animal card itself (card back) with its food tokens.
 class AnimalCardView implements View {

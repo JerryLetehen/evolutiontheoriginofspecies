@@ -15,20 +15,69 @@
 /********* Design values *********/
 /********* Layout *********/
 #evo-table {
+  --evo-card-w: 128px;
+  --evo-card-h: calc(var(--evo-card-w) * 1.4642);
+  --evo-strip-h: calc(var(--evo-card-h) * 0.2);
+  --evo-token: calc(var(--evo-card-w) * 0.19);
+  --evo-pile-w: calc(var(--evo-card-w) / 2);
+  --evo-pile-h: calc(var(--evo-pile-w) * 1.4642);
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin: 8px 0;
 }
+@media only screen and (min-width: 740px) {
+  #evo-table {
+    --evo-card-w: 168px;
+  }
+}
 
-.evo-info {
+.evo-center {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 6px;
+}
+
+.evo-center-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.evo-center-things {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   align-items: center;
-  padding: 8px;
-  background: rgba(255, 255, 255, 0.75);
-  border-radius: 6px;
+}
+
+.evo-bank {
+  display: flex;
+  flex: 1 1 100px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 100px;
+}
+
+.evo-bank-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-height: var(--evo-token);
+}
+
+.evo-bank-label {
+  font-weight: bold;
+}
+
+.evo-supply {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .evo-last-turn {
@@ -45,13 +94,87 @@
   gap: 8px;
 }
 
+@media only screen and (min-width: 1100px) {
+  .evo-players {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    column-gap: 8px;
+    row-gap: 0;
+    align-items: start;
+  }
+  .evo-players > .evo-player {
+    grid-column: var(--evo-col);
+    grid-row: var(--evo-row);
+    margin-bottom: 8px;
+  }
+  .evo-players > .evo-center {
+    grid-column: 2;
+    grid-row: 2/5;
+    align-self: center;
+    margin-bottom: 8px;
+  }
+  .evo-players > .evo-bottom {
+    grid-column: 1/-1;
+    grid-row: 5;
+  }
+  .evo-players.evo-ring-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .evo-players.evo-ring-2 > .evo-center {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .evo-players.evo-ring-2 > .evo-bottom {
+    grid-row: 3;
+  }
+  .evo-players.evo-ring-3 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .evo-players.evo-ring-3 > .evo-center {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .evo-players.evo-ring-3 > .evo-bottom {
+    grid-row: 3;
+  }
+}
 .evo-player {
   padding: 8px;
   background: rgba(255, 255, 255, 0.75);
   border-radius: 6px;
+  min-width: 0;
 }
 .evo-player.evo-me {
   outline: 2px solid rgba(0, 0, 0, 0.25);
+}
+.evo-player.evo-first {
+  box-shadow: 0 0 0 3px #f2c230;
+}
+
+.evo-first-marker {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #f2c230;
+  color: #000;
+  font-size: 0.85em;
+  font-weight: bold;
+}
+.evo-first-marker::before {
+  content: "⚑";
+}
+
+.evo-player-body {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.evo-piles {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px 0 6px;
 }
 
 .evo-player-head {
@@ -72,6 +195,8 @@
 }
 
 .evo-row {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -155,8 +280,8 @@
 .evo-animal {
   position: relative;
   flex: 0 0 auto;
-  width: 64px;
-  height: calc(64px * 1.4641873278);
+  width: var(--evo-card-w);
+  height: var(--evo-card-h);
   border-radius: 6px;
   background-image: url("img/cards/card_back.png");
   background-size: cover;
@@ -194,8 +319,8 @@
 
 .evo-trait {
   position: relative;
-  width: 64px;
-  height: calc(64px * 1.4641873278 * 0.2);
+  width: var(--evo-card-w);
+  height: var(--evo-strip-h);
   overflow: hidden;
   border-radius: 4px;
   background: #eef3e5;
@@ -257,28 +382,24 @@
 }
 
 .evo-token {
-  width: 14px;
-  height: 14px;
-  border: 2px solid #fff;
-  box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+  flex: 0 0 auto;
+  width: var(--evo-token);
+  height: var(--evo-token);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
 }
 .evo-token-red {
-  border-radius: 50%;
-  background: #d9534f;
+  background-image: url("img/tokens/red.svg");
 }
 .evo-token-blue {
-  border-radius: 2px;
-  background: #3b7dd8;
+  background-image: url("img/tokens/blue.svg");
 }
 .evo-token-fat {
   position: absolute;
   right: 4px;
   bottom: 2px;
-  width: 12px;
-  height: 12px;
-  transform: rotate(45deg);
-  border-radius: 1px;
-  background: #f2c230;
+  background-image: url("img/tokens/fat.svg");
 }
 
 .evo-food-label {
@@ -290,7 +411,7 @@
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.65);
   color: #fff;
-  font-size: 0.8em;
+  font-size: max(0.8em, var(--evo-card-w) * 0.09);
   white-space: nowrap;
 }
 
@@ -316,8 +437,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: calc(64px * 1.4641873278);
+  width: var(--evo-card-w);
+  height: var(--evo-card-h);
   border-radius: 6px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
   text-align: center;
@@ -366,22 +487,58 @@
   transform: rotate(180deg);
 }
 
-/********* Wider screens *********/
-@media only screen and (min-width: 740px) {
-  .evo-animal,
-  .evo-card {
-    width: 84px;
-    height: calc(84px * 1.4641873278);
-  }
-  .evo-trait {
-    width: 84px;
-    height: calc(84px * 1.4641873278 * 0.2);
-  }
-  .evo-token {
-    width: 16px;
-    height: 16px;
-  }
+/********* Piles *********/
+.evo-pile {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
+
+.evo-pile-stack {
+  position: relative;
+  width: var(--evo-pile-w);
+  height: var(--evo-pile-h);
+  border-radius: 6px;
+  background-image: url("img/cards/card_back.png");
+  background-size: cover;
+  box-shadow: 2px 2px 0 #fff, 3px 3px 0 #777, 5px 5px 0 #fff, 6px 6px 0 #777;
+}
+
+.evo-pile-count {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: calc(var(--evo-pile-w) * 0.55);
+  font-weight: bold;
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
+}
+
+.evo-pile-label {
+  font-size: 0.8em;
+}
+
+.evo-pile-hand .evo-pile-stack {
+  transform: rotate(-6deg);
+  box-shadow: -6px 3px 0 -1px #fff, -7px 4px 0 -1px #777, 6px 2px 0 -1px #fff, 7px 3px 0 -1px #777;
+}
+
+.evo-pile-discard .evo-pile-stack {
+  filter: grayscale(0.7) brightness(0.8);
+  box-shadow: 0 0 0 2px #999;
+  outline: 2px dashed #555;
+  outline-offset: 3px;
+}
+
+.evo-pile-empty .evo-pile-stack {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
 .notouch-device .evo-card.evo-selectable:hover,
 .notouch-device .evo-animal.evo-selectable:hover {
   filter: brightness(1.08);

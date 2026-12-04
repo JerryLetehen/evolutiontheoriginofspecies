@@ -62,9 +62,11 @@ export function placeChildren(parent: Element, wanted: readonly Element[]): void
 export class ViewList<V extends View> {
     private views = new Map<string, V>();
 
+    // `arrange` may add fixed elements around the views (the table puts the center between the seats).
     constructor(
         private readonly parent: HTMLElement,
         private readonly make: (key: string) => V,
+        private readonly arrange: (els: HTMLElement[]) => Element[] = (els) => els,
     ) {
     }
 
@@ -77,7 +79,7 @@ export class ViewList<V extends View> {
             next.set(key, view);
         }
         this.views = next;
-        placeChildren(this.parent, [...next.values()].map((v) => v.el));
+        placeChildren(this.parent, this.arrange([...next.values()].map((v) => v.el)));
     }
 
     values(): V[] {

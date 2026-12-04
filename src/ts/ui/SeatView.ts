@@ -6,6 +6,7 @@ import { entryKey, layoutRow } from './LinkLayout';
 import { LINK_COLORS, linkColor, safeColor } from './TableFormat';
 import { PlayerInfo, TableInput } from './TableTypes';
 import { LinkStripView } from './TraitStripView';
+import { PileView } from './PileView';
 
 const LANE_GAP = 4;
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -21,6 +22,11 @@ export class SeatView implements View {
     private readonly head = create('div', 'evo-player-head');
     private readonly name = create('b');
     private readonly passed = create('span', 'evo-passed');
+    private readonly firstMarker = create('span', 'evo-first-marker');
+    private readonly body = create('div', 'evo-player-body');
+    private readonly piles = create('div', 'evo-piles');
+    private readonly handPile = new PileView('hand', _('Hand'), _('Cards in hand'));
+    private readonly discardPile = new PileView('discard', _('Discard'), _('Cards in the discard pile'));
     private readonly row = create('div', 'evo-row');
     private readonly inner = create('div', 'evo-row-inner');
     private readonly animalBox = create('div', 'evo-animals');
@@ -42,6 +48,8 @@ export class SeatView implements View {
         this.lines.setAttribute('class', 'evo-link-lines');
         this.lines.setAttribute('aria-hidden', 'true');
         setText(this.passed, _('Passed'));
+        setText(this.firstMarker, _('First player'));
+        this.firstMarker.title = _('The turn starts with this player');
     }
 
     update(input: TableInput, p: PlayerInfo): void {
@@ -53,11 +61,20 @@ export class SeatView implements View {
         this.seatLinks = links;
 
         setClass(this.el, 'evo-me', input.meId === p.id);
+        setClass(this.el, 'evo-first', board.firstPlayerId === p.id);
         this.el.dataset.playerId = String(p.id);
         this.head.style.borderColor = `#${safeColor(p.color)}`;
         this.name.style.color = `#${safeColor(p.color)}`;
         setText(this.name, p.name);
-        placeChildren(this.head, [this.name, ...(board.passed.includes(p.id) ? [this.passed] : [])]);
+        placeChildren(this.head, [
+            this.name,
+            ...(board.firstPlayerId === p.id ? [this.firstMarker] : []),
+            ...(board.passed.includes(p.id) ? [this.passed] : []),
+        ]);
+        // I see my own hand below the table, so only the other seats show a hand pile.
+        this.handPile.update(board.handCounts[p.id] ?? 0);
+        this.discardPile.update(board.discardCounts[p.id] ?? 0);
+        placeChildren(this.piles, [...(input.meId === p.id ? [] : [this.handPile.el]), this.discardPile.el]);
         this.inner.dataset.rowPlayer = String(p.id);
 
         if (animals.length === 0) {
@@ -68,7 +85,8 @@ export class SeatView implements View {
 
         this.strips.sync(links, (l) => `link:${l.cardId}`, (view, l) => view.update(l, selection.traits ?? []));
         placeChildren(this.inner, [this.animalBox, ...(links.length === 0 ? [] : [this.lanes, this.lines])]);
-        placeChildren(this.el, [this.head, this.row]);
+        placeChildren(this.body, [this.row, this.piles]);
+        placeChildren(this.el, [this.head, this.body]);
     }
 
     // Measures the animals and strips, then places the strips and draws the lines.

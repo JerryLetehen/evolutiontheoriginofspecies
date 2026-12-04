@@ -786,9 +786,11 @@ function placeChildren(parent, wanted) {
 }
 // Keeps one view per key. A view lives as long as its key stays in the data.
 class ViewList {
-    constructor(parent, make) {
+    // `arrange` may add fixed elements around the views (the table puts the center between the seats).
+    constructor(parent, make, arrange = (els) => els) {
         this.parent = parent;
         this.make = make;
+        this.arrange = arrange;
         this.views = new Map();
     }
     sync(items, keyOf, update) {
@@ -800,10 +802,87 @@ class ViewList {
             next.set(key, view);
         }
         this.views = next;
-        placeChildren(this.parent, [...next.values()].map((v) => v.el));
+        placeChildren(this.parent, this.arrange([...next.values()].map((v) => v.el)));
     }
     values() {
         return [...this.views.values()];
+    }
+}
+
+// A pile of card backs with a big number: the deck, a hand, or a discard pile.
+// Hand: fanned and tilted. Discard: flat and dimmed. Deck: straight stack.
+// @see docs/spec/11-frontend.md ("Piles")
+class PileView {
+    constructor(kind, label, title) {
+        this.count = create('span', 'evo-pile-count');
+        this.el = create('div', `evo-pile evo-pile-${kind}`);
+        this.el.title = title;
+        const stack = create('div', 'evo-pile-stack');
+        stack.appendChild(this.count);
+        const caption = create('span', 'evo-pile-label');
+        setText(caption, label);
+        this.el.append(stack, caption);
+    }
+    update(size) {
+        setText(this.count, String(size));
+        setClass(this.el, 'evo-pile-empty', size === 0);
+    }
+}
+
+// One food token. The picture comes from the CSS (img/tokens).
+class TokenView {
+    constructor(kind) {
+        this.el = create('span', `evo-token evo-token-${kind}`);
+        setAttr(this.el, 'title', kind === 'red' ? _('Red food token (from the food bank)') : _('Blue food token (from a trait)'));
+        setAttr(this.el, 'aria-hidden', 'true');
+    }
+}
+
+function labeled(valueId) {
+    const el = create('span');
+    const label = document.createTextNode('');
+    const value = create('b');
+    if (valueId !== null) {
+        value.id = valueId;
+    }
+    el.append(label, value);
+    return { el, label, value };
+}
+// The middle of the table: turn number, deck pile, food bank and the blue token supply.
+// @see docs/spec/11-frontend.md ("Seat layout")
+class CenterView {
+    constructor() {
+        this.el = create('div', 'evo-center');
+        this.turn = labeled(null);
+        this.lastTurn = create('span', 'evo-last-turn');
+        this.head = create('div', 'evo-center-head');
+        this.things = create('div', 'evo-center-things');
+        this.deck = new PileView('deck', _('Deck'), _('Cards in the deck'));
+        this.bank = create('div', 'evo-bank');
+        this.bankTokens = create('div', 'evo-bank-tokens');
+        this.bankLabel = labeled('evo-food-bank');
+        this.tokens = new ViewList(this.bankTokens, () => new TokenView('red'));
+        this.supply = create('div', 'evo-supply');
+        this.supplyToken = new TokenView('blue');
+        this.supplyLabel = create('span', 'evo-supply-label');
+        this.deck.el.querySelector('.evo-pile-count')?.setAttribute('id', 'evo-deck-count');
+        this.bankLabel.el.className = 'evo-bank-label';
+        this.supply.append(this.supplyToken.el, this.supplyLabel);
+        placeChildren(this.bank, [this.bankTokens, this.bankLabel.el]);
+        placeChildren(this.things, [this.deck.el, this.bank, this.supply]);
+    }
+    update(board) {
+        this.turn.label.data = `${_('Turn')} `;
+        setText(this.turn.value, String(board.turnNo));
+        setText(this.lastTurn, _('Last turn'));
+        placeChildren(this.head, [this.turn.el, ...(board.lastTurn ? [this.lastTurn] : [])]);
+        this.deck.update(board.deckCount);
+        this.tokens.sync(Array.from({ length: board.foodBank }, (_x, i) => i), (i) => `bank:${i}`, () => undefined);
+        this.bankLabel.label.data = `${_('Food bank')} `;
+        setText(this.bankLabel.value, String(board.foodBank));
+        setText(this.supplyLabel, _('Blue tokens'));
+        this.supply.title = _('Blue tokens come from traits');
+        placeChildren(this.el, [this.head, this.things]);
     }
 }
 
@@ -874,38 +953,32 @@ class HandView {
     }
 }
 
-function labeled(className, valueId) {
-    const el = create('span', className);
-    const label = document.createTextNode('');
-    const value = create('b');
-    if (valueId !== null) {
-        value.id = valueId;
+// Where the other players sit around the table on a wide screen.
+// Seats are spaced evenly on an oval. The turn order after me runs up the right side,
+// over the top and down the left side. Screen-only code, never rules.
+// @see docs/spec/11-frontend.md ("Seat layout")
+// `players` counts everybody, me included. Returns one slot per other player, in turn order after me.
+// Ring of 2: one column. Ring of 3: two columns. 4 or more: three columns and rows 1 (top) to 4 (low).
+function ringSlots(players) {
+    if (players <= 2) {
+        return players === 2 ? [{ col: 1, row: 1 }] : [];
     }
-    el.append(label, value);
-    return { el, label, value };
+    if (players === 3) {
+        return [{ col: 2, row: 1 }, { col: 1, row: 1 }];
+    }
+    const slots = [];
+    for (let i = 1; i < players; i++) {
+        const angle = (2 * Math.PI * i) / players;
+        const x = Math.sin(angle);
+        const y = Math.cos(angle);
+        const col = x < -0.3 ? 1 : x > 0.3 ? 3 : 2;
+        const row = y <= -0.9 ? 1 : y <= -0.45 ? 2 : y < 0.45 ? 3 : 4;
+        slots.push({ col, row });
+    }
+    return slots;
 }
-// Turn number, food bank and deck count.
-class InfoView {
-    constructor() {
-        this.el = create('div', 'evo-info');
-        this.turn = labeled('', null);
-        this.bank = labeled('evo-food-bank', 'evo-food-bank');
-        this.deck = labeled('', 'evo-deck-count');
-        this.lastTurn = create('span', 'evo-last-turn');
-    }
-    update(board) {
-        this.turn.label.data = `${_('Turn')} `;
-        this.bank.label.data = `${_('Food bank')} `;
-        this.deck.label.data = `${_('Deck')} `;
-        setText(this.turn.value, String(board.turnNo));
-        setText(this.bank.value, String(board.foodBank));
-        setText(this.deck.value, String(board.deckCount));
-        setText(this.lastTurn, _('Last turn'));
-        placeChildren(this.el, [
-            this.turn.el, this.bank.el, this.deck.el,
-            ...(board.lastTurn ? [this.lastTurn] : []),
-        ]);
-    }
+function ringClass(players) {
+    return players <= 2 ? 'evo-ring-2' : players === 3 ? 'evo-ring-3' : 'evo-ring-n';
 }
 
 // The visible strip of one trait card under an animal.
@@ -969,13 +1042,6 @@ class LinkStripView {
     }
 }
 
-class TokenView {
-    constructor(kind) {
-        this.el = create('span', `evo-token evo-token-${kind}`);
-        setAttr(this.el, 'title', kind === 'red' ? _('Red food token (from the food bank)') : _('Blue food token (from a trait)'));
-        setAttr(this.el, 'aria-hidden', 'true');
-    }
-}
 // The animal card itself (card back) with its food tokens.
 class AnimalCardView {
     constructor() {
@@ -1092,6 +1158,11 @@ class SeatView {
         this.head = create('div', 'evo-player-head');
         this.name = create('b');
         this.passed = create('span', 'evo-passed');
+        this.firstMarker = create('span', 'evo-first-marker');
+        this.body = create('div', 'evo-player-body');
+        this.piles = create('div', 'evo-piles');
+        this.handPile = new PileView('hand', _('Hand'), _('Cards in hand'));
+        this.discardPile = new PileView('discard', _('Discard'), _('Cards in the discard pile'));
         this.row = create('div', 'evo-row');
         this.inner = create('div', 'evo-row-inner');
         this.animalBox = create('div', 'evo-animals');
@@ -1106,6 +1177,8 @@ class SeatView {
         this.lines.setAttribute('class', 'evo-link-lines');
         this.lines.setAttribute('aria-hidden', 'true');
         setText(this.passed, _('Passed'));
+        setText(this.firstMarker, _('First player'));
+        this.firstMarker.title = _('The turn starts with this player');
     }
     update(input, p) {
         const { board, selection } = input;
@@ -1115,11 +1188,20 @@ class SeatView {
         this.seatAnimals = animals;
         this.seatLinks = links;
         setClass(this.el, 'evo-me', input.meId === p.id);
+        setClass(this.el, 'evo-first', board.firstPlayerId === p.id);
         this.el.dataset.playerId = String(p.id);
         this.head.style.borderColor = `#${safeColor(p.color)}`;
         this.name.style.color = `#${safeColor(p.color)}`;
         setText(this.name, p.name);
-        placeChildren(this.head, [this.name, ...(board.passed.includes(p.id) ? [this.passed] : [])]);
+        placeChildren(this.head, [
+            this.name,
+            ...(board.firstPlayerId === p.id ? [this.firstMarker] : []),
+            ...(board.passed.includes(p.id) ? [this.passed] : []),
+        ]);
+        // I see my own hand below the table, so only the other seats show a hand pile.
+        this.handPile.update(board.handCounts[p.id] ?? 0);
+        this.discardPile.update(board.discardCounts[p.id] ?? 0);
+        placeChildren(this.piles, [...(input.meId === p.id ? [] : [this.handPile.el]), this.discardPile.el]);
         this.inner.dataset.rowPlayer = String(p.id);
         if (animals.length === 0) {
             this.animals.sync(['empty'], (k) => k, () => setText(this.empty.el, _('No animals')));
@@ -1129,7 +1211,8 @@ class SeatView {
         }
         this.strips.sync(links, (l) => `link:${l.cardId}`, (view, l) => view.update(l, selection.traits ?? []));
         placeChildren(this.inner, [this.animalBox, ...(links.length === 0 ? [] : [this.lanes, this.lines])]);
-        placeChildren(this.el, [this.head, this.row]);
+        placeChildren(this.body, [this.row, this.piles]);
+        placeChildren(this.el, [this.head, this.body]);
     }
     // Measures the animals and strips, then places the strips and draws the lines.
     // Call after the row is in the page. Lanes and lines are screen-only code, never rules.
@@ -1190,25 +1273,43 @@ class SeatView {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 // The table as a scene that lives for the whole game. `sync` moves it to the new state:
 // it creates what is new, updates what stays, and removes what is gone.
+// Seats and the center sit in one box. On a narrow screen it is a column (furthest player on top,
+// then the next players, the center, me). On a wide screen it is a grid with the seats on an oval.
 // @see docs/spec/11-frontend.md
 class TableScene {
     constructor(root, art) {
         this.root = root;
         this.defs = TableScene.arrowDefs();
-        this.info = new InfoView();
+        this.center = new CenterView();
         this.playersBox = create('div', 'evo-players');
-        this.seats = new ViewList(this.playersBox, () => new SeatView(art));
+        this.seats = new ViewList(this.playersBox, () => new SeatView(art), (els) => (els.length === 0 ? [this.center.el] : [...els.slice(0, -1), this.center.el, els[els.length - 1]]));
         this.hand = new HandView(art);
     }
     // `measure` is false only for the drift check, which builds a scene that is not in the page.
     sync(input, measure = true) {
-        this.info.update(input.board);
-        this.seats.sync(input.seats, (p) => `seat:${p.id}`, (view, p) => view.update(input, p));
+        const { bottom, others } = TableScene.split(input);
+        const slots = ringSlots(input.seats.length);
+        const slotOf = new Map(others.map((p, i) => [p.id, slots[i]]));
+        this.center.update(input.board);
+        for (const cls of ['evo-ring-2', 'evo-ring-3', 'evo-ring-n']) {
+            setClass(this.playersBox, cls, cls === ringClass(input.seats.length));
+        }
+        const order = [...others].reverse();
+        if (bottom !== undefined) {
+            order.push(bottom);
+        }
+        this.seats.sync(order, (p) => `seat:${p.id}`, (view, p) => {
+            view.update(input, p);
+            const slot = slotOf.get(p.id);
+            setClass(view.el, 'evo-bottom', slot === undefined);
+            view.el.style.setProperty('--evo-col', String(slot?.col ?? 1));
+            view.el.style.setProperty('--evo-row', String(slot?.row ?? 1));
+        });
         if (input.meId !== null) {
             this.hand.update(input);
         }
         placeChildren(this.root, [
-            this.defs, this.info.el, this.playersBox,
+            this.defs, this.playersBox,
             ...(input.meId === null ? [] : [this.hand.el]),
         ]);
         if (measure) {
@@ -1217,6 +1318,13 @@ class TableScene {
     }
     layoutLinks() {
         this.seats.values().forEach((seat) => seat.layoutLinks());
+    }
+    // The bottom seat is me. A spectator sees the first seat at the bottom.
+    static split(input) {
+        const bottom = input.meId === null
+            ? input.seats[0]
+            : input.seats.find((p) => p.id === input.meId) ?? input.seats[input.seats.length - 1];
+        return { bottom, others: input.seats.filter((p) => p !== bottom) };
     }
     static arrowDefs() {
         const svg = document.createElementNS(SVG_NS, 'svg');

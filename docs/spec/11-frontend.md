@@ -70,6 +70,19 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - Every seat keeps its own sideways scroll when its animal row gets wide.
 - Draft schema: shown in chat on 2026-12-03 (seats 2 to 8, wide and narrow).
 
+### Seat layout, as built (slice 11)
+
+- Switch: from 1100 px wide the seats sit on an oval (grid). Below that, one column. Constant `$evo-ring-min` in `Game.scss`.
+- Column (narrow): the furthest player on top, then the others in turn order down to the player right after me, then the center, then me, then my hand. DOM order is the column order.
+- Oval (wide): `src/ts/ui/SeatRing.ts` gives each other player a column (1 to 3) and a row (1 top to 4 low) from an even spread on an oval. 2 players: one column, the opponent on top. 3 players: two columns, next player on the right. 4 or more: three columns. Me is always the bottom row across the whole width. The center sits in the middle column. Empty rows have no height.
+- A spectator sees the first seat at the bottom.
+- Card size: `--evo-card-w` is 128 px (under 740 px wide) and 168 px (740 px and wider), twice the first design. Heights, strips, tokens and piles follow it. It is one variable, so the size can change in one place. The owner has not confirmed "twice, on every screen" (open-questions.md, item 54).
+- Center: turn, deck pile with a big number, red tokens of the food bank (one picture per token) with the count, and a blue token supply box.
+- Piles ("Piles"): half as wide as a table card, card backs with a big number. Deck: straight stack. Hand (other players only, I see my hand below): fanned and tilted, label "Hand". Discard: flat, gray, dashed outline, label "Discard". An empty pile is faded.
+- First player: a "First player" badge with a flag next to the name and a gold frame on the seat.
+- Token art: `img/tokens/red.svg` (circle), `blue.svg` (square), `fat.svg` (diamond). Placeholders. Same file names for final art.
+- Not yet: pile stacks do not grow with the count; the blue supply shows no count (no rule says it is limited).
+
 ## Client build and animation decisions (decided 2026-12-04, owner)
 
 - The table is a persistent scene, not a redraw. One function, `sync(state)`, creates what is new, updates what stays, removes what is gone. Setup and page reload use the same function. Replaces `render()` (slice 10 in 12-implementation-plan.md).

@@ -19,9 +19,12 @@ $evo-radius: 6px;
 $evo-panel-bg: rgba(255, 255, 255, 0.75);
 
 // Card art is 726 x 1063 px.
-$evo-card-ratio: calc(1063 / 726);
-$evo-card-w-phone: 64px;
-$evo-card-w-desktop: 84px;
+$evo-card-ratio: 1.4642;
+// Card width is twice the first design (owner, 2026-12-03). All sizes follow --evo-card-w (see #evo-table).
+$evo-card-w-phone: 128px;
+$evo-card-w-desktop: 168px;
+// From this width the seats sit on an oval. Below it they stack in one column (11-frontend.md, "Seat layout").
+$evo-ring-min: 1100px;
 
 $evo-red: #d9534f;
 $evo-blue: #3b7dd8;
@@ -37,20 +40,71 @@ $evo-strip-share: 0.2;
 /********* Layout *********/
 
 #evo-table {
+    --evo-card-w: #{$evo-card-w-phone};
+    --evo-card-h: calc(var(--evo-card-w) * #{$evo-card-ratio});
+    --evo-strip-h: calc(var(--evo-card-h) * #{$evo-strip-share});
+    --evo-token: calc(var(--evo-card-w) * 0.19);
+    // Piles are half as wide as table cards.
+    --evo-pile-w: calc(var(--evo-card-w) / 2);
+    --evo-pile-h: calc(var(--evo-pile-w) * #{$evo-card-ratio});
+
     display: flex;
     flex-direction: column;
     gap: $evo-gap;
     margin: $evo-gap 0;
+
+    @media only screen and (min-width: 740px) {
+        --evo-card-w: #{$evo-card-w-desktop};
+    }
 }
 
-.evo-info {
+// The middle of the table: turn, deck pile, food bank, blue token supply.
+.evo-center {
+    display: flex;
+    flex-direction: column;
+    gap: $evo-gap;
+    padding: $evo-gap;
+    background: $evo-panel-bg;
+    border-radius: $evo-radius;
+}
+
+.evo-center-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $evo-gap;
+    align-items: center;
+}
+
+.evo-center-things {
     display: flex;
     flex-wrap: wrap;
     gap: $evo-gap * 2;
     align-items: center;
-    padding: $evo-gap;
-    background: $evo-panel-bg;
-    border-radius: $evo-radius;
+}
+
+.evo-bank {
+    display: flex;
+    flex: 1 1 100px;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 100px;
+}
+
+.evo-bank-tokens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-height: var(--evo-token);
+}
+
+.evo-bank-label {
+    font-weight: bold;
+}
+
+.evo-supply {
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .evo-last-turn {
@@ -61,10 +115,68 @@ $evo-strip-share: 0.2;
     font-weight: bold;
 }
 
+// Narrow screen: one column, in DOM order (the furthest player on top, then the next players,
+// the center, me at the bottom).
 .evo-players {
     display: flex;
     flex-direction: column;
     gap: $evo-gap;
+}
+
+// Wide screen: a grid. TableScene gives each seat --evo-col and --evo-row from its place on the oval.
+// Empty rows have no height. Seats keep their own bottom margin, so empty rows add no gap.
+@media only screen and (min-width: $evo-ring-min) {
+    .evo-players {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+        column-gap: $evo-gap;
+        row-gap: 0;
+        align-items: start;
+
+        > .evo-player {
+            grid-column: var(--evo-col);
+            grid-row: var(--evo-row);
+            margin-bottom: $evo-gap;
+        }
+
+        > .evo-center {
+            grid-column: 2;
+            grid-row: 2 / 5;
+            align-self: center;
+            margin-bottom: $evo-gap;
+        }
+
+        > .evo-bottom {
+            grid-column: 1 / -1;
+            grid-row: 5;
+        }
+
+        &.evo-ring-2 {
+            grid-template-columns: minmax(0, 1fr);
+
+            > .evo-center {
+                grid-column: 1;
+                grid-row: 2;
+            }
+
+            > .evo-bottom {
+                grid-row: 3;
+            }
+        }
+
+        &.evo-ring-3 {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+            > .evo-center {
+                grid-column: 1 / -1;
+                grid-row: 2;
+            }
+
+            > .evo-bottom {
+                grid-row: 3;
+            }
+        }
+    }
 }
 
 .evo-player {
@@ -72,9 +184,45 @@ $evo-strip-share: 0.2;
     background: $evo-panel-bg;
     border-radius: $evo-radius;
 
+    min-width: 0;
+
     &.evo-me {
         outline: 2px solid rgba(0, 0, 0, 0.25);
     }
+
+    // The turn starts with this player.
+    &.evo-first {
+        box-shadow: 0 0 0 3px $evo-fat-token;
+    }
+}
+
+.evo-first-marker {
+    padding: 0 6px;
+    border-radius: $evo-radius;
+    background: $evo-fat-token;
+    color: #000;
+    font-size: 0.85em;
+    font-weight: bold;
+
+    &::before {
+        content: '\2691 ';
+    }
+}
+
+// Animal row on the left, piles on the right.
+.evo-player-body {
+    display: flex;
+    gap: $evo-gap;
+    align-items: flex-start;
+}
+
+.evo-piles {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: $evo-gap;
+    // Room for the tilt and the stack shadow of a pile.
+    padding: 0 8px 0 6px;
 }
 
 .evo-player-head {
@@ -98,6 +246,8 @@ $evo-strip-share: 0.2;
 // Animals line up at the bottom, so traits stacked above them do not shift the cards.
 // The row scrolls sideways and never wraps, so link lines never break across rows (11-frontend.md).
 .evo-row {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow-x: auto;
     overflow-y: hidden;
 }
@@ -188,8 +338,8 @@ $evo-strip-share: 0.2;
 .evo-animal {
     position: relative;
     flex: 0 0 auto;
-    width: $evo-card-w-phone;
-    height: calc(#{$evo-card-w-phone} * #{$evo-card-ratio});
+    width: var(--evo-card-w);
+    height: var(--evo-card-h);
     border-radius: $evo-radius;
     background-image: url('img/cards/card_back.png');
     background-size: cover;
@@ -235,8 +385,8 @@ $evo-strip-share: 0.2;
 // The bottom face is the same picture turned 180 degrees, so its trait name reads at the top.
 .evo-trait {
     position: relative;
-    width: $evo-card-w-phone;
-    height: calc(#{$evo-card-w-phone} * #{$evo-card-ratio} * #{$evo-strip-share});
+    width: var(--evo-card-w);
+    height: var(--evo-strip-h);
     overflow: hidden;
     border-radius: 4px;
     background: #eef3e5;
@@ -303,34 +453,29 @@ $evo-strip-share: 0.2;
     gap: 2px;
 }
 
-// Tokens have a white ring and a shape difference (red is round, blue is square, fat is a diamond),
-// so they do not rely on color alone.
+// Tokens are pictures (img/tokens, placeholders). Their shapes differ (red round, blue square,
+// fat diamond), so they do not rely on color alone.
 .evo-token {
-    width: 14px;
-    height: 14px;
-    border: 2px solid #fff;
-    box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+    flex: 0 0 auto;
+    width: var(--evo-token);
+    height: var(--evo-token);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
 
     &-red {
-        border-radius: 50%;
-        background: $evo-red;
+        background-image: url('img/tokens/red.svg');
     }
 
     &-blue {
-        border-radius: 2px;
-        background: $evo-blue;
+        background-image: url('img/tokens/blue.svg');
     }
 
-    // Fat: yellow diamond, a third shape so tokens never rely on color alone.
     &-fat {
         position: absolute;
         right: 4px;
         bottom: 2px;
-        width: 12px;
-        height: 12px;
-        transform: rotate(45deg);
-        border-radius: 1px;
-        background: $evo-fat-token;
+        background-image: url('img/tokens/fat.svg');
     }
 }
 
@@ -343,7 +488,7 @@ $evo-strip-share: 0.2;
     border-radius: $evo-radius;
     background: rgba(0, 0, 0, 0.65);
     color: #fff;
-    font-size: 0.8em;
+    font-size: max(0.8em, calc(var(--evo-card-w) * 0.09));
     white-space: nowrap;
 }
 
@@ -370,8 +515,8 @@ $evo-strip-share: 0.2;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: $evo-card-w-phone;
-    height: calc(#{$evo-card-w-phone} * #{$evo-card-ratio});
+    width: var(--evo-card-w);
+    height: var(--evo-card-h);
     border-radius: $evo-radius;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     text-align: center;
@@ -426,24 +571,59 @@ $evo-strip-share: 0.2;
     }
 }
 
-/********* Wider screens *********/
+/********* Piles *********/
 
-@media only screen and (min-width: 740px) {
-    .evo-animal,
-    .evo-card {
-        width: $evo-card-w-desktop;
-        height: calc(#{$evo-card-w-desktop} * #{$evo-card-ratio});
-    }
+// A pile is a stack of card backs, half as wide as a table card, with a big number on top.
+// Deck: straight. Hand: fanned and tilted. Discard: flat and dimmed.
+.evo-pile {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
 
-    .evo-trait {
-        width: $evo-card-w-desktop;
-        height: calc(#{$evo-card-w-desktop} * #{$evo-card-ratio} * #{$evo-strip-share});
-    }
+.evo-pile-stack {
+    position: relative;
+    width: var(--evo-pile-w);
+    height: var(--evo-pile-h);
+    border-radius: $evo-radius;
+    background-image: url('img/cards/card_back.png');
+    background-size: cover;
+    box-shadow: 2px 2px 0 #fff, 3px 3px 0 #777, 5px 5px 0 #fff, 6px 6px 0 #777;
+}
 
-    .evo-token {
-        width: 16px;
-        height: 16px;
-    }
+.evo-pile-count {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: calc(var(--evo-pile-w) * 0.55);
+    font-weight: bold;
+    text-shadow: 0 0 4px #000, 0 0 8px #000;
+}
+
+.evo-pile-label {
+    font-size: 0.8em;
+}
+
+.evo-pile-hand .evo-pile-stack {
+    transform: rotate(-6deg);
+    box-shadow: -6px 3px 0 -1px #fff, -7px 4px 0 -1px #777, 6px 2px 0 -1px #fff, 7px 3px 0 -1px #777;
+}
+
+.evo-pile-discard .evo-pile-stack {
+    filter: grayscale(0.7) brightness(0.8);
+    box-shadow: 0 0 0 2px #999;
+    outline: 2px dashed #555;
+    outline-offset: 3px;
+}
+
+.evo-pile-empty .evo-pile-stack {
+    opacity: 0.45;
+    box-shadow: none;
 }
 
 .notouch-device {
