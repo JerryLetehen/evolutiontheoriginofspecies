@@ -7,6 +7,7 @@ import { HandView } from './HandView';
 import { ringClass, ringSlots } from './SeatRing';
 import { SeatView } from './SeatView';
 import { LINK_COLORS, LINK_DEFAULT_COLOR } from './TableFormat';
+import { applyTableLayout } from './TableLayout';
 import { PlayerInfo, TableInput } from './TableTypes';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -32,6 +33,7 @@ export class TableScene {
         art: CardArt,
         motion: Motion,
     ) {
+        applyTableLayout(root);
         this.arrow = new AttackArrow(this.attackLayer, this.field, motion);
         this.seats = new ViewList<SeatView>(
             this.playersBox,

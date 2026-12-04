@@ -42,7 +42,10 @@ $evo-strip-share: 0.2;
 #evo-table {
     --evo-card-w: #{$evo-card-w-phone};
     --evo-card-h: calc(var(--evo-card-w) * #{$evo-card-ratio});
-    --evo-strip-h: calc(var(--evo-card-h) * #{$evo-strip-share});
+    // How much of a trait card shows, and how much of a pairwise card. The shares come from TableLayout.ts
+    // (--evo-trait-share, --evo-link-share). The numbers here are only a fallback.
+    --evo-strip-h: calc(var(--evo-card-h) * var(--evo-trait-share, #{$evo-strip-share}));
+    --evo-link-strip-h: calc(var(--evo-card-h) * var(--evo-link-share, #{$evo-strip-share}));
     --evo-token: calc(var(--evo-card-w) * 0.19);
     // Piles are half as wide as table cards.
     --evo-pile-w: calc(var(--evo-card-w) / 2);
@@ -321,12 +324,13 @@ $evo-strip-share: 0.2;
     align-items: flex-end;
     justify-content: center;
     gap: $evo-gap;
-    padding-bottom: 4px;
 }
 
-// Pairwise links: strips in lanes under the row, placed by TableView.layoutLinks.
+// Pairwise links: strips in lanes under the row, placed by SeatView.layoutLinks.
+// The space between the animals and the first row is --evo-link-gap-animals (TableLayout.ts).
 .evo-lanes {
     position: relative;
+    margin-top: var(--evo-link-gap-animals, 8px);
 }
 
 // Two classes, so this wins over .evo-trait (position: relative), which comes later in the file.
@@ -393,7 +397,7 @@ $evo-strip-share: 0.2;
     position: relative;
     flex: 0 0 auto;
     width: var(--evo-card-w);
-    padding-top: calc(var(--evo-traits, 0) * (var(--evo-strip-h) + 2px));
+    padding-top: calc(var(--evo-traits, 0) * (var(--evo-strip-h) + var(--evo-trait-gap, 2px)));
 }
 
 .evo-animal {
@@ -451,14 +455,13 @@ $evo-strip-share: 0.2;
 // of the newer one. Set by AnimalStackView. A bottom trait is the same picture turned 180 degrees.
 .evo-trait {
     position: absolute;
-    top: calc(var(--evo-up, 0) * (var(--evo-strip-h) + 2px));
+    top: calc(var(--evo-up, 0) * (var(--evo-strip-h) + var(--evo-trait-gap, 2px)));
     left: 0;
     width: var(--evo-card-w);
     height: var(--evo-card-h);
-    overflow: hidden;
-    border-radius: 4px;
-    background: #eef3e5;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    // No background and no clipping: the corners of the card picture are see-through, so the table shows
+    // there. The shadow follows the picture, not a box.
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
     cursor: zoom-in;
 
     &.evo-used .evo-strip-art {
@@ -487,7 +490,7 @@ $evo-strip-share: 0.2;
     top: 0;
     left: 0;
     width: 100%;
-    height: calc(100% / #{$evo-strip-share});
+    height: calc(100% / var(--evo-link-share, #{$evo-strip-share}));
     background-size: cover;
 
     &.evo-face-bottom {
@@ -502,7 +505,12 @@ $evo-strip-share: 0.2;
 
 // A pairwise card stays a cut strip in its lane, as before (owner, 2026-12-04).
 .evo-link-strip {
-    height: var(--evo-strip-h);
+    height: var(--evo-link-strip-h);
+    overflow: hidden;
+    border-radius: 4px;
+    background: #eef3e5;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    filter: none;
 }
 
 // The fat token sits in the strip that shows, at its bottom right.

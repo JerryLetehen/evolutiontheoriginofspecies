@@ -2,7 +2,7 @@ import { ANIMATION_MS } from './AnimationTimings';
 import { CardArt } from './CardArt';
 import { buildGhost, GhostLook, turnAngles } from './GhostCard';
 import { Motion } from './Motion';
-import { STRIP_SHARE } from './TableFormat';
+import { TABLE_LAYOUT } from './TableLayout';
 
 // Photo of the table's card shape (art is 726 x 1063 px).
 const CARD_RATIO = 1063 / 726;
@@ -104,7 +104,7 @@ export class CardFlights {
         if (card.kind !== 'animal') {
             // The card ends tucked under the animal: only its strip stays visible.
             // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.
-            const visible = card.kind === 'trait' ? height * STRIP_SHARE : to.height;
+            const visible = card.kind === 'trait' ? height * TABLE_LAYOUT.traitVisibleShare : to.height;
             animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${visible}px` }], timing));
             if (card.face === 'bottom') {
                 animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));

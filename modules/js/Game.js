@@ -787,27 +787,29 @@ function turnAngles(look) {
     return [from, look.flip ? from + 180 : from];
 }
 
-// @see docs/spec/11-frontend.md
-const SHOW_TRAIT_NAMES = false;
-// The part of a card (from its top) that shows when it lies under an animal, as a share of the card height.
-// Same number as $evo-strip-share in Game.scss.
-const STRIP_SHARE = 0.2;
-const LINK_COLORS = {
-    communication: '#3b7dd8',
-    cooperation: '#2e8b57',
-    symbiosis: '#d4a017',
+// Distances and cuts of the cards under and around the animals. Change a number, then run `npm run build:ts`.
+// They are given to the stylesheet as CSS variables (`applyTableLayout`), and used by the line drawing.
+// @see docs/spec/11-frontend.md ("Table details")
+const TABLE_LAYOUT = {
+    // A trait card lies under its animal. This much of it shows from the top, as a share of the card height
+    // (0.2 = the top fifth, the part with the trait name). It is also how far each trait card is shifted up.
+    traitVisibleShare: 0.2,
+    // Space in pixels between the shown strips of two trait cards.
+    traitGap: 2,
+    // A pairwise card is cut to a strip in a row under the animals. This much of it shows from the top,
+    // as a share of the card height.
+    pairwiseVisibleShare: 0.2,
+    // Space in pixels between the animals and the first row of pairwise cards.
+    pairwiseGapToAnimals: 8,
+    // Space in pixels between two rows of pairwise cards.
+    pairwiseGapBetweenRows: 4,
 };
-const LINK_DEFAULT_COLOR = '#555555';
-function linkColor(traitId) {
-    return LINK_COLORS[traitId] ?? LINK_DEFAULT_COLOR;
-}
-// Player colors come from BGA. Only a plain hex color goes into a style.
-function safeColor(color) {
-    return /^[0-9a-fA-F]{6}$/.test(color) ? color : '000000';
-}
-// Card types come from our own catalog. Anything else falls back to the blank card.
-function safeType(type) {
-    return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
+// Sets the CSS variables the stylesheet reads. Call once, with the element that holds the table.
+function applyTableLayout(el) {
+    el.style.setProperty('--evo-trait-share', String(TABLE_LAYOUT.traitVisibleShare));
+    el.style.setProperty('--evo-trait-gap', `${TABLE_LAYOUT.traitGap}px`);
+    el.style.setProperty('--evo-link-share', String(TABLE_LAYOUT.pairwiseVisibleShare));
+    el.style.setProperty('--evo-link-gap-animals', `${TABLE_LAYOUT.pairwiseGapToAnimals}px`);
 }
 
 // Photo of the table's card shape (art is 726 x 1063 px).
@@ -886,7 +888,7 @@ class CardFlights {
         if (card.kind !== 'animal') {
             // The card ends tucked under the animal: only its strip stays visible.
             // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.
-            const visible = card.kind === 'trait' ? height * STRIP_SHARE : to.height;
+            const visible = card.kind === 'trait' ? height * TABLE_LAYOUT.traitVisibleShare : to.height;
             animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${visible}px` }], timing));
             if (card.face === 'bottom') {
                 animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));
@@ -1119,7 +1121,7 @@ class DeathFlights {
     leaver(el) {
         const rect = el.getBoundingClientRect();
         // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.
-        const visible = el.classList.contains('evo-link-strip') ? rect.height : rect.width * CARD_RATIO * STRIP_SHARE;
+        const visible = el.classList.contains('evo-link-strip') ? rect.height : rect.width * CARD_RATIO * TABLE_LAYOUT.traitVisibleShare;
         return {
             rect,
             visibleHeight: visible,
@@ -1777,6 +1779,26 @@ class CenterView {
     }
 }
 
+// @see docs/spec/11-frontend.md
+const SHOW_TRAIT_NAMES = false;
+const LINK_COLORS = {
+    communication: '#3b7dd8',
+    cooperation: '#2e8b57',
+    symbiosis: '#d4a017',
+};
+const LINK_DEFAULT_COLOR = '#555555';
+function linkColor(traitId) {
+    return LINK_COLORS[traitId] ?? LINK_DEFAULT_COLOR;
+}
+// Player colors come from BGA. Only a plain hex color goes into a style.
+function safeColor(color) {
+    return /^[0-9a-fA-F]{6}$/.test(color) ? color : '000000';
+}
+// Card types come from our own catalog. Anything else falls back to the blank card.
+function safeType(type) {
+    return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
+}
+
 class HandCardView {
     constructor(art) {
         this.art = art;
@@ -2025,7 +2047,6 @@ function layoutRow(order, links) {
     return { lanes: lanes.length, links: placed, entries };
 }
 
-const LANE_GAP = 4;
 const SVG_NS$1 = 'http://www.w3.org/2000/svg';
 class EmptyView {
     constructor() {
@@ -2113,8 +2134,9 @@ class SeatView {
         const firstStrip = this.lanes.querySelector('[data-link-card-id]');
         const stripH = firstStrip?.offsetHeight ?? 20;
         const stripW = firstStrip?.offsetWidth ?? 64;
-        const laneH = stripH + LANE_GAP;
-        this.lanes.style.height = `${layout.lanes * laneH + LANE_GAP}px`;
+        // The first row starts at the top of the lanes box. The gap to the animals is the margin of the box (CSS).
+        const laneH = stripH + TABLE_LAYOUT.pairwiseGapBetweenRows;
+        this.lanes.style.height = `${layout.lanes * laneH - TABLE_LAYOUT.pairwiseGapBetweenRows}px`;
         const lanesTop = this.lanes.getBoundingClientRect().top - base.top;
         const paths = [];
         for (const link of links) {
@@ -2132,7 +2154,7 @@ class SeatView {
             const xa = entryX(link.animalA, a);
             const xb = entryX(link.animalB, b);
             const center = (a.left + a.width / 2 + b.left + b.width / 2) / 2 - base.left;
-            const top = LANE_GAP + lane * laneH;
+            const top = lane * laneH;
             strip.style.left = `${center - stripW / 2}px`;
             strip.style.top = `${top}px`;
             const y = lanesTop + top + stripH / 2;
@@ -2167,6 +2189,7 @@ class TableScene {
         this.lastFieldWidth = 0;
         this.playersBox = create('div', 'evo-players');
         this.attackLayer = create('div', 'evo-attack-layer');
+        applyTableLayout(root);
         this.arrow = new AttackArrow(this.attackLayer, this.field, motion);
         this.seats = new ViewList(this.playersBox, () => new SeatView(art), (els) => (els.length === 0 ? [this.center.el] : [...els.slice(0, -1), this.center.el, els[els.length - 1]]));
         this.hand = new HandView(art);

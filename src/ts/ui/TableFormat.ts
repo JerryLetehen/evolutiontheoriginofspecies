@@ -2,9 +2,6 @@
 
 export const SHOW_TRAIT_NAMES = false;
 
-// The part of a card (from its top) that shows when it lies under an animal, as a share of the card height.
-// Same number as $evo-strip-share in Game.scss.
-export const STRIP_SHARE = 0.2;
 
 export const LINK_COLORS: { [traitId: string]: string } = {
     communication: '#3b7dd8',

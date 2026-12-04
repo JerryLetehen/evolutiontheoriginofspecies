@@ -4,11 +4,11 @@ import { CardArt } from './CardArt';
 import { create, placeChildren, setClass, setText, View, ViewList } from './dom';
 import { entryKey, layoutRow } from './LinkLayout';
 import { LINK_COLORS, linkColor, safeColor } from './TableFormat';
+import { TABLE_LAYOUT } from './TableLayout';
 import { PlayerInfo, TableInput } from './TableTypes';
 import { LinkStripView } from './TraitStripView';
 import { PileView } from './PileView';
 
-const LANE_GAP = 4;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 class EmptyView implements View {
@@ -107,8 +107,9 @@ export class SeatView implements View {
         const firstStrip = this.lanes.querySelector<HTMLElement>('[data-link-card-id]');
         const stripH = firstStrip?.offsetHeight ?? 20;
         const stripW = firstStrip?.offsetWidth ?? 64;
-        const laneH = stripH + LANE_GAP;
-        this.lanes.style.height = `${layout.lanes * laneH + LANE_GAP}px`;
+        // The first row starts at the top of the lanes box. The gap to the animals is the margin of the box (CSS).
+        const laneH = stripH + TABLE_LAYOUT.pairwiseGapBetweenRows;
+        this.lanes.style.height = `${layout.lanes * laneH - TABLE_LAYOUT.pairwiseGapBetweenRows}px`;
         const lanesTop = this.lanes.getBoundingClientRect().top - base.top;
 
         const paths: SVGPathElement[] = [];
@@ -127,7 +128,7 @@ export class SeatView implements View {
             const xa = entryX(link.animalA, a);
             const xb = entryX(link.animalB, b);
             const center = (a.left + a.width / 2 + b.left + b.width / 2) / 2 - base.left;
-            const top = LANE_GAP + lane * laneH;
+            const top = lane * laneH;
             strip.style.left = `${center - stripW / 2}px`;
             strip.style.top = `${top}px`;
 

@@ -17,7 +17,8 @@
 #evo-table {
   --evo-card-w: 128px;
   --evo-card-h: calc(var(--evo-card-w) * 1.4642);
-  --evo-strip-h: calc(var(--evo-card-h) * 0.2);
+  --evo-strip-h: calc(var(--evo-card-h) * var(--evo-trait-share, 0.2));
+  --evo-link-strip-h: calc(var(--evo-card-h) * var(--evo-link-share, 0.2));
   --evo-token: calc(var(--evo-card-w) * 0.19);
   --evo-pile-w: calc(var(--evo-card-w) / 2);
   --evo-pile-h: calc(var(--evo-pile-w) * 1.4642);
@@ -259,11 +260,11 @@
   align-items: flex-end;
   justify-content: center;
   gap: 8px;
-  padding-bottom: 4px;
 }
 
 .evo-lanes {
   position: relative;
+  margin-top: var(--evo-link-gap-animals, 8px);
 }
 
 .evo-lanes .evo-link-strip {
@@ -322,7 +323,7 @@
   position: relative;
   flex: 0 0 auto;
   width: var(--evo-card-w);
-  padding-top: calc(var(--evo-traits, 0) * (var(--evo-strip-h) + 2px));
+  padding-top: calc(var(--evo-traits, 0) * (var(--evo-strip-h) + var(--evo-trait-gap, 2px)));
 }
 
 .evo-animal {
@@ -368,14 +369,11 @@
 
 .evo-trait {
   position: absolute;
-  top: calc(var(--evo-up, 0) * (var(--evo-strip-h) + 2px));
+  top: calc(var(--evo-up, 0) * (var(--evo-strip-h) + var(--evo-trait-gap, 2px)));
   left: 0;
   width: var(--evo-card-w);
   height: var(--evo-card-h);
-  overflow: hidden;
-  border-radius: 4px;
-  background: #eef3e5;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
   cursor: zoom-in;
 }
 .evo-trait.evo-used .evo-strip-art {
@@ -400,7 +398,7 @@
   top: 0;
   left: 0;
   width: 100%;
-  height: calc(100% / 0.2);
+  height: calc(100% / var(--evo-link-share, 0.2));
   background-size: cover;
 }
 .evo-strip-art.evo-face-bottom {
@@ -412,7 +410,12 @@
 }
 
 .evo-link-strip {
-  height: var(--evo-strip-h);
+  height: var(--evo-link-strip-h);
+  overflow: hidden;
+  border-radius: 4px;
+  background: #eef3e5;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  filter: none;
 }
 
 .evo-trait:not(.evo-link-strip) .evo-token-fat {

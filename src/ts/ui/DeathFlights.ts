@@ -3,7 +3,7 @@ import { CardArt } from './CardArt';
 import { Flight } from './CardFlights';
 import { buildGhost, GhostLook, turnAngles } from './GhostCard';
 import { Motion } from './Motion';
-import { STRIP_SHARE } from './TableFormat';
+import { TABLE_LAYOUT } from './TableLayout';
 
 const CARD_RATIO = 1063 / 726;
 const HIDDEN = 'evo-flight-hidden';
@@ -106,7 +106,7 @@ export class DeathFlights {
     private leaver(el: HTMLElement): Leaver {
         const rect = el.getBoundingClientRect();
         // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.
-        const visible = el.classList.contains('evo-link-strip') ? rect.height : rect.width * CARD_RATIO * STRIP_SHARE;
+        const visible = el.classList.contains('evo-link-strip') ? rect.height : rect.width * CARD_RATIO * TABLE_LAYOUT.traitVisibleShare;
         return {
             rect,
             visibleHeight: visible,
