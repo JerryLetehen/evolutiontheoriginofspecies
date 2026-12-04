@@ -211,18 +211,18 @@ $evo-strip-share: 0.2;
     }
 }
 
-// The animal row has the whole seat width. The piles sit in a row under it, centered.
+// The piles stand in a column before (left of) the animals, so the seat grows sideways, not down.
 .evo-player-body {
     display: flex;
-    flex-direction: column;
     gap: $evo-gap;
+    align-items: flex-start;
 }
 
 .evo-piles {
     display: flex;
-    flex-direction: row;
-    gap: $evo-gap * 3;
-    justify-content: center;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: $evo-gap;
     // Room for the tilt and the stack shadow of a pile.
     padding: 0 8px;
 }

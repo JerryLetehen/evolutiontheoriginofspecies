@@ -85,7 +85,7 @@ export class SeatView implements View {
 
         this.strips.sync(links, (l) => `link:${l.cardId}`, (view, l) => view.update(l, selection.traits ?? []));
         placeChildren(this.inner, [this.animalBox, ...(links.length === 0 ? [] : [this.lanes, this.lines])]);
-        placeChildren(this.body, [this.row, this.piles]);
+        placeChildren(this.body, [this.piles, this.row]);
         placeChildren(this.el, [this.head, this.body]);
     }
 

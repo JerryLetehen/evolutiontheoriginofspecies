@@ -80,7 +80,7 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - Center: turn, deck pile with a big number, red tokens of the food bank (one picture per token) with the count, and a blue token supply box.
 - No boxes (owner, 2026-12-04): seats, the center and my hand have no panel behind them. Cards lie on the table. Only small labels (player name, turn, "My hand", food bank) have a light background. The name label has the player's color as its border.
 - Animals are centered in the seat. A row that is wider than the seat scrolls sideways from its left edge.
-- Piles: half as wide as a table card, card backs with a big number, in a row under the animals, centered. Deck: straight stack. Hand (other players only, I see my hand below): fanned and tilted, label "Hand". Discard: flat, gray, dashed outline, label "Discard". An empty pile is faded.
+- Piles: half as wide as a table card, card backs with a big number, in a column on the left, before the animals (owner, 2026-12-04), so a seat grows sideways, not down. Deck: straight stack. Hand (other players only, I see my hand below): fanned and tilted, label "Hand". Discard: flat, gray, dashed outline, label "Discard". An empty pile is faded.
 - First player: a "First player" badge with a flag next to the name and a gold frame on the name label.
 - Token art: `img/tokens/red.svg` (circle), `blue.svg` (square), `fat.svg` (diamond). Placeholders. Same file names for final art.
 - Not yet: pile stacks do not grow with the count; the blue supply shows no count (no rule says it is limited).
