@@ -386,15 +386,20 @@ $evo-strip-share: 0.2;
 
 /********* Animal (card back) and its traits *********/
 
+// The trait cards lie under the animal card as full cards. Each one is shifted up, so only its top
+// strip shows above the one below it (owner, 2026-12-04). The stack has room for those strips on top.
+// --evo-traits is the number of traits, set by AnimalStackView.
 .evo-animal-stack {
-    display: flex;
+    position: relative;
     flex: 0 0 auto;
-    flex-direction: column;
-    gap: 2px;
+    width: var(--evo-card-w);
+    padding-top: calc(var(--evo-traits, 0) * (var(--evo-strip-h) + 2px));
 }
 
 .evo-animal {
     position: relative;
+    // Above the trait cards that lie under it.
+    z-index: 100;
     flex: 0 0 auto;
     width: var(--evo-card-w);
     height: var(--evo-card-h);
@@ -441,10 +446,15 @@ $evo-strip-share: 0.2;
 
 // Only the top strip of the card shows, like a card tucked under the animal.
 // The bottom face is the same picture turned 180 degrees, so its trait name reads at the top.
+// A trait card is a whole card. It lies under the animal. --evo-up is how many strips it is shifted up
+// (0 for the newest trait), and its z-index is higher for older traits, so a card hides the lower part
+// of the newer one. Set by AnimalStackView. A bottom trait is the same picture turned 180 degrees.
 .evo-trait {
-    position: relative;
+    position: absolute;
+    top: calc(var(--evo-up, 0) * (var(--evo-strip-h) + 2px));
+    left: 0;
     width: var(--evo-card-w);
-    height: var(--evo-strip-h);
+    height: var(--evo-card-h);
     overflow: hidden;
     border-radius: 4px;
     background: #eef3e5;
@@ -483,6 +493,27 @@ $evo-strip-share: 0.2;
     &.evo-face-bottom {
         transform: rotate(180deg);
     }
+}
+
+// A trait card shows its whole picture (not cut). Only its top strip is in sight, the rest is under the animal.
+.evo-trait:not(.evo-link-strip) .evo-strip-art {
+    height: 100%;
+}
+
+// A pairwise card stays a cut strip in its lane, as before (owner, 2026-12-04).
+.evo-link-strip {
+    height: var(--evo-strip-h);
+}
+
+// The fat token sits in the strip that shows, at its bottom right.
+.evo-trait:not(.evo-link-strip) .evo-token-fat {
+    top: calc(var(--evo-strip-h) - var(--evo-token) - 2px);
+    bottom: auto;
+}
+
+.evo-trait:not(.evo-link-strip) .evo-trait-name {
+    top: 0;
+    bottom: auto;
 }
 
 // The name is drawn as text too, so it stays readable at small sizes and for screen readers.

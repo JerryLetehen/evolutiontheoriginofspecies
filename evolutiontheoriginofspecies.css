@@ -319,14 +319,15 @@
 
 /********* Animal (card back) and its traits *********/
 .evo-animal-stack {
-  display: flex;
+  position: relative;
   flex: 0 0 auto;
-  flex-direction: column;
-  gap: 2px;
+  width: var(--evo-card-w);
+  padding-top: calc(var(--evo-traits, 0) * (var(--evo-strip-h) + 2px));
 }
 
 .evo-animal {
   position: relative;
+  z-index: 100;
   flex: 0 0 auto;
   width: var(--evo-card-w);
   height: var(--evo-card-h);
@@ -366,9 +367,11 @@
 }
 
 .evo-trait {
-  position: relative;
+  position: absolute;
+  top: calc(var(--evo-up, 0) * (var(--evo-strip-h) + 2px));
+  left: 0;
   width: var(--evo-card-w);
-  height: var(--evo-strip-h);
+  height: var(--evo-card-h);
   overflow: hidden;
   border-radius: 4px;
   background: #eef3e5;
@@ -402,6 +405,24 @@
 }
 .evo-strip-art.evo-face-bottom {
   transform: rotate(180deg);
+}
+
+.evo-trait:not(.evo-link-strip) .evo-strip-art {
+  height: 100%;
+}
+
+.evo-link-strip {
+  height: var(--evo-strip-h);
+}
+
+.evo-trait:not(.evo-link-strip) .evo-token-fat {
+  top: calc(var(--evo-strip-h) - var(--evo-token) - 2px);
+  bottom: auto;
+}
+
+.evo-trait:not(.evo-link-strip) .evo-trait-name {
+  top: 0;
+  bottom: auto;
 }
 
 .evo-trait-name {

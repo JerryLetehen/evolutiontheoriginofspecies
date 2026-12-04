@@ -15,6 +15,14 @@ export class TraitStripView implements View {
     constructor(private readonly cards: CardArt) {
     }
 
+    // `up` is the number of strips between this card and the top of the stack: 0 for the newest trait,
+    // 1 for the one before, and so on. An older card lies above a newer one (higher z-index), so it hides
+    // the lower part of the newer card.
+    place(up: number): void {
+        this.el.style.setProperty('--evo-up', String(up));
+        this.el.style.zIndex = String(up + 1);
+    }
+
     update(t: TraitState, selectable: readonly number[]): void {
         const type = safeType(t.cardType);
         const url = this.cards.front(type);

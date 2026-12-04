@@ -3,6 +3,7 @@ import { CardArt } from './CardArt';
 import { Flight } from './CardFlights';
 import { buildGhost, GhostLook, turnAngles } from './GhostCard';
 import { Motion } from './Motion';
+import { STRIP_SHARE } from './TableFormat';
 
 const CARD_RATIO = 1063 / 726;
 const HIDDEN = 'evo-flight-hidden';
@@ -18,6 +19,8 @@ export interface Death {
 // One card of a dying animal, read before the scene changes.
 interface Leaver {
     rect: DOMRect;
+    // How much of the card shows on the table (the top strip), in pixels.
+    visibleHeight: number;
     // The animal card lies back side up. A trait or pairwise card lies front side up as a strip.
     type: string | null;
     face: FaceId;
@@ -76,7 +79,8 @@ export class DeathFlights {
                     group.leavers.push(this.leaver(el));
                 }
             }
-            group.leavers.push({ rect: card.getBoundingClientRect(), type: null, face: 'top', strip: false });
+            const cardRect = card.getBoundingClientRect();
+            group.leavers.push({ rect: cardRect, visibleHeight: cardRect.height, type: null, face: 'top', strip: false });
             groups.set(death.ownerId, group);
 
             [...(stack.parentElement?.children ?? [])].forEach((el) => {
@@ -100,8 +104,12 @@ export class DeathFlights {
     }
 
     private leaver(el: HTMLElement): Leaver {
+        const rect = el.getBoundingClientRect();
+        // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.
+        const visible = el.classList.contains('evo-link-strip') ? rect.height : rect.width * CARD_RATIO * STRIP_SHARE;
         return {
-            rect: el.getBoundingClientRect(),
+            rect,
+            visibleHeight: visible,
             type: el.dataset.zoomType ?? null,
             face: el.dataset.zoomFace === 'bottom' ? 'bottom' : 'top',
             strip: true,
@@ -185,7 +193,7 @@ export class DeathFlights {
             bottom: leaver.face === 'bottom',
         };
         const ghost = buildGhost(look, width, height);
-        const startHeight = leaver.strip ? leaver.rect.height : height;
+        const startHeight = leaver.strip ? leaver.visibleHeight : height;
         ghost.el.style.height = `${startHeight}px`;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;

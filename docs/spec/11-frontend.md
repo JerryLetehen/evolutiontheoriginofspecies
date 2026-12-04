@@ -161,6 +161,9 @@ BGA already shows player panels (name, score). We add per-player counters there:
 Moved here from code comments (refactor R2).
 
 - Traits sit above the animal, the newest on top (owner, 2026-11-27).
+- A trait card is a whole card (owner, 2026-12-04), not cut to a strip. It lies under the animal card and is shifted up, so only its top strip shows, at the same places as the cut strips before. The newest trait is at the top of the stack, the oldest next to the animal, and an older card lies above a newer one. A bottom trait is the same picture turned 180 degrees. Build: `AnimalStackView` sets `--evo-traits` on the stack (room on top) and `TraitStripView.place` sets `--evo-up` and the z-index on each card. `STRIP_SHARE` (TableFormat.ts) and `$evo-strip-share` (Game.scss) are the visible part, 0.2 of the card.
+- Pairwise cards are not changed: they stay cut strips in the lanes under the row (owner, 2026-12-04).
+- Flights: a trait card flies as a whole card and ends clipped to its visible strip, as before, so the end looks the same. A dying trait card starts from its visible strip.
 - The trait name text under each trait strip is off (owner, 2026-11-27): the art shows the name. The name stays in the title and aria-label for screen readers.
 - Seat order on screen: see "Seat layout" (replaces the old "opponents first, my row last" rule, 2026-12-03).
 - Tap a trait or any card to see it big. This is not a move. Same on touch and mouse.

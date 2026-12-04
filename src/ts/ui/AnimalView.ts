@@ -62,8 +62,12 @@ export class AnimalStackView implements View {
     update(a: AnimalState, selection: Selection, board: BoardState): void {
         const items = [...[...a.traits].reverse().map((t) => `trait:${t.cardId}`), 'animal'];
         const byKey = new Map(a.traits.map((t) => [`trait:${t.cardId}`, t]));
+        // The newest trait is first in `items`: it is at the top of the stack (up 0). The oldest is next to the animal.
+        const upOf = new Map(items.map((key, i) => [key, i]));
+        this.el.style.setProperty('--evo-traits', String(a.traits.length));
         this.parts.sync(items, (key) => key, (view, key) => {
             if (view instanceof TraitStripView) {
+                view.place(upOf.get(key) ?? 0);
                 view.update(byKey.get(key) as AnimalState['traits'][number], selection.traits ?? []);
             } else {
                 this.card.update(a, selection, board);

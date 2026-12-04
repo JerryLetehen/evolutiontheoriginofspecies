@@ -787,6 +787,29 @@ function turnAngles(look) {
     return [from, look.flip ? from + 180 : from];
 }
 
+// @see docs/spec/11-frontend.md
+const SHOW_TRAIT_NAMES = false;
+// The part of a card (from its top) that shows when it lies under an animal, as a share of the card height.
+// Same number as $evo-strip-share in Game.scss.
+const STRIP_SHARE = 0.2;
+const LINK_COLORS = {
+    communication: '#3b7dd8',
+    cooperation: '#2e8b57',
+    symbiosis: '#d4a017',
+};
+const LINK_DEFAULT_COLOR = '#555555';
+function linkColor(traitId) {
+    return LINK_COLORS[traitId] ?? LINK_DEFAULT_COLOR;
+}
+// Player colors come from BGA. Only a plain hex color goes into a style.
+function safeColor(color) {
+    return /^[0-9a-fA-F]{6}$/.test(color) ? color : '000000';
+}
+// Card types come from our own catalog. Anything else falls back to the blank card.
+function safeType(type) {
+    return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
+}
+
 // Photo of the table's card shape (art is 726 x 1063 px).
 const CARD_RATIO$2 = 1063 / 726;
 const HIDDEN$3 = 'evo-flight-hidden';
@@ -862,7 +885,9 @@ class CardFlights {
         ];
         if (card.kind !== 'animal') {
             // The card ends tucked under the animal: only its strip stays visible.
-            animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${to.height}px` }], timing));
+            // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.
+            const visible = card.kind === 'trait' ? height * STRIP_SHARE : to.height;
+            animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${visible}px` }], timing));
             if (card.face === 'bottom') {
                 animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));
             }
@@ -1069,7 +1094,8 @@ class DeathFlights {
                     group.leavers.push(this.leaver(el));
                 }
             }
-            group.leavers.push({ rect: card.getBoundingClientRect(), type: null, face: 'top', strip: false });
+            const cardRect = card.getBoundingClientRect();
+            group.leavers.push({ rect: cardRect, visibleHeight: cardRect.height, type: null, face: 'top', strip: false });
             groups.set(death.ownerId, group);
             [...(stack.parentElement?.children ?? [])].forEach((el) => {
                 if (el instanceof HTMLElement && !neighbors.has(el)) {
@@ -1091,8 +1117,12 @@ class DeathFlights {
         return { run: () => this.fly(groups, neighbors, rows) };
     }
     leaver(el) {
+        const rect = el.getBoundingClientRect();
+        // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.
+        const visible = el.classList.contains('evo-link-strip') ? rect.height : rect.width * CARD_RATIO * STRIP_SHARE;
         return {
-            rect: el.getBoundingClientRect(),
+            rect,
+            visibleHeight: visible,
             type: el.dataset.zoomType ?? null,
             face: el.dataset.zoomFace === 'bottom' ? 'bottom' : 'top',
             strip: true,
@@ -1170,7 +1200,7 @@ class DeathFlights {
             bottom: leaver.face === 'bottom',
         };
         const ghost = buildGhost(look, width, height);
-        const startHeight = leaver.strip ? leaver.rect.height : height;
+        const startHeight = leaver.strip ? leaver.visibleHeight : height;
         ghost.el.style.height = `${startHeight}px`;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;
@@ -1747,26 +1777,6 @@ class CenterView {
     }
 }
 
-// @see docs/spec/11-frontend.md
-const SHOW_TRAIT_NAMES = false;
-const LINK_COLORS = {
-    communication: '#3b7dd8',
-    cooperation: '#2e8b57',
-    symbiosis: '#d4a017',
-};
-const LINK_DEFAULT_COLOR = '#555555';
-function linkColor(traitId) {
-    return LINK_COLORS[traitId] ?? LINK_DEFAULT_COLOR;
-}
-// Player colors come from BGA. Only a plain hex color goes into a style.
-function safeColor(color) {
-    return /^[0-9a-fA-F]{6}$/.test(color) ? color : '000000';
-}
-// Card types come from our own catalog. Anything else falls back to the blank card.
-function safeType(type) {
-    return /^[a-z0-9_]+$/.test(type) ? type : 'blank';
-}
-
 class HandCardView {
     constructor(art) {
         this.art = art;
@@ -1851,6 +1861,13 @@ class TraitStripView {
         this.art = create('div', 'evo-strip-art');
         this.label = create('span', 'evo-trait-name');
         this.fat = create('span', 'evo-token evo-token-fat');
+    }
+    // `up` is the number of strips between this card and the top of the stack: 0 for the newest trait,
+    // 1 for the one before, and so on. An older card lies above a newer one (higher z-index), so it hides
+    // the lower part of the newer card.
+    place(up) {
+        this.el.style.setProperty('--evo-up', String(up));
+        this.el.style.zIndex = String(up + 1);
     }
     update(t, selectable) {
         const type = safeType(t.cardType);
@@ -1950,8 +1967,12 @@ class AnimalStackView {
     update(a, selection, board) {
         const items = [...[...a.traits].reverse().map((t) => `trait:${t.cardId}`), 'animal'];
         const byKey = new Map(a.traits.map((t) => [`trait:${t.cardId}`, t]));
+        // The newest trait is first in `items`: it is at the top of the stack (up 0). The oldest is next to the animal.
+        const upOf = new Map(items.map((key, i) => [key, i]));
+        this.el.style.setProperty('--evo-traits', String(a.traits.length));
         this.parts.sync(items, (key) => key, (view, key) => {
             if (view instanceof TraitStripView) {
+                view.place(upOf.get(key) ?? 0);
                 view.update(byKey.get(key), selection.traits ?? []);
             }
             else {
