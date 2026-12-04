@@ -395,7 +395,7 @@ Why a rewrite first: `TableView.render()` rebuilds all HTML on every change, so 
 | 11 Layout (built 2026-12-04, Studio checks open) | New table | Oval seats on wide screens, one column on narrow screens (seats 2 to 8). Deck and food bar in the middle or between me and the next player. Cards 2x (not confirmed, see open-questions.md item 54). Deck pile with a big number, hand pile and discard pile per player (different icon, tilt and label), first-player marker, placeholder token images (red, blue, yellow fat). |
 | 12 Cards fly (built 2026-12-04, Studio checks open) | Motion starts | Own `Motion` code on `Element.animate`, not `bga-animations` (see 11-frontend.md). Dice show and vanish (values come from `foodBankRolled`). Animal and trait cards fly to their place with their final turn. Opponent cards fly face down from their hand pile and flip on arrival. Parasite flies to the other player's animal. |
 | 13 Food flies (built 2026-12-04, Studio checks open) | Tokens move | Red tokens appear in the middle when the bank is set. Red token flies to the animal. Blue tokens fly from a supply box, one at a time in order. Piracy: the token flies from animal to animal. |
-| 14 Death | Animals die | The animal leaves the row. Its traits and links turn face down and fly to the owner's discard pile. The pile count grows. Neighbors slide to close the gap. |
+| 14 Death (built 2026-12-04, Studio checks open) | Animals die | The animal leaves the row. Its traits and links turn face down and fly to the owner's discard pile. The pile count grows. Neighbors slide to close the gap. |
 
 Rules for slices 12 to 14:
 

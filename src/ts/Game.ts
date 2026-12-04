@@ -5,6 +5,7 @@ import { Feeding } from './States/Feeding';
 import { ShareFood } from './States/ShareFood';
 import { CardArt } from './ui/CardArt';
 import { CardFlights } from './ui/CardFlights';
+import { DeathFlights } from './ui/DeathFlights';
 import { DiceTray } from './ui/DiceTray';
 import { Motion } from './ui/Motion';
 import { TokenFlights } from './ui/TokenFlights';
@@ -27,6 +28,7 @@ export class Game {
     private flights!: CardFlights;
     private dice!: DiceTray;
     private tokens!: TokenFlights;
+    private deaths!: DeathFlights;
     private cardTypes: { [cardType: string]: CardTypeInfo } = {};
     private seats: PlayerInfo[] = [];
     private meId: number | null = null;
@@ -55,6 +57,7 @@ export class Game {
         const motion = new Motion(() => this.bga.gameui.bgaAnimationsActive());
         this.flights = new CardFlights(table, art, motion, this.meId);
         this.tokens = new TokenFlights(table, art, motion);
+        this.deaths = new DeathFlights(table, art, motion);
         this.dice = new DiceTray(motion, () => table.querySelector<HTMLElement>('.evo-center'));
         this.view = new TableView(
             table,
@@ -254,15 +257,19 @@ export class Game {
     }
 
     async notif_animalEaten(args: AnimalEatenArgs): Promise<void> {
+        const victimId = Number(args.victim_id);
         const flight = this.tokens.prepare(Number(args.attacker_id), { kind: 'supply' });
+        const death = this.deaths.prepare(Number(args.victim_owner_id), victimId, this.linkCardsOf(victimId));
         this.dispatch({
             type: 'animalEaten',
             attackerId: Number(args.attacker_id),
-            victimId: Number(args.victim_id),
+            victimId,
             victimOwnerId: Number(args.victim_owner_id),
             blueGained: args.blue_gained,
             fatGained: args.fat_gained ?? 0,
         });
+        // The victim's cards leave first, then the attacker gets its food.
+        await death.run();
         await flight.run();
     }
 
@@ -278,7 +285,15 @@ export class Game {
     }
 
     async notif_animalDied(args: AnimalDiedArgs): Promise<void> {
-        this.dispatch({ type: 'animalDied', ownerId: Number(args.player_id), animalId: Number(args.animal_id) });
+        const ownerId = Number(args.player_id);
+        const animalId = Number(args.animal_id);
+        const death = this.deaths.prepare(ownerId, animalId, this.linkCardsOf(animalId));
+        this.dispatch({ type: 'animalDied', ownerId, animalId });
+        await death.run();
+    }
+
+    private linkCardsOf(animalId: number): number[] {
+        return this.board.links.filter((l) => l.animalA === animalId || l.animalB === animalId).map((l) => l.cardId);
     }
 
     async notif_cardsDealt(args: CardsDealtArgs): Promise<void> {

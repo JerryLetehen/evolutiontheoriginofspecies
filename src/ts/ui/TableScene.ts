@@ -75,14 +75,18 @@ export class TableScene {
         this.seats.values().forEach((seat) => seat.layoutLinks());
     }
 
-    // Seats are centered in the field. When the field gets wider than the screen, the view moves to
-    // the middle of it, so the centered seats stay in sight. After that the player scrolls by hand.
+    // Seats are centered in the field. The field grows and shrinks around its middle, so the view
+    // moves by half of the change: what the player sees stays where it is. The first time, the view
+    // goes to the middle of the field.
     private centerWhenWider(): void {
         const width = this.field.scrollWidth;
-        if (width !== this.lastFieldWidth) {
-            this.lastFieldWidth = width;
-            this.field.scrollLeft = (width - this.field.clientWidth) / 2;
+        if (width === this.lastFieldWidth) {
+            return;
         }
+        this.field.scrollLeft = this.lastFieldWidth === 0
+            ? (width - this.field.clientWidth) / 2
+            : this.field.scrollLeft + (width - this.lastFieldWidth) / 2;
+        this.lastFieldWidth = width;
     }
 
     // The bottom seat is me. A spectator sees the first seat at the bottom.
