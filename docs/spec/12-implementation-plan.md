@@ -391,12 +391,12 @@ Why a rewrite first: `TableView.render()` rebuilds all HTML on every change, so 
 
 | Slice | You see | Content |
 |---|---|---|
-| 10 Sync (built 2026-12-04, Studio checks open) | Nothing new, same look | Replace `render()` with `sync(state)`. One small class per object type (seat, animal, trait strip, link strip, hand card, token group). Elements are keyed by id. State is shown by CSS classes. No `innerHTML` for game objects. Link lines are redrawn after each sync. A drift check builds a fresh scene and compares it to the live one. It is off by default and turned on with `localStorage.setItem('evo_debug', '1')` (owner has not answered if wanted; default: yes). All screens of slices 0 to 9 are checked again on Studio. Checked offline: old `render()` and new `sync()` give the same DOM on 10 hand-made boards and 400 random boards (jsdom, run once from a scratch harness, not in the repo). |
-| 11 Layout (built 2026-12-04, Studio checks open) | New table | Oval seats on wide screens, one column on narrow screens (seats 2 to 8). Deck and food bar in the middle or between me and the next player. Cards 2x (not confirmed, see open-questions.md item 54). Deck pile with a big number, hand pile and discard pile per player (different icon, tilt and label), first-player marker, placeholder token images (red, blue, yellow fat). |
-| 12 Cards fly (built 2026-12-04, Studio checks open) | Motion starts | Own `Motion` code on `Element.animate`, not `bga-animations` (see 11-frontend.md). Dice show and vanish (values come from `foodBankRolled`). Animal and trait cards fly to their place with their final turn. Opponent cards fly face down from their hand pile and flip on arrival. Parasite flies to the other player's animal. |
-| 13 Food flies (built 2026-12-04, Studio checks open) | Tokens move | Red tokens appear in the middle when the bank is set. Red token flies to the animal. Blue tokens fly from a supply box, one at a time in order. Piracy: the token flies from animal to animal. |
-| 14 Death (built 2026-12-04, Studio checks open) | Animals die | The animal leaves the row. Its traits and links turn face down and fly to the owner's discard pile. The pile count grows. Neighbors slide to close the gap. |
-| 15 Dealing (planned 2026-12-04, not built) | Cards come from the deck | See "Slice 15: Dealing" below. |
+| 10 Sync (done 2026-12-04, Studio checks passed by the owner) | Nothing new, same look | Replace `render()` with `sync(state)`. One small class per object type (seat, animal, trait strip, link strip, hand card, token group). Elements are keyed by id. State is shown by CSS classes. No `innerHTML` for game objects. Link lines are redrawn after each sync. A drift check builds a fresh scene and compares it to the live one. It is off by default and turned on with `localStorage.setItem('evo_debug', '1')` (owner has not answered if wanted; default: yes). All screens of slices 0 to 9 are checked again on Studio. Checked offline: old `render()` and new `sync()` give the same DOM on 10 hand-made boards and 400 random boards (jsdom, run once from a scratch harness, not in the repo). |
+| 11 Layout (done 2026-12-04, Studio checks passed by the owner) | New table | Oval seats on wide screens, one column on narrow screens (seats 2 to 8). Deck and food bar in the middle or between me and the next player. Cards 2x (not confirmed, see open-questions.md item 54). Deck pile with a big number, hand pile and discard pile per player (different icon, tilt and label), first-player marker, placeholder token images (red, blue, yellow fat). |
+| 12 Cards fly (done 2026-12-04, Studio checks passed by the owner) | Motion starts | Own `Motion` code on `Element.animate`, not `bga-animations` (see 11-frontend.md). Dice show and vanish (values come from `foodBankRolled`). Animal and trait cards fly to their place with their final turn. Opponent cards fly face down from their hand pile and flip on arrival. Parasite flies to the other player's animal. |
+| 13 Food flies (done 2026-12-04, Studio checks passed by the owner) | Tokens move | Red tokens appear in the middle when the bank is set. Red token flies to the animal. Blue tokens fly from a supply box, one at a time in order. Piracy: the token flies from animal to animal. |
+| 14 Death (done 2026-12-04, Studio checks passed by the owner) | Animals die | The animal leaves the row. Its traits and links turn face down and fly to the owner's discard pile. The pile count grows. Neighbors slide to close the gap. |
+| 15 Dealing (built 2026-12-04, Studio checks open) | Cards come from the deck | See "Slice 15: Dealing" below. |
 | 16 Attack arrow (planned 2026-12-04, not built) | Who attacks whom | See "Slice 16: Attack arrow" below. |
 
 Rules for slices 12 to 16:
@@ -409,7 +409,7 @@ Rules for slices 12 to 16:
 - Animations never decide a rule. They only show what the server decided.
 - All lengths are in `src/ts/ui/AnimationTimings.ts`.
 
-### Slice 15: Dealing (planned 2026-12-04, owner idea, not built)
+### Slice 15: Dealing (built 2026-12-04, Studio checks open)
 
 Not in the owner's first list of 15 points. Added after slice 13 (2026-12-04).
 
@@ -423,6 +423,16 @@ Idea (owner): dealing is one action, not one card to one player after the other 
 - Many cards: the first deal of an 8 player game is 48 cards. Use a short gap (about 100 ms) and keep the whole deal near 2 s. Both numbers go into `AnimationTimings.ts`.
 - Cards of other players are card backs, so no new art.
 - Same switches as the other animations (animations off, reduced motion). A page reload shows the final state.
+
+As built (`DealFlights`, `src/ts/ui`):
+
+- `cardsDealt` is registered on its own with `minDuration: 1`, because BGA gives every notification with a log text a minimum of 500 ms, and the deals of 8 players would start 0.5 s apart. The other notifications are registered as before and wait for `DealFlights.settled()` first (each `notif_` method is wrapped in `setupNotifications`).
+- The first deal of a game comes with the game data (`setup`), so it has no flights.
+- My cards: hidden in my hand while they fly (`evo-flight-hidden`), then shown as each lands. The ghost is a card back that turns over (rotateY) on the way.
+- Other players: one card back per dealt card flies to their hand pile.
+- The deck number stays at the old value and goes down by one for each landed card (all players together). The hand pile numbers count up. When the last flight ends, the real numbers are written.
+- Lengths in `AnimationTimings.ts`: `dealFlight` 1 s, `dealGap` 0.2 s. An 8 player deal of 6 cards: 5 x 0.2 + 1 = 2 s.
+- Not checked on BGA: that two `setupPromiseNotifications` calls work together (the first with `ignoreNotifications: ['cardsDealt']`).
 
 ### Slice 16: Attack arrow (planned 2026-12-04, owner idea, not built)
 

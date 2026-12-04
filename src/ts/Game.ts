@@ -5,6 +5,7 @@ import { Feeding } from './States/Feeding';
 import { ShareFood } from './States/ShareFood';
 import { CardArt } from './ui/CardArt';
 import { CardFlights } from './ui/CardFlights';
+import { DealFlights } from './ui/DealFlights';
 import { DeathFlights } from './ui/DeathFlights';
 import { DiceTray } from './ui/DiceTray';
 import { Motion } from './ui/Motion';
@@ -29,6 +30,7 @@ export class Game {
     private dice!: DiceTray;
     private tokens!: TokenFlights;
     private deaths!: DeathFlights;
+    private dealing!: DealFlights;
     private cardTypes: { [cardType: string]: CardTypeInfo } = {};
     private seats: PlayerInfo[] = [];
     private meId: number | null = null;
@@ -58,6 +60,7 @@ export class Game {
         this.flights = new CardFlights(table, art, motion, this.meId);
         this.tokens = new TokenFlights(table, art, motion);
         this.deaths = new DeathFlights(table, art, motion);
+        this.dealing = new DealFlights(table, art, motion, this.meId);
         this.dice = new DiceTray(motion, () => table.querySelector<HTMLElement>('.evo-center'));
         this.view = new TableView(
             table,
@@ -119,7 +122,23 @@ export class Game {
     }
 
     private setupNotifications(): void {
+        // Every other notification first waits until the dealing flights are over.
+        const self = this as unknown as Record<string, (...args: unknown[]) => unknown>;
+        Object.getOwnPropertyNames(Game.prototype)
+            .filter((name) => name.startsWith('notif_'))
+            .forEach((name) => {
+                const original = self[name];
+                self[name] = async (...args: unknown[]) => {
+                    await this.dealing.settled();
+                    return original.apply(this, args);
+                };
+            });
+        this.bga.notifications.setupPromiseNotifications({ handlers: [this], ignoreNotifications: ['cardsDealt'] });
+        // The deal: no minimum duration, so the players' deals start together.
         this.bga.notifications.setupPromiseNotifications({
+            handlers: [{ notif_cardsDealt: (args: CardsDealtArgs) => this.handleCardsDealt(args) }],
+            minDuration: 1,
+            minDurationNoText: 1,
         });
     }
 
@@ -301,14 +320,19 @@ export class Game {
         return this.board.links.filter((l) => l.animalA === animalId || l.animalB === animalId).map((l) => l.cardId);
     }
 
-    async notif_cardsDealt(args: CardsDealtArgs): Promise<void> {
+    // Not a `notif_` method: it is registered separately in setupNotifications, with no minimum duration,
+    // so the deals of all players start at the same time (slice 15).
+    private handleCardsDealt(args: CardsDealtArgs): void {
+        const playerId = Number(args.player_id);
+        const deal = this.dealing.prepare(playerId);
         this.dispatch({
             type: 'cardsDealt',
-            playerId: Number(args.player_id),
+            playerId,
             handCount: args.hand_count,
             deckCount: args.deck_count,
             cards: args._private?.cards ?? [],
         });
+        this.dealing.start(deal, Number(args.deck_count), Number(args.hand_count));
     }
 
     async notif_lastTurnStarted(_args: LastTurnStartedArgs): Promise<void> {

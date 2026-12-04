@@ -729,6 +729,10 @@ const ANIMATION_MS = {
     deathStagger: t(140),
     // The animals that stay slide together to close the gap.
     rowSlide: t(600),
+    // Dealing: every player's cards leave the deck at the same time. Inside one player's deal,
+    // the next card starts `dealGap` after the one before.
+    dealFlight: t(1000),
+    dealGap: t(200),
 };
 
 // A card that flies. It has two faces, so it can turn over on the way.
@@ -765,8 +769,8 @@ function turnAngles(look) {
 }
 
 // Photo of the table's card shape (art is 726 x 1063 px).
-const CARD_RATIO$1 = 1063 / 726;
-const HIDDEN$2 = 'evo-flight-hidden';
+const CARD_RATIO$2 = 1063 / 726;
+const HIDDEN$3 = 'evo-flight-hidden';
 const NO_FLIGHT$2 = { run: () => Promise.resolve() };
 // A played card flies from my hand card, or from the other player's hand pile, to where it lands.
 // Use: `prepare` before the scene changes, then change the scene, then `await run()`.
@@ -820,11 +824,11 @@ class CardFlights {
         }
         const to = target.getBoundingClientRect();
         const width = to.width;
-        const height = width * CARD_RATIO$1;
+        const height = width * CARD_RATIO$2;
         const ghost = buildGhost(this.look(card, source.type, source.mine), width, height);
         const [from, until] = turnAngles(this.look(card, source.type, source.mine));
         const scale = source.rect.width / width;
-        target.classList.add(HIDDEN$2);
+        target.classList.add(HIDDEN$3);
         this.motion.layer().appendChild(ghost.el);
         const timing = { duration: ANIMATION_MS.cardFlight, easing: 'ease-in-out', fill: 'forwards' };
         const animations = [
@@ -848,9 +852,159 @@ class CardFlights {
             await Promise.all(animations.map((a) => a.finished));
         }
         finally {
-            target.classList.remove(HIDDEN$2);
+            target.classList.remove(HIDDEN$3);
             ghost.el.remove();
         }
+    }
+}
+
+const CARD_RATIO$1 = 1063 / 726;
+const HIDDEN$2 = 'evo-flight-hidden';
+// Dealing is one action: the cards of every player leave the deck at the same time. My cards fly to
+// my hand and turn face up. The cards of the other players fly face down to their hand piles.
+// The deck number and the hand pile numbers change as the cards land.
+// Use: `prepare` before the scene changes, change the scene, then `start` (it does not wait).
+// Other notifications wait for `settled()`, so the screen never runs ahead of the flights.
+// @see docs/spec/12-implementation-plan.md (slice 15)
+class DealFlights {
+    constructor(root, art, motion, meId) {
+        this.root = root;
+        this.art = art;
+        this.motion = motion;
+        this.meId = meId;
+        this.pending = new Set();
+        this.running = 0;
+        this.deckShown = 0;
+        this.deckFinal = 0;
+    }
+    prepare(playerId) {
+        if (!this.motion.enabled()) {
+            return null;
+        }
+        const deck = this.deckStack();
+        if (deck === null) {
+            return null;
+        }
+        if (this.running === 0) {
+            this.deckShown = Number(this.deckCount()?.textContent) || 0;
+        }
+        return {
+            playerId,
+            deck: deck.getBoundingClientRect(),
+            handBefore: new Set(this.handCards()),
+            pileBefore: Number(this.pileCount(playerId)?.textContent) || 0,
+        };
+    }
+    // Starts the flights and returns at once. `finalDeck` and `finalHand` are the counts after the deal.
+    start(deal, finalDeck, finalHand) {
+        if (deal === null) {
+            return;
+        }
+        this.running += 1;
+        this.deckFinal = finalDeck;
+        const run = this.fly(deal, finalHand).finally(() => {
+            this.running -= 1;
+            this.pending.delete(run);
+            if (this.running === 0) {
+                this.writeDeck(this.deckFinal);
+            }
+        });
+        this.pending.add(run);
+    }
+    // Resolves when every deal flight is over.
+    async settled() {
+        while (this.pending.size > 0) {
+            await Promise.all([...this.pending]);
+        }
+    }
+    async fly(deal, finalHand) {
+        const mine = deal.playerId === this.meId;
+        const targets = mine
+            ? this.handCards().filter((el) => !deal.handBefore.has(el))
+            : this.pileCards(deal.playerId, finalHand - deal.pileBefore);
+        // The scene already shows the final numbers. Show the old numbers again, count up as cards land.
+        this.writeDeck(this.deckShown);
+        const pileCount = this.pileCount(deal.playerId);
+        if (!mine && pileCount !== null) {
+            pileCount.textContent = String(deal.pileBefore);
+        }
+        if (mine) {
+            targets.forEach((el) => el.classList.add(HIDDEN$2));
+        }
+        let landed = 0;
+        try {
+            await Promise.all(targets.map(async (target, i) => {
+                await this.motion.wait(i * ANIMATION_MS.dealGap);
+                await this.flyOne(deal, target, mine);
+                landed += 1;
+                target.classList.remove(HIDDEN$2);
+                this.deckShown = Math.max(this.deckFinal, this.deckShown - 1);
+                this.writeDeck(this.deckShown);
+                if (!mine && pileCount !== null) {
+                    pileCount.textContent = String(Math.min(finalHand, deal.pileBefore + landed));
+                }
+            }));
+        }
+        finally {
+            targets.forEach((el) => el.classList.remove(HIDDEN$2));
+            if (!mine && pileCount !== null) {
+                pileCount.textContent = String(finalHand);
+            }
+        }
+    }
+    // One target per new card: my new hand card, or (for another player) the hand pile once per card.
+    pileCards(playerId, count) {
+        const pile = this.root.querySelector(`[data-player-id="${playerId}"] .evo-pile-hand .evo-pile-stack`);
+        return pile === null ? [] : Array.from({ length: Math.max(0, count) }, () => pile);
+    }
+    async flyOne(deal, target, mine) {
+        const to = target.getBoundingClientRect();
+        const width = to.width;
+        const height = mine ? width * CARD_RATIO$1 : to.height;
+        const type = mine ? target.dataset.zoomType ?? null : null;
+        const look = {
+            frontUrl: type === null ? null : this.art.front(type),
+            backUrl: this.art.back(),
+            startFace: 'back',
+            // My card turns over on the way, so its face is up in my hand.
+            flip: mine,
+            bottom: false,
+        };
+        const ghost = buildGhost(look, width, height);
+        const [from, until] = turnAngles(look);
+        const scale = deal.deck.width / width;
+        const timing = { duration: ANIMATION_MS.dealFlight, easing: 'ease-in-out', fill: 'forwards' };
+        this.motion.layer().appendChild(ghost.el);
+        try {
+            await Promise.all([
+                ghost.el.animate([
+                    { transform: `translate(${deal.deck.left}px, ${deal.deck.top}px) scale(${scale})` },
+                    { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
+                ], timing).finished,
+                ghost.inner.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${until}deg)` }], timing).finished,
+            ]);
+        }
+        finally {
+            ghost.el.remove();
+        }
+    }
+    writeDeck(value) {
+        const count = this.deckCount();
+        if (count !== null) {
+            count.textContent = String(value);
+        }
+    }
+    deckStack() {
+        return this.root.querySelector('.evo-pile-deck .evo-pile-stack');
+    }
+    deckCount() {
+        return this.root.querySelector('.evo-pile-deck .evo-pile-count');
+    }
+    pileCount(playerId) {
+        return this.root.querySelector(`[data-player-id="${playerId}"] .evo-pile-hand .evo-pile-count`);
+    }
+    handCards() {
+        return [...this.root.querySelectorAll('.evo-hand .evo-card')];
     }
 }
 
@@ -2043,6 +2197,7 @@ class Game {
         this.flights = new CardFlights(table, art, motion, this.meId);
         this.tokens = new TokenFlights(table, art, motion);
         this.deaths = new DeathFlights(table, art, motion);
+        this.dealing = new DealFlights(table, art, motion, this.meId);
         this.dice = new DiceTray(motion, () => table.querySelector('.evo-center'));
         this.view = new TableView(table, art, {
             onCardClick: (cardId) => this.input.onCardClick?.(cardId),
@@ -2090,7 +2245,24 @@ class Game {
         return card ? this.cardTypes[card.type] : undefined;
     }
     setupNotifications() {
-        this.bga.notifications.setupPromiseNotifications({});
+        // Every other notification first waits until the dealing flights are over.
+        const self = this;
+        Object.getOwnPropertyNames(Game.prototype)
+            .filter((name) => name.startsWith('notif_'))
+            .forEach((name) => {
+            const original = self[name];
+            self[name] = async (...args) => {
+                await this.dealing.settled();
+                return original.apply(this, args);
+            };
+        });
+        this.bga.notifications.setupPromiseNotifications({ handlers: [this], ignoreNotifications: ['cardsDealt'] });
+        // The deal: no minimum duration, so the players' deals start together.
+        this.bga.notifications.setupPromiseNotifications({
+            handlers: [{ notif_cardsDealt: (args) => this.handleCardsDealt(args) }],
+            minDuration: 1,
+            minDurationNoText: 1,
+        });
     }
     async notif_turnStarted(args) {
         this.dispatch({ type: 'turnStarted', turnNo: args.turn_no, firstPlayerId: Number(args.first_player_id) });
@@ -2249,14 +2421,19 @@ class Game {
     linkCardsOf(animalId) {
         return this.board.links.filter((l) => l.animalA === animalId || l.animalB === animalId).map((l) => l.cardId);
     }
-    async notif_cardsDealt(args) {
+    // Not a `notif_` method: it is registered separately in setupNotifications, with no minimum duration,
+    // so the deals of all players start at the same time (slice 15).
+    handleCardsDealt(args) {
+        const playerId = Number(args.player_id);
+        const deal = this.dealing.prepare(playerId);
         this.dispatch({
             type: 'cardsDealt',
-            playerId: Number(args.player_id),
+            playerId,
             handCount: args.hand_count,
             deckCount: args.deck_count,
             cards: args._private?.cards ?? [],
         });
+        this.dealing.start(deal, Number(args.deck_count), Number(args.hand_count));
     }
     async notif_lastTurnStarted(_args) {
         this.dispatch({ type: 'lastTurnStarted' });

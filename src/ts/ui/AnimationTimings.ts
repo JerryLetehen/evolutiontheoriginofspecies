@@ -29,4 +29,9 @@ export const ANIMATION_MS = {
     deathStagger: t(140),
     // The animals that stay slide together to close the gap.
     rowSlide: t(600),
+
+    // Dealing: every player's cards leave the deck at the same time. Inside one player's deal,
+    // the next card starts `dealGap` after the one before.
+    dealFlight: t(1000),
+    dealGap: t(200),
 };
