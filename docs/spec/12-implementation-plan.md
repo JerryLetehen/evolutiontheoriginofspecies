@@ -383,7 +383,7 @@ Studio acceptance checklist (slice 9):
 2. Hover (or long-press) a red, blue and fat token: each shows a tooltip.
 3. Go through the "Owner" rows of `13-release-checklist.md` that are Studio checks (minified JS and CSS, spectator, replay, browsers, phone, realtime, waiting screen, dark mode).
 
-### Slices 10 to 16: New UI and animations (planned 2026-12-04)
+### Slices 10 to 16: New UI and animations (done 2026-12-04)
 
 Owner idea (2026-12-03): a new table layout, bigger cards, piles, and animations. Design decisions are in 11-frontend.md ("Seat layout", "Client build and animation decisions"). Rule: the owner sees and checks each slice on Studio before the next one starts. Layout comes before motion.
 
@@ -396,8 +396,8 @@ Why a rewrite first: `TableView.render()` rebuilds all HTML on every change, so 
 | 12 Cards fly (done 2026-12-04, Studio checks passed by the owner) | Motion starts | Own `Motion` code on `Element.animate`, not `bga-animations` (see 11-frontend.md). Dice show and vanish (values come from `foodBankRolled`). Animal and trait cards fly to their place with their final turn. Opponent cards fly face down from their hand pile and flip on arrival. Parasite flies to the other player's animal. |
 | 13 Food flies (done 2026-12-04, Studio checks passed by the owner) | Tokens move | Red tokens appear in the middle when the bank is set. Red token flies to the animal. Blue tokens fly from a supply box, one at a time in order. Piracy: the token flies from animal to animal. |
 | 14 Death (done 2026-12-04, Studio checks passed by the owner) | Animals die | The animal leaves the row. Its traits and links turn face down and fly to the owner's discard pile. The pile count grows. Neighbors slide to close the gap. |
-| 15 Dealing (built 2026-12-04, Studio checks open) | Cards come from the deck | See "Slice 15: Dealing" below. |
-| 16 Attack arrow (built 2026-12-04, Studio checks open) | Who attacks whom | See "Slice 16: Attack arrow" below. |
+| 15 Dealing (done 2026-12-04, Studio checks passed by the owner) | Cards come from the deck | See "Slice 15: Dealing" below. |
+| 16 Attack arrow (done 2026-12-04, Studio checks passed by the owner) | Who attacks whom | See "Slice 16: Attack arrow" below. |
 
 Rules for slices 12 to 16:
 
@@ -409,7 +409,7 @@ Rules for slices 12 to 16:
 - Animations never decide a rule. They only show what the server decided.
 - All lengths are in `src/ts/ui/AnimationTimings.ts`.
 
-### Slice 15: Dealing (built 2026-12-04, Studio checks open)
+### Slice 15: Dealing (done 2026-12-04)
 
 Not in the owner's first list of 15 points. Added after slice 13 (2026-12-04).
 
@@ -436,7 +436,7 @@ As built (`DealFlights`, `src/ts/ui`):
 - Lengths in `AnimationTimings.ts`: `dealFlight` 1 s, `dealGap` 0.2 s. An 8 player deal of 6 cards: 5 x 0.2 + 1 = 2 s.
 - Not checked on BGA: that a notification without a log text really gets no 500 ms minimum.
 
-### Slice 16: Attack arrow (built 2026-12-04, Studio checks open)
+### Slice 16: Attack arrow (done 2026-12-04)
 
 Problem (owner): today a player cannot see which animal tries to eat which animal. Rule texts and the log say it, the table does not.
 

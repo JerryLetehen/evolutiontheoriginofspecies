@@ -49,4 +49,4 @@ If two sources disagree, add the case to `open-questions.md`. Do not guess in co
 
 ## Status
 
-Slices 0 to 9 are done (skeleton, animals and food, Fat Tissue, Carnivorous, target rules, defenses, pairwise traits, free feeding actions, full base game, release preparation). Next: the Studio checks and the alpha request (spec/13-release-checklist.md), refactor list (spec/refactor-list.md; R1 and R2 are done), and the to-do list (spec/todo-list.md).
+Slices 0 to 9 are done (skeleton, animals and food, Fat Tissue, Carnivorous, target rules, defenses, pairwise traits, free feeding actions, full base game, release preparation). Slices 10 to 16 are done too (new UI: persistent table, oval and column layout, flying cards and tokens, dying animals, dealing, attack arrow), on the branch `frontend-new-ui`. Next: the Studio checks and the alpha request (spec/13-release-checklist.md), refactor list (spec/refactor-list.md; R1 and R2 are done), and the to-do list (spec/todo-list.md).
