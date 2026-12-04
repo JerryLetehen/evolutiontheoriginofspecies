@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Upload game files to the BGA Studio server with the system sftp.
+
+Default: build the client (npm run build), then upload `modules/` and
+`evolutiontheoriginofspecies.css`.
+
+Usage (run from anywhere inside the project):
+    tools/bga-push                       # build, then upload modules + css
+    tools/bga-push --no-build            # upload without building
+    tools/bga-push --dry-run             # show the plan, do not build or connect
+    tools/bga-push gameinfos.jsonc img   # upload these paths instead of the default
+
+Paths are relative to the project root (the remotePath in .vscode/sftp.json).
+
+Safety:
+  * Upload only. It never deletes anything on the server (use tools/bga-rm).
+  * Reads only host, port, username, privateKeyPath and remotePath from
+    .vscode/sftp.json. It never reads or prints a password or passphrase.
+  * Hidden files (.DS_Store and so on) and files with spaces in the name are
+    skipped, like the ignore list in .vscode/sftp.json.
+  * Needs your SSH key loaded in the agent (one time per login):
+        ssh-add --apple-use-keychain <your private key path>
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.machinery
+import importlib.util
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+DEFAULT_PATHS = ["modules", "evolutiontheoriginofspecies.css"]
+
+
+def load_pull_helpers():
+    """Reuse the settings and sftp helpers from tools/bga-pull."""
+    loader = importlib.machinery.SourceFileLoader("bga_pull", str(HERE / "bga-pull"))
+    spec = importlib.util.spec_from_loader("bga_pull", loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+def skip(name: str) -> bool:
+    return name.startswith(".") or " " in name
+
+
+def stage(paths: list[str], dest: Path) -> list[str]:
+    """Copy the files to upload into dest, keeping relative paths. Returns the file list."""
+    staged: list[str] = []
+    for p in paths:
+        src = ROOT / p
+        if not src.exists():
+            sys.exit(f"Not found: {p}")
+        files = [src] if src.is_file() else sorted(f for f in src.rglob("*") if f.is_file())
+        for f in files:
+            rel = f.relative_to(ROOT)
+            if any(skip(part) for part in rel.parts):
+                continue
+            target = dest / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(f, target)
+            staged.append(rel.as_posix())
+    return staged
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Upload game files to BGA Studio over sftp.")
+    ap.add_argument("paths", nargs="*", help="files or folders to upload (default: modules and the css)")
+    ap.add_argument("--no-build", action="store_true", help="skip npm run build")
+    ap.add_argument("--dry-run", action="store_true", help="show the plan, do not build or connect")
+    args = ap.parse_args()
+
+    pull = load_pull_helpers()
+    s = pull.read_settings()
+    paths = [pull.clean_path(p) for p in args.paths] if args.paths else DEFAULT_PATHS
+    print(f"Server: {s['user']}@{s['host']}:{s['port']}  remote folder: {s['remote']}")
+
+    tmp = Path(tempfile.mkdtemp(prefix="bga-push-"))
+    try:
+        if args.dry_run:
+            files = stage(paths, tmp)
+            print(f"Plan (nothing is built or uploaded): {len(files)} files")
+            for f in files:
+                print(f"  {f}")
+            return 0
+
+        if not args.no_build and not args.paths:
+            print("Building...")
+            if subprocess.run(["npm", "run", "build"], cwd=ROOT).returncode != 0:
+                print("Build failed. Nothing uploaded.", file=sys.stderr)
+                return 1
+
+        files = stage(paths, tmp)
+        if not files:
+            print("No files to upload.", file=sys.stderr)
+            return 1
+
+        dirs = sorted({Path(f).parent.as_posix() for f in files} - {"."})
+        lines: list[str] = []
+        for d in dirs:
+            # '-' ignores "already exists" errors. Parents sort before children.
+            parts = Path(d).parts
+            for i in range(1, len(parts) + 1):
+                lines.append(f'-mkdir "{s["remote"]}/{"/".join(parts[:i])}"')
+        for f in files:
+            lines.append(f'put "{tmp / f}" "{s["remote"]}/{f}"')
+        # De-duplicate mkdir lines, keep order.
+        lines = list(dict.fromkeys(lines))
+
+        res = pull.run_batch(s, lines)
+        out = (res.stdout or "") + (res.stderr or "")
+        if res.returncode != 0:
+            print(out.strip(), file=sys.stderr)
+            pull.auth_hint(out, s)
+            return res.returncode
+        for f in files:
+            print(f"  uploaded  {f}")
+        print(f"Done. {len(files)} files uploaded.")
+        return 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
