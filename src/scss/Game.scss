@@ -755,11 +755,15 @@ $evo-strip-share: 0.2;
     position: absolute;
     top: 0;
     left: 0;
-    overflow: hidden;
-    border-radius: $evo-radius;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
     perspective: 900px;
     transform-origin: 0 0;
+}
+
+// A ghost that ends as a strip (a trait or pairwise card) is cut while it flies. Only then it clips.
+// The shadow is on the faces, not on this box: the box does not turn, so its shadow would stay
+// a full-card rectangle while the card turns edge-on or is cut.
+.evo-ghost-clipped {
+    overflow: hidden;
 }
 
 .evo-ghost-inner {
@@ -774,6 +778,7 @@ $evo-strip-share: 0.2;
     border-radius: $evo-radius;
     backface-visibility: hidden;
     background-size: cover;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
 }
 
 .evo-ghost-back {

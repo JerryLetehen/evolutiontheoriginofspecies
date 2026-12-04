@@ -207,6 +207,7 @@ export class DeathFlights {
             ghost.inner.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${until}deg)` }], timing),
         ];
         if (leaver.strip) {
+            ghost.el.classList.add('evo-ghost-clipped');
             animations.push(ghost.el.animate([{ height: `${startHeight}px` }, { height: `${height}px` }], timing));
             if (leaver.face === 'bottom') {
                 animations.push(ghost.art.animate([{ transform: 'rotate(180deg)' }, { transform: 'rotate(0deg)' }], timing));

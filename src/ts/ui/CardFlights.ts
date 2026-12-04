@@ -102,6 +102,7 @@ export class CardFlights {
             ], timing),
         ];
         if (card.kind !== 'animal') {
+            ghost.el.classList.add('evo-ghost-clipped');
             // The card ends tucked under the animal: only its strip stays visible.
             // A trait is a whole card under the animal: only its top strip shows. A pairwise card is a strip itself.
             const visible = card.kind === 'trait' ? height * TABLE_LAYOUT.traitVisibleShare : to.height;

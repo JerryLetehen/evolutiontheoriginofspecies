@@ -635,11 +635,12 @@
   position: absolute;
   top: 0;
   left: 0;
-  overflow: hidden;
-  border-radius: 6px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
   perspective: 900px;
   transform-origin: 0 0;
+}
+
+.evo-ghost-clipped {
+  overflow: hidden;
 }
 
 .evo-ghost-inner {
@@ -654,6 +655,7 @@
   border-radius: 6px;
   backface-visibility: hidden;
   background-size: cover;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
 }
 
 .evo-ghost-back {
