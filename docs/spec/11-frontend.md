@@ -78,8 +78,10 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - A spectator sees the first seat at the bottom.
 - Card size: `--evo-card-w` is 128 px (under 740 px wide) and 168 px (740 px and wider), twice the first design. Heights, strips, tokens and piles follow it. It is one variable, so the size can change in one place. The owner has not confirmed "twice, on every screen" (open-questions.md, item 54).
 - Center: turn, deck pile with a big number, red tokens of the food bank (one picture per token) with the count, and a blue token supply box.
-- Piles ("Piles"): half as wide as a table card, card backs with a big number. Deck: straight stack. Hand (other players only, I see my hand below): fanned and tilted, label "Hand". Discard: flat, gray, dashed outline, label "Discard". An empty pile is faded.
-- First player: a "First player" badge with a flag next to the name and a gold frame on the seat.
+- No boxes (owner, 2026-12-04): seats, the center and my hand have no panel behind them. Cards lie on the table. Only small labels (player name, turn, "My hand", food bank) have a light background. The name label has the player's color as its border.
+- Animals are centered in the seat. A row that is wider than the seat scrolls sideways from its left edge.
+- Piles: half as wide as a table card, card backs with a big number, in a row under the animals, centered. Deck: straight stack. Hand (other players only, I see my hand below): fanned and tilted, label "Hand". Discard: flat, gray, dashed outline, label "Discard". An empty pile is faded.
+- First player: a "First player" badge with a flag next to the name and a gold frame on the name label.
 - Token art: `img/tokens/red.svg` (circle), `blue.svg` (square), `fat.svg` (diamond). Placeholders. Same file names for final art.
 - Not yet: pile stacks do not grow with the count; the blue supply shows no count (no rule says it is limited).
 

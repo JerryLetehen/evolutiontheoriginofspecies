@@ -36,12 +36,15 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  align-items: center;
   padding: 8px;
-  background: rgba(255, 255, 255, 0.75);
-  border-radius: 6px;
 }
 
 .evo-center-head {
+  justify-content: center;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -51,21 +54,27 @@
 .evo-center-things {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 16px;
   align-items: center;
 }
 
 .evo-bank {
   display: flex;
-  flex: 1 1 100px;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: 4px;
+  align-items: center;
   min-width: 100px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.75);
 }
 
 .evo-bank-tokens {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 3px;
   min-height: var(--evo-token);
 }
@@ -139,15 +148,9 @@
   }
 }
 .evo-player {
-  padding: 8px;
-  background: rgba(255, 255, 255, 0.75);
-  border-radius: 6px;
   min-width: 0;
 }
-.evo-player.evo-me {
-  outline: 2px solid rgba(0, 0, 0, 0.25);
-}
-.evo-player.evo-first {
+.evo-player.evo-first .evo-player-head {
   box-shadow: 0 0 0 3px #f2c230;
 }
 
@@ -165,16 +168,16 @@
 
 .evo-player-body {
   display: flex;
+  flex-direction: column;
   gap: 8px;
-  align-items: flex-start;
 }
 
 .evo-piles {
   display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 8px 0 6px;
+  flex-direction: row;
+  gap: 24px;
+  justify-content: center;
+  padding: 0 8px;
 }
 
 .evo-player-head {
@@ -182,9 +185,14 @@
   flex-wrap: wrap;
   gap: 8px;
   align-items: baseline;
-  padding-bottom: 4px;
-  margin-bottom: 8px;
-  border-bottom: 3px solid transparent;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 8px;
+  padding: 2px 12px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
 }
 
 .evo-passed {
@@ -210,6 +218,7 @@
 .evo-animals {
   display: flex;
   align-items: flex-end;
+  justify-content: center;
   gap: 8px;
   padding-bottom: 4px;
 }
@@ -418,18 +427,21 @@
 /********* Hand *********/
 .evo-hand-area {
   padding: 8px;
-  background: rgba(255, 255, 255, 0.75);
-  border-radius: 6px;
 }
 
 .evo-hand-title {
+  width: fit-content;
+  margin: 0 auto 8px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
   font-weight: bold;
-  margin-bottom: 8px;
 }
 
 .evo-hand {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
 

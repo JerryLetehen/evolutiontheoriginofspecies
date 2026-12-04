@@ -63,12 +63,15 @@ $evo-strip-share: 0.2;
     display: flex;
     flex-direction: column;
     gap: $evo-gap;
+    align-items: center;
     padding: $evo-gap;
-    background: $evo-panel-bg;
-    border-radius: $evo-radius;
 }
 
 .evo-center-head {
+    justify-content: center;
+    padding: 2px 12px;
+    border-radius: 999px;
+    background: $evo-panel-bg;
     display: flex;
     flex-wrap: wrap;
     gap: $evo-gap;
@@ -78,21 +81,27 @@ $evo-strip-share: 0.2;
 .evo-center-things {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: $evo-gap * 2;
     align-items: center;
 }
 
 .evo-bank {
     display: flex;
-    flex: 1 1 100px;
+    flex: 0 1 auto;
     flex-direction: column;
     gap: 4px;
+    align-items: center;
     min-width: 100px;
+    padding: 4px 12px;
+    border-radius: $evo-radius;
+    background: $evo-panel-bg;
 }
 
 .evo-bank-tokens {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 3px;
     min-height: var(--evo-token);
 }
@@ -179,19 +188,12 @@ $evo-strip-share: 0.2;
     }
 }
 
+// A seat has no box. Cards lie on the table. Only the name has a small label.
 .evo-player {
-    padding: $evo-gap;
-    background: $evo-panel-bg;
-    border-radius: $evo-radius;
-
     min-width: 0;
 
-    &.evo-me {
-        outline: 2px solid rgba(0, 0, 0, 0.25);
-    }
-
     // The turn starts with this player.
-    &.evo-first {
+    &.evo-first .evo-player-head {
         box-shadow: 0 0 0 3px $evo-fat-token;
     }
 }
@@ -209,30 +211,36 @@ $evo-strip-share: 0.2;
     }
 }
 
-// Animal row on the left, piles on the right.
+// The animal row has the whole seat width. The piles sit in a row under it, centered.
 .evo-player-body {
     display: flex;
+    flex-direction: column;
     gap: $evo-gap;
-    align-items: flex-start;
 }
 
 .evo-piles {
     display: flex;
-    flex: 0 0 auto;
-    flex-direction: column;
-    gap: $evo-gap;
+    flex-direction: row;
+    gap: $evo-gap * 3;
+    justify-content: center;
     // Room for the tilt and the stack shadow of a pile.
-    padding: 0 8px 0 6px;
+    padding: 0 8px;
 }
 
+// The name label, centered above the animals. Its border has the player color (set by SeatView).
 .evo-player-head {
     display: flex;
     flex-wrap: wrap;
     gap: $evo-gap;
     align-items: baseline;
-    padding-bottom: 4px;
-    margin-bottom: $evo-gap;
-    border-bottom: 3px solid transparent;
+    justify-content: center;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto $evo-gap;
+    padding: 2px 12px;
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: $evo-panel-bg;
 }
 
 .evo-passed {
@@ -259,9 +267,11 @@ $evo-strip-share: 0.2;
     min-width: 100%;
 }
 
+// Centered. The box is as wide as the row at least, so a long row still scrolls from its left edge.
 .evo-animals {
     display: flex;
     align-items: flex-end;
+    justify-content: center;
     gap: $evo-gap;
     padding-bottom: 4px;
 }
@@ -494,20 +504,24 @@ $evo-strip-share: 0.2;
 
 /********* Hand *********/
 
+// No box. The title is a small label like a player name.
 .evo-hand-area {
     padding: $evo-gap;
-    background: $evo-panel-bg;
-    border-radius: $evo-radius;
 }
 
 .evo-hand-title {
+    width: fit-content;
+    margin: 0 auto $evo-gap;
+    padding: 2px 12px;
+    border-radius: 999px;
+    background: $evo-panel-bg;
     font-weight: bold;
-    margin-bottom: $evo-gap;
 }
 
 .evo-hand {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: $evo-gap;
 }
 
