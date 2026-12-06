@@ -31,8 +31,14 @@ final class PassFeeding
         return $this->options->mayEndTurn($this->boards->load(), $playerId);
     }
 
+    /** True after a closing action while Grazing is still possible. */
+    public function mayContinue(int $playerId): bool
+    {
+        return $this->options->mayContinue($this->boards->load(), $playerId);
+    }
+
     /**
-     * Ends the turn after a closing action. Unlike Pass, the player plays again next round.
+     * Ends the turn after a closing action, or skips the round when only optional moves are left. Unlike Pass, the player plays again next round.
      *
      * @see docs/spec/open-questions.md item 35
      */

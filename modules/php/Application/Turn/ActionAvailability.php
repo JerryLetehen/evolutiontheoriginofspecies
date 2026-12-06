@@ -28,6 +28,6 @@ final class ActionAvailability
     /** The player closed the turn but may still use Grazing, and has not pressed End turn. */
     public function mayContinue(Board $board, int $playerId): bool
     {
-        return $this->feeding->mayEndTurn($board, $playerId);
+        return $this->feeding->mayContinue($board, $playerId);
     }
 }

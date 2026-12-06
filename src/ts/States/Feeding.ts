@@ -197,12 +197,12 @@ export class Feeding {
                 || Object.values(this.options.attacks).some((t) => t.length > 0);
             this.bga.statusBar.setTitle(closing
                 ? _('${you} must feed an animal or attack')
-                : this.options.canEndTurn
+                : this.options.canEndTurn && !this.options.canPass
                     ? _('${you} may use Grazing or end your turn')
                     : _('${you} may use a trait or pass'));
             if (this.options.canEndTurn) {
-                this.bga.statusBar.addActionButton(_('End turn'), () => this.game.send('actEndTurn', {}, () => this.reset()), {
-                    color: 'alert',
+                this.bga.statusBar.addActionButton(this.options.canPass ? _('Skip round') : _('End turn'), () => this.game.send('actEndTurn', {}, () => this.reset()), {
+                    color: this.options.canPass ? 'secondary' : 'alert',
                 });
             }
             if (this.options.canPass) {

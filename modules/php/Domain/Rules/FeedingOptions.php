@@ -129,12 +129,28 @@ final class FeedingOptions
         return $board->act->has(self::CLOSED);
     }
 
-    /** The turn is closed, Grazing is still possible and the player has not ended the turn. */
-    public function mayEndTurn(Board $board, int $playerId): bool
+    /** The turn is closed, Grazing is still possible and the player has not pressed End turn. */
+    public function mayContinue(Board $board, int $playerId): bool
     {
         return $this->isClosed($board)
             && !$board->act->has(self::TURN_ENDED)
             && $this->hasFreeAction($board, $playerId);
+    }
+
+    /**
+     * End turn (after a closing action) or Skip round (only optional moves left).
+     * Unlike Pass it does not leave the phase.
+     */
+    public function mayEndTurn(Board $board, int $playerId): bool
+    {
+        if ($board->act->has(self::TURN_ENDED)) {
+            return false;
+        }
+        if ($this->isClosed($board)) {
+            return $this->hasFreeAction($board, $playerId);
+        }
+
+        return $this->mayPass($board, $playerId) && $this->hasAnyAction($board, $playerId);
     }
 
     public function mayPass(Board $board, int $playerId): bool

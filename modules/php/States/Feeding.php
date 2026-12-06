@@ -154,7 +154,7 @@ class Feeding extends GameState
 
     function zombie(int $playerId): string
     {
-        if ($this->game->services->passFeeding->mayEndTurn($playerId)) {
+        if ($this->game->services->passFeeding->mayContinue($playerId)) {
             return $this->actEndTurn($playerId);
         }
         $move = $this->game->services->zombieMoves->feeding($playerId);

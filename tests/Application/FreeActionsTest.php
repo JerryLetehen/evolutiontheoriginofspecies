@@ -419,4 +419,32 @@ final class FreeActionsTest extends TestCase
 
         self::assertSame(22, $game->nextActor->run(Phase::Feeding));
     }
+
+    public function testAFedPlayerMaySkipTheRoundAndStaysInThePhase(): void
+    {
+        $game = $this->game([
+            new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]),
+            new Animal(2, 22, 1),
+        ], foodBank: 4);
+        $this->startFeeding($game);
+
+        self::assertSame([1], $game->freeActions->options(11)['grazing'], 'Grazing is offered to a FED player');
+        self::assertTrue($game->passFeeding->mayEndTurn(11), 'Skip round');
+
+        $game->passFeeding->endTurn(11);
+
+        self::assertFalse($game->board()->hasPassed(11));
+        self::assertSame(22, $game->nextActor->run(Phase::Feeding));
+        $game->takeFood->run(22, 2);
+        self::assertSame(11, $game->nextActor->run(Phase::Feeding), 'back in the next round');
+        self::assertTrue($game->passFeeding->mayEndTurn(11));
+    }
+
+    public function testSkipRoundIsRefusedWhileFoodIsForced(): void
+    {
+        $game = $this->grazerAndHungry();
+        $this->startFeeding($game);
+
+        self::assertFalse($game->passFeeding->mayEndTurn(11));
+    }
 }
