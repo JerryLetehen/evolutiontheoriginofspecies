@@ -215,8 +215,17 @@ export class Game {
 
     async notif_foodDestroyed(args: FoodDestroyedArgs): Promise<void> {
         const flight = this.tokens.prepareDestroy(Number(args.card_id));
-        this.dispatch({ type: 'foodDestroyed', foodBank: Number(args.food_bank) });
+        this.dispatch({
+            type: 'foodDestroyed',
+            foodBank: Number(args.food_bank),
+            animalId: Number(args.animal_id),
+            cardId: Number(args.card_id),
+        });
         await flight.run();
+    }
+
+    async notif_traitsRecovered(args: TraitsRecoveredArgs): Promise<void> {
+        this.dispatch({ type: 'traitsRecovered', cardIds: (args.card_ids ?? []).map(Number) });
     }
 
     async notif_tokenStolen(args: TokenStolenArgs): Promise<void> {

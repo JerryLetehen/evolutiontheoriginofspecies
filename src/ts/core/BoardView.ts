@@ -55,7 +55,8 @@ export type BoardEvent =
     | { type: 'traitPlayed'; playerId: number; animalId: number; trait: TraitState; foodNeed: number }
     | { type: 'pairTraitPlayed'; playerId: number; link: LinkState }
     | { type: 'foodShared'; animalId: number; red: boolean; toFat: boolean; foodBank: number }
-    | { type: 'foodDestroyed'; foodBank: number }
+    | { type: 'foodDestroyed'; foodBank: number; animalId: number; cardId: number }
+    | { type: 'traitsRecovered'; cardIds: number[] }
     | { type: 'tokenStolen'; pirateId: number; cardId: number; victimId: number; red: boolean; outcome: string }
     | { type: 'animalHibernated'; animalId: number; cardId: number }
     | { type: 'foodTaken'; animalId: number; foodBank: number; toFat: boolean }
@@ -228,7 +229,18 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
                 foodBank: event.foodBank,
             };
         case 'foodDestroyed':
-            return { ...state, foodBank: event.foodBank };
+            return {
+                ...updateAnimal(state, event.animalId, (a) => useCard(a, event.cardId)),
+                foodBank: event.foodBank,
+            };
+        case 'traitsRecovered':
+            return {
+                ...state,
+                animals: state.animals.map((a) => ({
+                    ...a,
+                    traits: a.traits.map((t) => (event.cardIds.includes(t.cardId) ? { ...t, used: false } : t)),
+                })),
+            };
         case 'tokenStolen': {
             const robbed = updateAnimal(state, event.victimId, (a) => (event.red ? { ...a, red: a.red - 1 } : { ...a, blue: a.blue - 1 }));
             return updateAnimal(robbed, event.pirateId, (a) => {

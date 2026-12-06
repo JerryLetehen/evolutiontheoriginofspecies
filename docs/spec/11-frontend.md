@@ -170,8 +170,8 @@ Moved here from code comments (refactor R2).
 - The trait name text under each trait strip is off (owner, 2026-11-27): the art shows the name. The name stays in the title and aria-label for screen readers.
 - Seat order on screen: see "Seat layout" (replaces the old "opponents first, my row last" rule, 2026-12-03).
 - Tap a trait or any card to see it big. This is not a move. Same on touch and mouse.
-- Feeding: a free action (Grazing, Piracy, Hibernation) never runs on a bare tap of an animal. It always shows its button. The free actions are also in the status bar: Grazing as one button (any grazing animal will do, all red tokens are the same); Piracy and Hibernation as a button only when one animal can do it, else tap the animal.
-- Grazing uses left in a feeding turn: one per unused Grazing, never more than the tokens in the bank.
+- Feeding: every trait action (Grazing, Piracy, Hibernation, Carnivorous, Fat Tissue) starts the same way: tap an animal, then pick the action from its buttons. A free action never runs on a bare tap, so it always shows its button. There are no trait buttons in the status bar. The status bar has only Skip round, End turn and Cancel. The title tells the player to tap an animal.
+- A Grazing card that was used shows as used (gray, with the arrow) for the rest of that feeding turn. It is ready again when the turn ends (event `traits_recovered`, notification `traitsRecovered`). The server snapshot counts Grazing used in the current turn as used, so a reload shows the same.
 - After a move is sent, highlights and buttons clear at once, so nothing stays clickable while the server answers. If the server refuses the move, the state shows its choices again.
 - Play as animal: the "Play as animal" button is the confirm step. The animal goes to the right of the last one, with no place choice (owner, 2026-12-03). The place markers (`+`) are gone.
 - AttackResponse: the input comes from the defense kind, not from the trait (`none` is a button, `animal` a tap on an animal, `trait` a tap on a trait of the attacked animal). One defense with a pick: the picks show at once. Several defenses: a button each, then the pick.

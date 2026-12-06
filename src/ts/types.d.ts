@@ -170,6 +170,10 @@ interface FoodDestroyedArgs extends PlayerArgs {
     food_bank: number;
 }
 
+interface TraitsRecoveredArgs extends PlayerArgs {
+    card_ids: number[];
+}
+
 interface TokenStolenArgs extends PlayerArgs {
     pirate_id: number;
     card_id: number;

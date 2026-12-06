@@ -24,7 +24,7 @@ final class BoardSnapshot
             'foodBank' => $board->foodBank,
             'passed' => $board->passedPlayers(),
             'lastTurn' => $board->lastTurn,
-            'animals' => array_map(self::animal(...), $board->animals()),
+            'animals' => array_map(static fn (Animal $a): array => self::animal($a, $board), $board->animals()),
             'poisoned' => $board->poisonedAnimals(),
             'links' => array_map(
                 static fn (Link $l): array => [
@@ -42,7 +42,7 @@ final class BoardSnapshot
     }
 
     /** @return array<string, mixed> */
-    private static function animal(Animal $a): array
+    private static function animal(Animal $a, Board $board): array
     {
         return [
             'id' => $a->id,
@@ -58,7 +58,7 @@ final class BoardSnapshot
                     'cardType' => $t->cardType,
                     'traitId' => $t->traitId,
                     'face' => $t->face->value,
-                    'used' => $t->used,
+                    'used' => $t->used || $board->act->used($t->cardId),   // Grazing is used for one feeding turn
                     'fat' => $t->fat,
                 ],
                 $a->traits()

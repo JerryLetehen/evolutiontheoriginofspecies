@@ -157,6 +157,7 @@ final class NotificationSubscriber implements EventSubscriber
                     'outcome' => $d['outcome'],
                 ],
             ),
+            'traits_recovered' => $this->notify->all('traitsRecovered', '', ['player_id' => $d['player_id'], 'card_ids' => $d['card_ids']]),
             'animal_hibernated' => $this->notify->all(
                 'animalHibernated',
                 clienttranslate('Hibernation: an animal of ${player_name} sleeps and counts as fed this turn'),

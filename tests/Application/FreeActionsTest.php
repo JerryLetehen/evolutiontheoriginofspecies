@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Application;
 
+use Bga\Games\EvolutionTheOriginofSpecies\Application\Snapshot\BoardSnapshot;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TurnStep;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\AttachedTrait;
@@ -497,5 +498,36 @@ final class FreeActionsTest extends TestCase
         $game->passFeeding->endTurn(22);
 
         self::assertSame(11, $game->nextActor->run(Phase::Feeding), 'a closing action came in between');
+    }
+
+    // ---- Grazing shows as used for one feeding turn
+
+    public function testTheSnapshotShowsGrazingAsUsedUntilTheTurnEnds(): void
+    {
+        $game = $this->grazerAndHungry();
+        $this->startFeeding($game);
+        $cardId = $game->board()->animal(1)->trait('grazing')->cardId;
+        $used = static fn (array $snapshot): bool => $snapshot['animals'][0]['traits'][0]['used'];
+
+        self::assertFalse($used(BoardSnapshot::of($game->board())));
+        $game->freeActions->graze(11, 1);
+
+        self::assertTrue($used(BoardSnapshot::of($game->board())), 'used this turn');
+        self::assertFalse($game->board()->animal(1)->trait('grazing')->used, 'the trait itself is not marked, only the turn');
+        self::assertSame(22, $game->nextActor->run(Phase::Feeding));
+        self::assertSame(['food_destroyed', 'traits_recovered'], $game->events->names());
+        self::assertSame(['player_id' => 11, 'card_ids' => [$cardId]], $game->events->events[1]->data());
+        self::assertFalse($used(BoardSnapshot::of($game->board())), 'ready again for the next turn');
+    }
+
+    public function testNoRecoveryEventWhenNothingWasUsed(): void
+    {
+        $game = $this->grazerAndHungry();
+        $this->startFeeding($game);
+        $game->takeFood->run(11, 1);
+
+        $game->nextActor->run(Phase::Feeding);
+
+        self::assertNotContains('traits_recovered', $game->events->names());
     }
 }

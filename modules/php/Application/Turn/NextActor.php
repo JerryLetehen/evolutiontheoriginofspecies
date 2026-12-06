@@ -7,6 +7,7 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Application\Turn;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Phase;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\PlayerPassed;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Event\TraitsRecovered;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 
@@ -38,6 +39,9 @@ final class NextActor
             return $board->cursor;
         }
         $events = [];
+        if ($phase === Phase::Feeding && $board->act->usedCards !== []) {
+            $events[] = new TraitsRecovered($board->cursor, $board->act->usedCards);
+        }
         $next = null;
         while (!$this->skipRoundOver($board, $phase) && ($candidate = $board->nextActor()) !== null) {
             if ($this->availability->canAct($board, $candidate, $phase)) {

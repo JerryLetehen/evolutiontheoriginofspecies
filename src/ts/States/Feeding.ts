@@ -105,32 +105,6 @@ export class Feeding {
         return out;
     }
 
-    private freeActionButtons(): void {
-        const grazer = this.options.grazing[0];
-        if (grazer !== undefined) {
-            const left = Math.min(this.options.grazing.length, this.game.foodBank());
-            this.bga.statusBar.addActionButton(
-                _('Use Grazing (${count} left)').replace('${count}', String(left)),
-                () => this.game.send('actGraze', { animalId: grazer }, () => this.reset()),
-            );
-        }
-        const pirates = Object.keys(this.options.piracy).map(Number).filter((id) => this.piracyVictims(id).length > 0);
-        if (pirates.length === 1) {
-            this.bga.statusBar.addActionButton(_('Use Piracy'), () => {
-                this.picked = pirates[0];
-                this.mode = 'pirate';
-                this.show();
-            });
-        }
-        if (this.options.hibernation.length === 1) {
-            const sleeper = this.options.hibernation[0];
-            this.bga.statusBar.addActionButton(
-                _('Use Hibernation'),
-                () => this.game.send('actHibernate', { animalId: sleeper }, () => this.reset()),
-            );
-        }
-    }
-
     private reset(): void {
         this.picked = null;
         this.mode = 'idle';
@@ -179,6 +153,7 @@ export class Feeding {
             this.bga.statusBar.addActionButton(_('Cancel'), () => this.reset(), { color: 'secondary' });
         } else if (this.mode === 'choose' && picked !== null) {
             marks[picked] = 'attacker';
+            this.bga.statusBar.setTitle(_('${you} must choose an action for this animal'));
             this.choices(picked).forEach((c) => this.bga.statusBar.addActionButton(c.label, c.run, { color: c.color ?? 'primary' }));
             this.bga.statusBar.addActionButton(_('Cancel'), () => this.reset(), { color: 'secondary' });
         } else {
@@ -191,17 +166,16 @@ export class Feeding {
                     marks[id] = 'attacker';
                 }
             });
-            this.freeActionButtons();
             const closing = this.options.animalIds.length > 0
                 || Object.keys(this.options.fat).length > 0
                 || Object.values(this.options.attacks).some((t) => t.length > 0);
             const title = this.options.turnClosed
-                ? _('${you} may use Grazing or end your turn')
+                ? _('${you} may use Grazing (tap an animal) or end your turn')
                 : this.options.canEndTurn
-                    ? _('${you} may use a trait or skip the round')
+                    ? _('${you} may use a trait (tap an animal) or skip the round')
                     : closing
                         ? _('${you} must feed an animal or attack')
-                        : _('${you} may use a trait');
+                        : _('${you} may use a trait (tap an animal)');
             this.bga.statusBar.setTitle(title);
             if (this.options.canEndTurn) {
                 this.bga.statusBar.addActionButton(

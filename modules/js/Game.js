@@ -134,7 +134,18 @@ function applyEvent(state, event) {
                 foodBank: event.foodBank,
             };
         case 'foodDestroyed':
-            return { ...state, foodBank: event.foodBank };
+            return {
+                ...updateAnimal(state, event.animalId, (a) => useCard(a, event.cardId)),
+                foodBank: event.foodBank,
+            };
+        case 'traitsRecovered':
+            return {
+                ...state,
+                animals: state.animals.map((a) => ({
+                    ...a,
+                    traits: a.traits.map((t) => (event.cardIds.includes(t.cardId) ? { ...t, used: false } : t)),
+                })),
+            };
         case 'tokenStolen': {
             const robbed = updateAnimal(state, event.victimId, (a) => (event.red ? { ...a, red: a.red - 1 } : { ...a, blue: a.blue - 1 }));
             return updateAnimal(robbed, event.pirateId, (a) => {
@@ -552,25 +563,6 @@ class Feeding {
         }
         return out;
     }
-    freeActionButtons() {
-        const grazer = this.options.grazing[0];
-        if (grazer !== undefined) {
-            const left = Math.min(this.options.grazing.length, this.game.foodBank());
-            this.bga.statusBar.addActionButton(_('Use Grazing (${count} left)').replace('${count}', String(left)), () => this.game.send('actGraze', { animalId: grazer }, () => this.reset()));
-        }
-        const pirates = Object.keys(this.options.piracy).map(Number).filter((id) => this.piracyVictims(id).length > 0);
-        if (pirates.length === 1) {
-            this.bga.statusBar.addActionButton(_('Use Piracy'), () => {
-                this.picked = pirates[0];
-                this.mode = 'pirate';
-                this.show();
-            });
-        }
-        if (this.options.hibernation.length === 1) {
-            const sleeper = this.options.hibernation[0];
-            this.bga.statusBar.addActionButton(_('Use Hibernation'), () => this.game.send('actHibernate', { animalId: sleeper }, () => this.reset()));
-        }
-    }
     reset() {
         this.picked = null;
         this.mode = 'idle';
@@ -619,6 +611,7 @@ class Feeding {
         }
         else if (this.mode === 'choose' && picked !== null) {
             marks[picked] = 'attacker';
+            this.bga.statusBar.setTitle(_('${you} must choose an action for this animal'));
             this.choices(picked).forEach((c) => this.bga.statusBar.addActionButton(c.label, c.run, { color: c.color ?? 'primary' }));
             this.bga.statusBar.addActionButton(_('Cancel'), () => this.reset(), { color: 'secondary' });
         }
@@ -632,17 +625,16 @@ class Feeding {
                     marks[id] = 'attacker';
                 }
             });
-            this.freeActionButtons();
             const closing = this.options.animalIds.length > 0
                 || Object.keys(this.options.fat).length > 0
                 || Object.values(this.options.attacks).some((t) => t.length > 0);
             const title = this.options.turnClosed
-                ? _('${you} may use Grazing or end your turn')
+                ? _('${you} may use Grazing (tap an animal) or end your turn')
                 : this.options.canEndTurn
-                    ? _('${you} may use a trait or skip the round')
+                    ? _('${you} may use a trait (tap an animal) or skip the round')
                     : closing
                         ? _('${you} must feed an animal or attack')
-                        : _('${you} may use a trait');
+                        : _('${you} may use a trait (tap an animal)');
             this.bga.statusBar.setTitle(title);
             if (this.options.canEndTurn) {
                 this.bga.statusBar.addActionButton(this.options.turnClosed ? _('End turn') : _('Skip round'), () => this.game.send('actEndTurn', {}, () => this.reset()), { color: this.options.turnClosed ? 'alert' : 'secondary' });
@@ -2671,8 +2663,16 @@ class Game {
     }
     async notif_foodDestroyed(args) {
         const flight = this.tokens.prepareDestroy(Number(args.card_id));
-        this.dispatch({ type: 'foodDestroyed', foodBank: Number(args.food_bank) });
+        this.dispatch({
+            type: 'foodDestroyed',
+            foodBank: Number(args.food_bank),
+            animalId: Number(args.animal_id),
+            cardId: Number(args.card_id),
+        });
         await flight.run();
+    }
+    async notif_traitsRecovered(args) {
+        this.dispatch({ type: 'traitsRecovered', cardIds: (args.card_ids ?? []).map(Number) });
     }
     async notif_tokenStolen(args) {
         const pirateId = Number(args.pirate_id);
