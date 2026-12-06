@@ -115,6 +115,10 @@ final class FullGameTest extends TestCase
     private function feeding(TestGame $game): void
     {
         while (($player = $game->nextActor->run(Phase::Feeding)) !== null) {
+            if ($game->passFeeding->mayEndTurn($player)) {
+                $game->passFeeding->endTurn($player);   // closing action done, only Grazing left
+                continue;
+            }
             if ($this->freeActions($game, $player) === TurnStep::Done) {
                 continue;
             }

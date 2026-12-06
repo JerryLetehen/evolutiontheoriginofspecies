@@ -8,6 +8,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TurnStep;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Animal;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\AttachedTrait;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\FeedingAct;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Link;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
@@ -367,6 +368,9 @@ final class PairwiseTest extends TestCase
         self::assertSame([1], $game->takeFood->options(11));
 
         $game->takeFood->run(11, 1);
+        $board = $game->board();
+        $board->act = new FeedingAct();   // the player's next feeding turn
+        $game->boards->save($board);
 
         self::assertSame([2], $game->takeFood->options(11));
     }

@@ -37,6 +37,7 @@ final class TakeFood
         }
 
         $board->foodBank--;
+        $board->act->flag(FeedingOptions::CLOSED);
         $wave = $this->food->give($board, $animalId, red: true);
         $board->share = $wave->pending;
         $this->boards->save($board);

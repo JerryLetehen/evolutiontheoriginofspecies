@@ -26,6 +26,26 @@ final class PassFeeding
         return $this->options->mayPass($this->boards->load(), $playerId);
     }
 
+    public function mayEndTurn(int $playerId): bool
+    {
+        return $this->options->mayEndTurn($this->boards->load(), $playerId);
+    }
+
+    /**
+     * Ends the turn after a closing action. Unlike Pass, the player plays again next round.
+     *
+     * @see docs/spec/open-questions.md item 35
+     */
+    public function endTurn(int $playerId): void
+    {
+        $board = $this->boards->load();
+        if (!$this->options->mayEndTurn($board, $playerId)) {
+            throw new RuleViolation(RuleViolation::ACTION_NOT_ALLOWED);
+        }
+        $board->act->flag(FeedingOptions::TURN_ENDED);
+        $this->boards->save($board);
+    }
+
     public function run(int $playerId): void
     {
         $board = $this->boards->load();

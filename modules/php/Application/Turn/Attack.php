@@ -36,6 +36,7 @@ final class Attack
         }
 
         $this->resolver->begin($board, $attackerId, $targetId);
+        $board->act->flag(FeedingOptions::CLOSED);
         $this->boards->save($board);
         $this->events->publish(new AttackStarted(
             $attackerId,

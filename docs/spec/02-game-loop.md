@@ -71,6 +71,8 @@ Free actions (your turn goes on, then you do a closing action or pass):
 - Piracy: take a token from another unfed animal. Use it together with taking a red token or with an attack. A turn with Piracy cannot close with fat conversion. If neither take food nor attack is possible after Piracy, the turn ends.
 - Hibernation: the animal counts as FED.
 
+After a closing action the turn stays open only for Grazing. The player then presses End turn (or the turn ends by itself when no Grazing is possible). End turn does not pass: the player acts again next round.
+
 4. Pass (only when you have no forced action, see below).
 
 Decided in open-questions.md, item 35.

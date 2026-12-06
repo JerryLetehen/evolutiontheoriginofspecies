@@ -469,7 +469,7 @@ class Feeding {
         this.game = game;
         this.bga = bga;
         this.active = false;
-        this.options = { animalIds: [], attacks: {}, fat: {}, canPass: false, grazing: [], piracy: {}, hibernation: [] };
+        this.options = { animalIds: [], attacks: {}, fat: {}, canPass: false, canEndTurn: false, grazing: [], piracy: {}, hibernation: [] };
         this.picked = null;
         this.mode = 'idle';
     }
@@ -480,6 +480,7 @@ class Feeding {
             attacks: args.attacks ?? {},
             fat: args.fat ?? {},
             canPass: Boolean(args.canPass),
+            canEndTurn: Boolean(args.canEndTurn),
             grazing: (args.grazing ?? []).map(Number),
             piracy: args.piracy ?? {},
             hibernation: (args.hibernation ?? []).map(Number),
@@ -637,7 +638,14 @@ class Feeding {
                 || Object.values(this.options.attacks).some((t) => t.length > 0);
             this.bga.statusBar.setTitle(closing
                 ? _('${you} must feed an animal or attack')
-                : _('${you} may use a trait or pass'));
+                : this.options.canEndTurn
+                    ? _('${you} may use Grazing or end your turn')
+                    : _('${you} may use a trait or pass'));
+            if (this.options.canEndTurn) {
+                this.bga.statusBar.addActionButton(_('End turn'), () => this.game.send('actEndTurn', {}, () => this.reset()), {
+                    color: 'alert',
+                });
+            }
             if (this.options.canPass) {
                 const hasMoves = Object.keys(marks).length > 0;
                 this.bga.statusBar.addActionButton(_('Pass'), () => this.game.send('actPass', {}, () => this.reset()), {

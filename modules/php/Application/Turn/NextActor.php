@@ -27,6 +27,9 @@ final class NextActor
     public function run(Phase $phase): ?int
     {
         $board = $this->boards->load();
+        if ($phase === Phase::Feeding && $this->availability->mayContinue($board, $board->cursor)) {
+            return $board->cursor;
+        }
         $events = [];
         $next = null;
         while (($candidate = $board->nextActor()) !== null) {

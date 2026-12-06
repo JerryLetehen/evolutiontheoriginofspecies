@@ -34,6 +34,7 @@ final class UseFat
         }
 
         $board->animal($animalId)->useFat($count);
+        $board->act->flag(FeedingOptions::CLOSED);
         $this->boards->save($board);
 
         $this->events->publish(new FatUsed($playerId, $animalId, $count, auto: false));

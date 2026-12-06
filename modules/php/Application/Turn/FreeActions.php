@@ -16,6 +16,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\GrazingAction;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\HibernationAction;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding\PiracyAction;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodChain;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
 /** @see docs/spec/open-questions.md item 35 */
 final class FreeActions
@@ -35,11 +36,12 @@ final class FreeActions
     public function options(int $playerId): array
     {
         $board = $this->boards->load();
+        $closed = $this->options->isClosed($board);
 
         return [
             'grazing' => $this->grazing->options($board, $playerId),
-            'piracy' => $this->piracy->options($board, $playerId),
-            'hibernation' => $this->hibernation->options($board, $playerId),
+            'piracy' => $closed ? [] : $this->piracy->options($board, $playerId),
+            'hibernation' => $closed ? [] : $this->hibernation->options($board, $playerId),
         ];
     }
 
@@ -56,6 +58,7 @@ final class FreeActions
     public function pirate(int $playerId, int $pirateId, int $victimId): TurnStep
     {
         $board = $this->boards->load();
+        $this->assertOpen($board);
         [$cardId, $red] = $this->piracy->apply($board, $playerId, $pirateId, $victimId);
         $wave = $this->food->give($board, $pirateId, red: false);
         if ($wave->pending !== null) {
@@ -83,11 +86,20 @@ final class FreeActions
     public function hibernate(int $playerId, int $animalId): TurnStep
     {
         $board = $this->boards->load();
+        $this->assertOpen($board);
         $cardId = $this->hibernation->apply($board, $playerId, $animalId);
         $this->boards->save($board);
         $this->events->publish(new AnimalHibernated($playerId, $animalId, $cardId, $board->turnNo));
 
         return $this->after($board, $playerId);
+    }
+
+    /** After a closing action only Grazing is allowed (item 35). */
+    private function assertOpen(Board $board): void
+    {
+        if ($this->options->isClosed($board)) {
+            throw new RuleViolation(RuleViolation::ACTION_NOT_ALLOWED);
+        }
     }
 
     public function after(Board $board, int $playerId): TurnStep

@@ -90,6 +90,7 @@ interface FeedingArgs {
     attacks: { [attackerId: number]: number[] };
     fat: { [animalId: number]: number };
     canPass: boolean;
+    canEndTurn: boolean;
     grazing: number[];
     piracy: { [pirateId: number]: number[] };
     hibernation: number[];
