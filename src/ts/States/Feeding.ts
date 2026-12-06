@@ -5,7 +5,6 @@ interface Choice {
     label: string;
     run: () => void;
     color?: 'primary' | 'secondary' | 'alert';
-    free?: boolean;
 }
 
 export class Feeding {
@@ -74,14 +73,12 @@ export class Feeding {
         if (this.options.grazing.includes(animalId)) {
             out.push({
                 label: _('Use Grazing (destroy 1 red token)'),
-                free: true,
                 run: () => this.game.send('actGraze', { animalId }, () => this.reset()),
             });
         }
         if (this.piracyVictims(animalId).length > 0) {
             out.push({
                 label: _('Use Piracy'),
-                free: true,
                 run: () => {
                     this.picked = animalId;
                     this.mode = 'pirate';
@@ -92,7 +89,6 @@ export class Feeding {
         if (this.options.hibernation.includes(animalId)) {
             out.push({
                 label: _('Use Hibernation'),
-                free: true,
                 run: () => this.game.send('actHibernate', { animalId }, () => this.reset()),
             });
         }
@@ -125,9 +121,8 @@ export class Feeding {
             return;
         }
         const choices = this.choices(animalId);
-        if (choices.length === 1 && !choices[0].free) {
-            choices[0].run();
-        } else if (choices.length > 1) {
+        // Never run on a bare tap: a missed tap must not cost the player a move. The animal's buttons come first.
+        if (choices.length > 0) {
             this.picked = animalId;
             this.mode = 'choose';
             this.show();
@@ -174,7 +169,7 @@ export class Feeding {
                 : this.options.canEndTurn
                     ? _('${you} may use a trait (tap an animal) or skip the round')
                     : closing
-                        ? _('${you} must feed an animal or attack')
+                        ? _('${you} must feed an animal or attack (tap an animal)')
                         : _('${you} may use a trait (tap an animal)');
             this.bga.statusBar.setTitle(title);
             if (this.options.canEndTurn) {

@@ -139,7 +139,7 @@ Studio acceptance checklist (slice 2):
 
 1. Upload `modules/`, `evolutiontheoriginofspecies.css`. Start a new 2-player table.
 2. Play a card's bottom face as Fat Tissue (for example Camouflage / Fat Tissue): the strip is turned and reads Fat Tissue. A second Fat Tissue on the same animal is allowed.
-3. Feed that animal until it is FED. While the bank has food, it is still highlighted. Tap it: "Store as fat" (one tap does it when it is the only move). A yellow diamond appears on the strip. Pass is offered now (fat is optional).
+3. Feed that animal until it is FED. While the bank has food, it is still highlighted. Tap it: "Store as fat" (since 2026-12-06 a tap only shows the button). A yellow diamond appears on the strip. Pass is offered now (fat is optional).
 4. Next turn: the fat is still there, the food tokens are gone.
 5. Make the animal hungry with fat while the bank has food: tap it, buttons "Take food" and "Use 1 fat". Use fat: the diamond goes, a blue token appears, the bank keeps its tokens.
 6. Empty bank, hungry animal with enough fat: when you pass (or the game passes you), the log says the animal eats its fat and it survives extinction.
