@@ -118,13 +118,13 @@ final class TestGame
             $this->boards,
             $this->events,
             $feeding,
-            new GrazingAction(),
+            new GrazingAction($gate),
             new PiracyAction($gate),
             new HibernationAction(),
             $food,
         );
         $this->useFat = new UseFat($this->boards, $this->events, $feeding);
-        $this->passFeeding = new PassFeeding($this->boards, $this->events, $feeding, $leaveFeeding);
+        $this->passFeeding = new PassFeeding($this->boards, $feeding);
         $this->runExtinction = new RunExtinction($this->boards, $this->cards, $this->events, new ExtinctionRule());
         $this->dealCards = new DealCards($this->boards, $this->cards, $this->events, new DrawRule());
         $this->finalScore = new FinalScore($this->boards, $this->cards, $this->events, $this->scores, new Scoring());

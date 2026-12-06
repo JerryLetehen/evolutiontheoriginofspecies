@@ -65,7 +65,7 @@ Closing actions (they end your turn):
 2. Attack with a Carnivorous (instead of taking a token).
 3. Convert fat tokens of one animal into blue tokens (instead of taking a token).
 
-Free actions (your turn goes on, then you do a closing action or pass):
+Free actions (your turn goes on, then you do a closing action or skip the round):
 
 - Grazing: destroy one red token from the bank.
 - Piracy: take a token from another unfed animal. Use it together with taking a red token or with an attack. A turn with Piracy cannot close with fat conversion. If neither take food nor attack is possible after Piracy, the turn ends.
@@ -73,7 +73,9 @@ Free actions (your turn goes on, then you do a closing action or pass):
 
 After a closing action the turn stays open only for Grazing. The player then presses End turn (or the turn ends by itself when no Grazing is possible). End turn does not pass: the player acts again next round.
 
-4. Pass (only when you have no forced action, see below).
+4. Skip round (only when you have no forced action). It is not a Pass: you play again next round.
+
+There is no Pass button in this phase (open-questions.md, item 56). The game passes a player who has no useful move.
 
 Decided in open-questions.md, item 35.
 
@@ -81,11 +83,11 @@ Rules:
 
 - A FED animal gets no more tokens, except into an empty Fat Tissue.
 - If the food bank is empty, a player can still use traits that need no bank food.
-- Fat conversion is manual: the player takes fat tokens from one animal and turns them into blue tokens, instead of taking a red token (a closing action; it may replace a forced take). Automatic: when the player leaves the feeding phase (presses Pass, or is passed by the game), every unfed animal of theirs with enough fat to become FED uses just the fat it needs. No prompt. The log says the animal ate its fat. See open-questions.md, items 27 and 33.
+- Fat conversion is manual: the player takes fat tokens from one animal and turns them into blue tokens, instead of taking a red token (a closing action; it may replace a forced take). Automatic: when the feeding phase ends, every unfed animal of theirs with enough fat to become FED uses just the fat it needs. No prompt. The log says the animal ate its fat. See open-questions.md, items 27 and 33.
 - Pairwise traits trigger when their conditions are met (see 03-traits.md). Their effects are part of the action that caused them.
-- A player must act while they have a possible action. If the bank has a red token and the player has an unfed animal, they must take food. A player may pass only when all their animals are fed and they choose not to use optional actions. Taking food for an empty Fat Tissue of a FED animal is optional, and so is attacking. A player with no possible action is passed by the game. Edge cases: open-questions.md, item 34.
-- Pass is final for this phase.
-- The phase ends when every player has passed, or when all animals are FED with Fat Tissue full, or the bank is empty and nobody can or wants to use a trait.
+- A player must act while they have a possible action. If the bank has a red token and the player has an unfed animal, they must take food. A player may skip the round only when they have no forced action. Taking food for an empty Fat Tissue of a FED animal is optional, and so is attacking. A player with no possible action is passed by the game. Edge cases: open-questions.md, item 34.
+- The phase ends when every player has been passed by the game (no useful move), or when every player still in the phase skipped the round in a row (item 56).
+- Grazing is offered only if some player still in the phase has an animal that can take a red token.
 - At the end, remove the leftover red tokens from the bank.
 
 ### Attack (Carnivorous)
@@ -129,7 +131,7 @@ IDs 1 and 99 are reserved by BGA.
 | 20 | `Development` | ACTIVE_PLAYER | Play card or pass. |
 | 21 | `NextDevelopmentPlayer` | GAME | Next player who has not passed, or go to food bank. |
 | 30 | `RollFoodBank` | GAME | Roll dice, set bank size. |
-| 40 | `Feeding` | ACTIVE_PLAYER | Take food, use trait, or pass. |
+| 40 | `Feeding` | ACTIVE_PLAYER | Take food, use trait, or skip the round. |
 | 41 | `NextFeedingPlayer` | GAME | Next player who has not passed, or go to extinction. |
 | 42 | `AttackResponse` | ACTIVE_PLAYER (defender) | Defender picks the Mimicry target, uses Running, or picks the Tail Loss trait. |
 | 43 | `ShareFood` | ACTIVE_PLAYER (same player) | Pairwise food pick (open-questions.md, item 48): more than one pairwise trait would fire from one token, so the player picks which runs first; or more Communication links want a red token than the food bank has, so the player picks which animal gets it. |

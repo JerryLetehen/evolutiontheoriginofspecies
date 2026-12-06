@@ -19,6 +19,6 @@ final class Grazing extends NoHooks
 
     public function freeActions(FoodGate $gate): array
     {
-        return [new GrazingAction()];
+        return [new GrazingAction($gate)];
     }
 }

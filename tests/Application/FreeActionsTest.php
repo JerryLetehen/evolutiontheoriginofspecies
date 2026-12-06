@@ -60,6 +60,7 @@ final class FreeActionsTest extends TestCase
         $game = $this->game([
             new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]),
             new Animal(2, 11, 2, red: 1, traits: [$this->trait('grazing')]),
+            new Animal(3, 22, 1),
         ], foodBank: 5);
 
         $game->freeActions->graze(11, 1);
@@ -72,7 +73,7 @@ final class FreeActionsTest extends TestCase
 
     public function testGrazingIsReadyAgainInTheNextFeedingTurn(): void
     {
-        $game = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]), new Animal(2, 22, 1, red: 1)], foodBank: 5);
+        $game = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]), new Animal(2, 22, 1, red: 1), new Animal(3, 22, 2)], foodBank: 5);
         $game->freeActions->graze(11, 1);
 
         $board = $game->board();
@@ -92,12 +93,25 @@ final class FreeActionsTest extends TestCase
         self::assertFalse($game->takeFood->mustTake(11));
     }
 
-    public function testWithAllFedGrazingMayEmptyTheBank(): void
+    /** Item 56: everybody FED and every Fat Tissue full, so Grazing changes nothing. */
+    public function testGrazingIsNotOfferedWhenEveryAnimalIsFedAndFatIsFull(): void
     {
-        $game = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')])], foodBank: 1);
+        $game = $this->game([new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]), new Animal(2, 22, 1, red: 1)], foodBank: 3);
 
-        self::assertSame(TurnStep::Done, $game->freeActions->graze(11, 1), 'nothing left to do');
-        self::assertSame(0, $game->board()->foodBank);
+        self::assertSame([], $game->freeActions->options(11)['grazing']);
+        $this->expectException(RuleViolation::class);
+        $game->freeActions->graze(11, 1);
+    }
+
+    public function testGrazingIsOfferedWhenAFedAnimalHasAnEmptyFatTissue(): void
+    {
+        $fat = new AttachedTrait($this->nextCard++, 'x', 'fat_tissue', Face::Top);
+        $game = $this->game([
+            new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]),
+            new Animal(2, 22, 1, red: 1, traits: [$fat]),
+        ], foodBank: 3);
+
+        self::assertSame([1], $game->freeActions->options(11)['grazing']);
     }
 
     public function testGrazingKeepsAFedPlayerInThePhase(): void
@@ -108,7 +122,7 @@ final class FreeActionsTest extends TestCase
         $game->boards->save($board);
 
         self::assertSame(11, $game->nextActor->run(Phase::Feeding), 'not passed by the game');
-        self::assertTrue($game->passFeeding->mayPass(11), 'but may pass (item 34c)');
+        self::assertTrue($game->passFeeding->mayEndTurn(11), 'but may skip (item 34c)');
     }
 
     /** Owner report 2026-12-01: after A hibernates, B must still be offered Grazing. */
@@ -119,6 +133,7 @@ final class FreeActionsTest extends TestCase
                 $game = $this->game([
                     new Animal(1, 11, 1, traits: [$this->trait('hibernation_ability')]),
                     new Animal(2, 22, 1, red: $bRed, traits: [$this->trait('grazing')]),
+                    new Animal(3, 22, 2),
                 ], foodBank: $bank, turnNo: 2);
                 $board = $game->board();
                 $board->beginPhase();
@@ -197,7 +212,7 @@ final class FreeActionsTest extends TestCase
         $game->freeActions->pirate(11, 1, 2);
 
         self::assertSame([], $game->useFat->options(11), 'item 35: never close with fat after Piracy');
-        self::assertFalse($game->passFeeding->mayPass(11));
+        self::assertFalse($game->passFeeding->mayEndTurn(11));
     }
 
     public function testAfterPiracyWithNoFoodOrAttackTheTurnEndsByItself(): void
@@ -339,6 +354,7 @@ final class FreeActionsTest extends TestCase
         return $this->game([
             new Animal(1, 11, 1, traits: [$this->trait('grazing')]),
             new Animal(2, 22, 1),
+            new Animal(3, 22, 2),
         ], foodBank: 4);
     }
 
@@ -353,7 +369,6 @@ final class FreeActionsTest extends TestCase
         self::assertSame([1], $game->freeActions->options(11)['grazing']);
         self::assertSame([], $game->takeFood->options(11), 'no second closing action');
         self::assertSame([], $game->attack->options(11));
-        self::assertFalse($game->passFeeding->mayPass(11));
         self::assertTrue($game->passFeeding->mayEndTurn(11));
     }
 
@@ -425,6 +440,7 @@ final class FreeActionsTest extends TestCase
         $game = $this->game([
             new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]),
             new Animal(2, 22, 1),
+            new Animal(3, 22, 2),
         ], foodBank: 4);
         $this->startFeeding($game);
 
@@ -446,5 +462,40 @@ final class FreeActionsTest extends TestCase
         $this->startFeeding($game);
 
         self::assertFalse($game->passFeeding->mayEndTurn(11));
+    }
+
+    // ---- No Pass: the phase ends when nobody has a useful move (item 56)
+
+    public function testARoundOfSkipsEndsThePhaseAndTheGameDoesNotWaitForPass(): void
+    {
+        $fat = new AttachedTrait($this->nextCard++, 'x', 'fat_tissue', Face::Top);
+        $game = $this->game([
+            new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]),
+            new Animal(2, 22, 1, red: 1, traits: [$this->trait('grazing'), $fat]),
+        ], foodBank: 3);
+        $this->startFeeding($game);
+
+        $game->passFeeding->endTurn(11);
+        self::assertSame(22, $game->nextActor->run(Phase::Feeding), 'one skip is not enough');
+        $game->passFeeding->endTurn(22);
+
+        self::assertNull($game->nextActor->run(Phase::Feeding), 'everybody still in the phase skipped');
+    }
+
+    public function testAnActionBetweenSkipsStartsTheCountAgain(): void
+    {
+        $game = $this->game([
+            new Animal(1, 11, 1, red: 1, traits: [$this->trait('grazing')]),
+            new Animal(2, 22, 1, traits: [$this->trait('grazing')]),
+            new Animal(3, 22, 2),
+        ], foodBank: 5);
+        $this->startFeeding($game);
+
+        $game->passFeeding->endTurn(11);
+        self::assertSame(22, $game->nextActor->run(Phase::Feeding));
+        $game->takeFood->run(22, 2);
+        $game->passFeeding->endTurn(22);
+
+        self::assertSame(11, $game->nextActor->run(Phase::Feeding), 'a closing action came in between');
     }
 }

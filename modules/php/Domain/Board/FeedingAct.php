@@ -10,10 +10,12 @@ final class FeedingAct
     /**
      * @param list<int> $usedCards
      * @param list<string> $flags
+     * @param int $skips Skip rounds in a row. Any action resets it. It survives from one turn to the next.
      */
     public function __construct(
         public array $usedCards = [],
         public array $flags = [],
+        public int $skips = 0,
     ) {
     }
 
@@ -27,6 +29,7 @@ final class FeedingAct
         if (!$this->used($cardId)) {
             $this->usedCards[] = $cardId;
         }
+        $this->skips = 0;
     }
 
     public function has(string $flag): bool
@@ -39,17 +42,24 @@ final class FeedingAct
         if (!$this->has($flag)) {
             $this->flags[] = $flag;
         }
+        $this->skips = 0;
+    }
+
+    /** The player did something (not a skip). */
+    public function acted(): void
+    {
+        $this->skips = 0;
     }
 
     public function isEmpty(): bool
     {
-        return $this->usedCards === [] && $this->flags === [];
+        return $this->usedCards === [] && $this->flags === [] && $this->skips === 0;
     }
 
-    /** @return array{used_cards: list<int>, flags: list<string>} */
+    /** @return array{used_cards: list<int>, flags: list<string>, skips: int} */
     public function toArray(): array
     {
-        return ['used_cards' => $this->usedCards, 'flags' => $this->flags];
+        return ['used_cards' => $this->usedCards, 'flags' => $this->flags, 'skips' => $this->skips];
     }
 
     /** @param array<string, mixed> $data */
@@ -58,6 +68,7 @@ final class FeedingAct
         return new self(
             array_values(array_map('intval', (array) ($data['used_cards'] ?? []))),
             array_values(array_map('strval', (array) ($data['flags'] ?? []))),
+            (int) ($data['skips'] ?? 0),
         );
     }
 }

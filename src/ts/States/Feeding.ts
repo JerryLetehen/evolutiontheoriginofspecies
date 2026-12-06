@@ -10,7 +10,7 @@ interface Choice {
 
 export class Feeding {
     private active = false;
-    private options: FeedingArgs = { animalIds: [], attacks: {}, fat: {}, canPass: false, canEndTurn: false, grazing: [], piracy: {}, hibernation: [] };
+    private options: FeedingArgs = { animalIds: [], attacks: {}, fat: {}, turnClosed: false, canEndTurn: false, grazing: [], piracy: {}, hibernation: [] };
     private picked: number | null = null;
     private mode: 'idle' | 'choose' | 'target' | 'pirate' = 'idle';
 
@@ -26,7 +26,7 @@ export class Feeding {
             animalIds: (args.animalIds ?? []).map(Number),
             attacks: args.attacks ?? {},
             fat: args.fat ?? {},
-            canPass: Boolean(args.canPass),
+            turnClosed: Boolean(args.turnClosed),
             canEndTurn: Boolean(args.canEndTurn),
             grazing: (args.grazing ?? []).map(Number),
             piracy: args.piracy ?? {},
@@ -195,22 +195,20 @@ export class Feeding {
             const closing = this.options.animalIds.length > 0
                 || Object.keys(this.options.fat).length > 0
                 || Object.values(this.options.attacks).some((t) => t.length > 0);
-            this.bga.statusBar.setTitle(closing
-                ? _('${you} must feed an animal or attack')
-                : this.options.canEndTurn && !this.options.canPass
-                    ? _('${you} may use Grazing or end your turn')
-                    : _('${you} may use a trait or pass'));
+            const title = this.options.turnClosed
+                ? _('${you} may use Grazing or end your turn')
+                : this.options.canEndTurn
+                    ? _('${you} may use a trait or skip the round')
+                    : closing
+                        ? _('${you} must feed an animal or attack')
+                        : _('${you} may use a trait');
+            this.bga.statusBar.setTitle(title);
             if (this.options.canEndTurn) {
-                this.bga.statusBar.addActionButton(this.options.canPass ? _('Skip round') : _('End turn'), () => this.game.send('actEndTurn', {}, () => this.reset()), {
-                    color: this.options.canPass ? 'secondary' : 'alert',
-                });
-            }
-            if (this.options.canPass) {
-                const hasMoves = Object.keys(marks).length > 0;
-                this.bga.statusBar.addActionButton(_('Pass'), () => this.game.send('actPass', {}, () => this.reset()), {
-                    color: 'alert',
-                    confirm: hasMoves ? _('Pass and make no more moves this phase?') : undefined,
-                });
+                this.bga.statusBar.addActionButton(
+                    this.options.turnClosed ? _('End turn') : _('Skip round'),
+                    () => this.game.send('actEndTurn', {}, () => this.reset()),
+                    { color: this.options.turnClosed ? 'alert' : 'secondary' },
+                );
             }
         }
 

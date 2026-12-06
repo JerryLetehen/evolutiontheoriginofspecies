@@ -90,7 +90,7 @@ final class ZombieGameTest extends TestCase
                 $step = $game->shareFood->zombie($player);
             }
         } else {
-            $game->passFeeding->run($player);
+            $game->passFeeding->endTurn($player);
         }
         self::assertNull($game->board()->attack);
         self::assertNull($game->board()->share);

@@ -135,7 +135,7 @@ final class FullGameTest extends TestCase
             } elseif ($game->takeFood->options($player) !== []) {
                 $this->share($game, $player, $game->takeFood->run($player, $game->takeFood->options($player)[0]));   // store fat
             } else {
-                $game->passFeeding->run($player);
+                $game->passFeeding->endTurn($player);
             }
         }
     }

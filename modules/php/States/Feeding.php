@@ -40,7 +40,7 @@ class Feeding extends GameState
             'animalIds' => $services->takeFood->options($activePlayerId),
             'attacks' => (object) $services->attack->options($activePlayerId),
             'fat' => (object) $services->useFat->options($activePlayerId),
-            'canPass' => $services->passFeeding->mayPass($activePlayerId),
+            'turnClosed' => $services->passFeeding->turnClosed(),
             'canEndTurn' => $services->passFeeding->mayEndTurn($activePlayerId),
             'grazing' => $free['grazing'],
             'piracy' => (object) $free['piracy'],
@@ -129,18 +129,6 @@ class Feeding extends GameState
     }
 
     #[PossibleAction]
-    public function actPass(int $activePlayerId): string
-    {
-        try {
-            $this->game->services->passFeeding->run($activePlayerId);
-        } catch (RuleViolation $e) {
-            throw UserMessages::exception($e);
-        }
-
-        return NextFeedingPlayer::class;
-    }
-
-    #[PossibleAction]
     public function actEndTurn(int $activePlayerId): string
     {
         try {
@@ -162,7 +150,7 @@ class Feeding extends GameState
         return match ($move->kind) {
             ZombieMove::ATTACK => $this->actAttack($move->a, $move->b, $playerId),
             ZombieMove::TAKE_FOOD => $this->actTakeFood($move->a, $playerId),
-            default => $this->actPass($playerId),
+            default => $this->actEndTurn($playerId),
         };
     }
 }

@@ -308,7 +308,7 @@ final class Board
             $candidate = $this->playerAfter($candidate);
             if (!$this->hasPassed($candidate)) {
                 $this->cursor = $candidate;
-                $this->act = new FeedingAct();
+                $this->act = new FeedingAct(skips: $this->act->skips);
 
                 return $candidate;
             }

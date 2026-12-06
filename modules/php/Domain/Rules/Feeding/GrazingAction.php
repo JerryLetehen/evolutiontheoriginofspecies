@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Feeding;
 
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodGate;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Grazing;
 
@@ -14,6 +15,11 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Traits\Grazing;
  */
 final class GrazingAction implements FreeAction
 {
+    public function __construct(
+        private readonly FoodGate $gate = new FoodGate(),
+    ) {
+    }
+
     public function traitId(): string
     {
         return Grazing::ID;
@@ -22,7 +28,7 @@ final class GrazingAction implements FreeAction
     /** @return list<int> */
     public function options(Board $board, int $playerId): array
     {
-        if ($board->foodBank <= 0 || !$this->matters($board, $playerId)) {
+        if ($board->foodBank <= 0 || !$this->matters($board)) {
             return [];
         }
         $ids = [];
@@ -37,19 +43,21 @@ final class GrazingAction implements FreeAction
     }
 
     /**
-     * @see docs/spec/open-questions.md item 51
-     * @see docs/spec/open-questions.md item 53
+     * Grazing matters when some player still in the phase has an animal that could take a red token
+     * (hungry, or a FED animal with an empty Fat Tissue). Otherwise it changes nothing.
+     *
+     * @see docs/spec/open-questions.md items 51, 53, 56
      */
-    private function matters(Board $board, int $playerId): bool
+    private function matters(Board $board): bool
     {
-        foreach ($board->players() as $other) {
-            if ($other !== $playerId && !$board->hasPassed($other)) {
-                return true;
+        foreach ($board->players() as $player) {
+            if ($board->hasPassed($player)) {
+                continue;
             }
-        }
-        foreach ($board->animalsOf($playerId) as $animal) {
-            if (!$animal->isFed()) {
-                return true;
+            foreach ($board->animalsOf($player) as $animal) {
+                if ($this->gate->canReceive($board, $animal)) {
+                    return true;
+                }
             }
         }
 

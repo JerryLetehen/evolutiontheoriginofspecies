@@ -88,6 +88,7 @@ final class FreeActions
         $board = $this->boards->load();
         $this->assertOpen($board);
         $cardId = $this->hibernation->apply($board, $playerId, $animalId);
+        $board->act->acted();
         $this->boards->save($board);
         $this->events->publish(new AnimalHibernated($playerId, $animalId, $cardId, $board->turnNo));
 

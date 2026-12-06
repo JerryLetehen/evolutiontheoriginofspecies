@@ -98,30 +98,30 @@ final class FatTissueTest extends TestCase
         $game->useFat->run(11, 1, 2);
     }
 
-    public function testPassingLetsAHungryAnimalEatJustTheFatItNeeds(): void
+    public function testTheEndOfThePhaseLetsAHungryAnimalEatJustTheFatItNeeds(): void
     {
         $game = $this->game([new Animal(1, 11, 1, traits: [$this->fatTissue(true), $this->fatTissue(true)])]);
 
-        $game->passFeeding->run(11);
+        self::assertNull($game->nextActor->run(Phase::Feeding));
 
         $animal = $game->board()->animal(1);
         self::assertTrue($animal->isFed());
         self::assertSame(1, $animal->fatTokens());
-        self::assertSame(['fat_used', 'player_passed'], $game->events->names());
-        self::assertTrue($game->events->events[0]->data()['auto']);
+        self::assertSame(['player_passed', 'player_passed', 'fat_used'], $game->events->names());
+        self::assertTrue($game->events->events[2]->data()['auto']);
     }
 
     public function testNotEnoughFatIsNotUsedAndTheAnimalStaysHungry(): void
     {
         $game = $this->game([new Animal(1, 11, 1, traits: [$this->carnivorous(), $this->fatTissue(true)])]);
 
-        $game->passFeeding->run(11);
+        self::assertNull($game->nextActor->run(Phase::Feeding));
 
         self::assertSame(1, $game->board()->animal(1)->fatTokens());
         self::assertFalse($game->board()->animal(1)->isFed());
     }
 
-    public function testPassingWithAnOptionalAttackLeftStillUsesFat(): void
+    public function testSkippingWithAnOptionalAttackLeftStillUsesFatAtTheEndOfThePhase(): void
     {
         $game = $this->game([
             new Animal(1, 11, 1, traits: [$this->carnivorous()]),
@@ -129,8 +129,11 @@ final class FatTissueTest extends TestCase
             new Animal(3, 22, 1),
         ]);
         self::assertNotSame([], $game->attack->options(11));
+        self::assertSame(11, $game->nextActor->run(Phase::Feeding));
+        self::assertFalse($game->board()->animal(2)->isFed(), 'not before the phase ends');
 
-        $game->passFeeding->run(11);
+        $game->passFeeding->endTurn(11);
+        self::assertNull($game->nextActor->run(Phase::Feeding), 'everybody left skipped');
 
         self::assertTrue($game->board()->animal(2)->isFed());
     }
@@ -146,7 +149,7 @@ final class FatTissueTest extends TestCase
         self::assertNull($game->nextActor->run(Phase::Feeding));
 
         self::assertTrue($game->board()->animal(1)->isFed());
-        self::assertSame(['fat_used', 'player_passed'], array_slice($game->events->names(), 0, 2));
+        self::assertSame(['player_passed', 'player_passed', 'fat_used'], $game->events->names());
     }
 
     public function testExtinctionNeverUsesFat(): void

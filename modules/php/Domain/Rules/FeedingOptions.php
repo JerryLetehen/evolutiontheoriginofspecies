@@ -153,7 +153,8 @@ final class FeedingOptions
         return $this->mayPass($board, $playerId) && $this->hasAnyAction($board, $playerId);
     }
 
-    public function mayPass(Board $board, int $playerId): bool
+    /** True when the player has no forced move, so every move left is optional (item 34). */
+    private function mayPass(Board $board, int $playerId): bool
     {
         if ($this->isClosed($board)) {
             return false;

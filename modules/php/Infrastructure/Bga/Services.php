@@ -127,13 +127,13 @@ final class Services
             $this->boards,
             $events,
             $feeding,
-            new GrazingAction(),
+            new GrazingAction($gate),
             new PiracyAction($gate),
             new HibernationAction(),
             $food,
         );
         $this->useFat = new UseFat($this->boards, $events, $feeding);
-        $this->passFeeding = new PassFeeding($this->boards, $events, $feeding, $leaveFeeding);
+        $this->passFeeding = new PassFeeding($this->boards, $feeding);
         $this->runExtinction = new RunExtinction($this->boards, $this->cards, $events, new ExtinctionRule());
         $this->dealCards = new DealCards($this->boards, $this->cards, $events, new DrawRule());
         $this->finalScore = new FinalScore(
