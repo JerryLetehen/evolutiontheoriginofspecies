@@ -64,7 +64,7 @@ BGA already shows player panels (name, score). We add per-player counters there:
 
 ## Seat layout (decided 2026-12-03, owner)
 
-- Wide screen (PC monitor): my area at the bottom center. The other seats sit on an oval around the table, evenly spaced. The turn order after me runs up the right side, over the top, and down the left side (counterclockwise on screen). 2 players: the opponent at the top. 3 players: upper right, then upper left. This holds for 2 to 8 players.
+- Wide screen (PC monitor): my area at the bottom center. The other seats sit on an oval around the table, evenly spaced. The turn order after me runs up the left side, over the top, and down the right side (clockwise on screen, changed 2026-12-07, owner; first built counterclockwise). 2 players: the opponent at the top. 3 players: upper left, then upper right. This holds for 2 to 8 players.
 - Narrow screen (phone): one column. My area at the bottom. The next player above me, the next above that, and so on. The player right before me in turn order is at the top.
 - Deck and food bank: in the middle of the oval on a wide screen. In the column they form one bar between my area and the next player's area.
 - Every seat keeps its own sideways scroll when its animal row gets wide.
@@ -74,7 +74,7 @@ BGA already shows player panels (name, score). We add per-player counters there:
 
 - Switch: from 1100 px wide the seats sit on an oval (grid). Below that, one column. Constant `$evo-ring-min` in `Game.scss`.
 - Column (narrow): the furthest player on top, then the others in turn order down to the player right after me, then the center, then me, then my hand. DOM order is the column order.
-- Oval (wide): `src/ts/ui/SeatRing.ts` gives each other player a column (1 to 3) and a row (1 top to 4 low) from an even spread on an oval. 2 players: one column, the opponent on top. 3 players: two columns, next player on the right. 4 or more: three columns. Me is always the bottom row across the whole width. The center sits in the middle column. Empty rows have no height.
+- Oval (wide): `src/ts/ui/SeatRing.ts` gives each other player a column (1 to 3) and a row (1 top to 4 low) from an even spread on an oval. 2 players: one column, the opponent on top. 3 players: two columns, next player on the left. 4 or more: three columns. Me is always the bottom row across the whole width. The center sits in the middle column. Empty rows have no height.
 - A spectator sees the first seat at the bottom.
 - Card size: `--evo-card-w` is 128 px (under 740 px wide) and 168 px (740 px and wider), twice the first design. Heights, strips, tokens and piles follow it. It is one variable, so the size can change in one place. The owner has not confirmed "twice, on every screen" (open-questions.md, item 54).
 - Center: turn, deck pile with a big number, red tokens of the food bank (one picture per token, in a grid 6 columns wide, owner 2026-12-04) with the count, and a blue token supply box.
