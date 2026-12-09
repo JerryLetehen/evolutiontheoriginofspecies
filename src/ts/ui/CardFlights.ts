@@ -1,6 +1,6 @@
 import { ANIMATION_MS } from './AnimationTimings';
 import { CardArt } from './CardArt';
-import { buildGhost, GhostLook, turnAngles } from './GhostCard';
+import { buildGhost, cutAnimations, GhostLook, turnAngles } from './GhostCard';
 import { Motion } from './Motion';
 
 // Photo of the table's card shape (art is 726 x 1063 px).
@@ -117,20 +117,11 @@ export class CardFlights {
         ];
         if (card.kind === 'link') {
             // A pairwise card is a strip in its lane: the flying card is cut down to the strip on the way.
-            ghost.el.classList.add('evo-ghost-clipped');
-            animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${to.height}px` }], timing));
+            animations.push(...cutAnimations(ghost, height, height, to.height, timing));
         }
         if (card.kind === 'trait') {
-            // The trait ends as a strip under a shorter animal card. The outer box is cut down in the last part of
-            // the flight. The picture inside keeps its full size (a bottom trait turns it around its center).
-            ghost.el.classList.add('evo-ghost-clipped');
-            ghost.inner.style.bottom = 'auto';
-            ghost.inner.style.height = `${height}px`;
-            animations.push(ghost.el.animate([
-                { height: `${height}px`, offset: 0 },
-                { height: `${height}px`, offset: 0.6 },
-                { height: `${to.height}px`, offset: 1 },
-            ], timing));
+            // The trait ends as a strip under a shorter animal card. It is cut down in the last part of the flight.
+            animations.push(...cutAnimations(ghost, height, height, to.height, timing, 0.6));
         }
         if (card.kind !== 'animal' && card.face === 'bottom') {
             animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));

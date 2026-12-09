@@ -1,7 +1,7 @@
 import { ANIMATION_MS } from './AnimationTimings';
 import { CardArt } from './CardArt';
 import { Flight } from './CardFlights';
-import { buildGhost, GhostLook, turnAngles } from './GhostCard';
+import { buildGhost, cutAnimations, GhostLook, turnAngles } from './GhostCard';
 import { Motion } from './Motion';
 import { TABLE_LAYOUT } from './TableLayout';
 
@@ -229,7 +229,6 @@ export class DeathFlights {
         };
         const ghost = buildGhost(look, width, height);
         const startHeight = leaver.onSide === true ? height : leaver.visibleHeight;
-        ghost.el.style.height = `${startHeight}px`;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;
         const timing: KeyframeAnimationOptions = { duration: ANIMATION_MS.deathFlight, delay, easing: 'ease-in-out', fill: 'both' };
@@ -243,8 +242,7 @@ export class DeathFlights {
         ];
         if (startHeight < height - 0.5) {
             // A strip, or the animal card (it lies on its side, shorter than an upright card): cut at the start.
-            ghost.el.classList.add('evo-ghost-clipped');
-            animations.push(ghost.el.animate([{ height: `${startHeight}px` }, { height: `${height}px` }], timing));
+            animations.push(...cutAnimations(ghost, height, startHeight, height, timing));
         }
         if (leaver.strip && leaver.face === 'bottom') {
             animations.push(ghost.art.animate([{ transform: 'rotate(180deg)' }, { transform: 'rotate(0deg)' }], timing));

@@ -785,11 +785,8 @@ $evo-strip-share: 0.2;
     transform-origin: 0 0;
 }
 
-// A ghost that ends as a strip (a trait or pairwise card) is cut while it flies. Only then it clips.
 // A flying card has no shadow: a box shadow does not turn or get cut with the card picture.
-.evo-ghost-clipped {
-    overflow: hidden;
-}
+// A card that ends (or starts) as a strip is cut on its two faces (GhostCard.cutAnimations), not on this box.
 
 .evo-ghost-inner {
     position: absolute;

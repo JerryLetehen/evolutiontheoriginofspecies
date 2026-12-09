@@ -777,6 +777,18 @@ function turnAngles(look) {
     const from = look.startFace === 'front' ? 0 : 180;
     return [from, look.flip ? from + 180 : from];
 }
+// Cut the bottom of the card, from `fromHeight` to `toHeight` (pixels of the full card height). The cut is on the
+// two faces, so it turns with the card. A cut on the outer box would stay still while the card turns in 3D, and it
+// would clip the parts that come closer to the viewer. `hold` (0 to 1) is the share of the flight before the cut moves.
+function cutAnimations(ghost, fullHeight, fromHeight, toHeight, timing, hold = 0) {
+    const clip = (h) => `inset(0 0 ${Math.max(fullHeight - h, 0)}px 0)`;
+    const frames = [
+        { clipPath: clip(fromHeight), offset: 0 },
+        { clipPath: clip(fromHeight), offset: hold },
+        { clipPath: clip(toHeight), offset: 1 },
+    ];
+    return Array.from(ghost.inner.children).map((face) => face.animate(frames, timing));
+}
 
 // Photo of the table's card shape (art is 726 x 1063 px).
 const CARD_RATIO$2 = 1063 / 726;
@@ -867,20 +879,11 @@ class CardFlights {
         ];
         if (card.kind === 'link') {
             // A pairwise card is a strip in its lane: the flying card is cut down to the strip on the way.
-            ghost.el.classList.add('evo-ghost-clipped');
-            animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${to.height}px` }], timing));
+            animations.push(...cutAnimations(ghost, height, height, to.height, timing));
         }
         if (card.kind === 'trait') {
-            // The trait ends as a strip under a shorter animal card. The outer box is cut down in the last part of
-            // the flight. The picture inside keeps its full size (a bottom trait turns it around its center).
-            ghost.el.classList.add('evo-ghost-clipped');
-            ghost.inner.style.bottom = 'auto';
-            ghost.inner.style.height = `${height}px`;
-            animations.push(ghost.el.animate([
-                { height: `${height}px`, offset: 0 },
-                { height: `${height}px`, offset: 0.6 },
-                { height: `${to.height}px`, offset: 1 },
-            ], timing));
+            // The trait ends as a strip under a shorter animal card. It is cut down in the last part of the flight.
+            animations.push(...cutAnimations(ghost, height, height, to.height, timing, 0.6));
         }
         if (card.kind !== 'animal' && card.face === 'bottom') {
             animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));
@@ -1282,7 +1285,6 @@ class DeathFlights {
         };
         const ghost = buildGhost(look, width, height);
         const startHeight = leaver.onSide === true ? height : leaver.visibleHeight;
-        ghost.el.style.height = `${startHeight}px`;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;
         const timing = { duration: ANIMATION_MS.deathFlight, delay, easing: 'ease-in-out', fill: 'both' };
@@ -1296,8 +1298,7 @@ class DeathFlights {
         ];
         if (startHeight < height - 0.5) {
             // A strip, or the animal card (it lies on its side, shorter than an upright card): cut at the start.
-            ghost.el.classList.add('evo-ghost-clipped');
-            animations.push(ghost.el.animate([{ height: `${startHeight}px` }, { height: `${height}px` }], timing));
+            animations.push(...cutAnimations(ghost, height, startHeight, height, timing));
         }
         if (leaver.strip && leaver.face === 'bottom') {
             animations.push(ghost.art.animate([{ transform: 'rotate(180deg)' }, { transform: 'rotate(0deg)' }], timing));

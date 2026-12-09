@@ -52,3 +52,16 @@ export function turnAngles(look: GhostLook): [number, number] {
     const from = look.startFace === 'front' ? 0 : 180;
     return [from, look.flip ? from + 180 : from];
 }
+
+// Cut the bottom of the card, from `fromHeight` to `toHeight` (pixels of the full card height). The cut is on the
+// two faces, so it turns with the card. A cut on the outer box would stay still while the card turns in 3D, and it
+// would clip the parts that come closer to the viewer. `hold` (0 to 1) is the share of the flight before the cut moves.
+export function cutAnimations(ghost: Ghost, fullHeight: number, fromHeight: number, toHeight: number, timing: KeyframeAnimationOptions, hold = 0): Animation[] {
+    const clip = (h: number): string => `inset(0 0 ${Math.max(fullHeight - h, 0)}px 0)`;
+    const frames: Keyframe[] = [
+        { clipPath: clip(fromHeight), offset: 0 },
+        { clipPath: clip(fromHeight), offset: hold },
+        { clipPath: clip(toHeight), offset: 1 },
+    ];
+    return Array.from(ghost.inner.children).map((face) => (face as HTMLElement).animate(frames, timing));
+}

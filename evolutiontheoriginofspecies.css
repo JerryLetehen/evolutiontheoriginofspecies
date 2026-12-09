@@ -669,10 +669,6 @@
   transform-origin: 0 0;
 }
 
-.evo-ghost-clipped {
-  overflow: hidden;
-}
-
 .evo-ghost-inner {
   position: absolute;
   inset: 0;
