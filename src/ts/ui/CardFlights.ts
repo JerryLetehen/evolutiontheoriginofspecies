@@ -57,6 +57,24 @@ export class CardFlights {
         return pile === null ? null : { rect: pile.getBoundingClientRect(), type: card.cardType ?? null, mine: false };
     }
 
+    // Keyframes of the ghost box. The animal ends on its side: it turns 90 degrees left around its center and
+    // shrinks until it is as wide as an upright card (same as the CSS of .evo-animal). Other cards just move.
+    private path(onSide: boolean, from: DOMRect, to: DOMRect, width: number, height: number, scale: number): Keyframe[] {
+        if (!onSide) {
+            return [
+                { transform: `translate(${from.left}px, ${from.top}px) scale(${scale})` },
+                { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
+            ];
+        }
+        const center = (r: DOMRect): [number, number] => [r.left + r.width / 2 - width / 2, r.top + r.height / 2 - height / 2];
+        const [fx, fy] = center(from);
+        const [tx, ty] = center(to);
+        return [
+            { transformOrigin: '50% 50%', transform: `translate(${fx}px, ${fy}px) rotate(0deg) scale(${scale})` },
+            { transformOrigin: '50% 50%', transform: `translate(${tx}px, ${ty}px) rotate(-90deg) scale(${width / height})` },
+        ];
+    }
+
     private target(card: PlayedCard): HTMLElement | null {
         const selector = card.kind === 'animal'
             ? `.evo-animal[data-animal-id="${card.cardId}"]`
@@ -91,17 +109,14 @@ export class CardFlights {
         this.motion.layer().appendChild(ghost.el);
         const timing: KeyframeAnimationOptions = { duration: ANIMATION_MS.cardFlight, easing: 'ease-in-out', fill: 'forwards' };
         const animations: Animation[] = [
-            ghost.el.animate([
-                { transform: `translate(${source.rect.left}px, ${source.rect.top}px) scale(${scale})` },
-                { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
-            ], timing),
+            ghost.el.animate(this.path(card.kind === 'animal', source.rect, to, width, height, scale), timing),
             ghost.inner.animate([
                 { transform: `rotateY(${from}deg)` },
                 { transform: `rotateY(${until}deg)` },
             ], timing),
         ];
-        if (card.kind !== 'trait') {
-            // A pairwise card is a strip in its lane, and the animal lies on its side: the flying card is cut down to that shape on the way.
+        if (card.kind === 'link') {
+            // A pairwise card is a strip in its lane: the flying card is cut down to the strip on the way.
             ghost.el.classList.add('evo-ghost-clipped');
             animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${to.height}px` }], timing));
         }

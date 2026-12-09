@@ -25,6 +25,8 @@ interface Leaver {
     type: string | null;
     face: FaceId;
     strip: boolean;
+    // The animal card lies on its side (turned 90 degrees left).
+    onSide?: boolean;
 }
 
 // What leaves one player's table, and the number on that player's discard pile before it.
@@ -80,7 +82,7 @@ export class DeathFlights {
                 }
             }
             const cardRect = card.getBoundingClientRect();
-            group.leavers.push({ rect: cardRect, visibleHeight: cardRect.height, type: null, face: 'top', strip: false });
+            group.leavers.push({ rect: cardRect, visibleHeight: cardRect.height, type: null, face: 'top', strip: false, onSide: true });
             groups.set(death.ownerId, group);
 
             [...(stack.parentElement?.children ?? [])].forEach((el) => {
@@ -203,6 +205,17 @@ export class DeathFlights {
         await Promise.all(moves);
     }
 
+    // The animal card starts on its side (turned 90 degrees left, as wide as an upright card) and turns upright.
+    private sideKeyframes(from: DOMRect, to: DOMRect, width: number, height: number, scale: number): Keyframe[] {
+        const center = (r: DOMRect): [number, number] => [r.left + r.width / 2 - width / 2, r.top + r.height / 2 - height / 2];
+        const [fx, fy] = center(from);
+        const [tx, ty] = center(to);
+        return [
+            { transformOrigin: '50% 50%', transform: `translate(${fx}px, ${fy}px) rotate(-90deg) scale(${width / height})` },
+            { transformOrigin: '50% 50%', transform: `translate(${tx}px, ${ty}px) rotate(0deg) scale(${scale})` },
+        ];
+    }
+
     private async flyOne(leaver: Leaver, pile: Pile, delay: number): Promise<void> {
         const width = leaver.rect.width;
         const height = width * CARD_RATIO;
@@ -215,14 +228,14 @@ export class DeathFlights {
             bottom: leaver.face === 'bottom',
         };
         const ghost = buildGhost(look, width, height);
-        const startHeight = leaver.visibleHeight;
+        const startHeight = leaver.onSide === true ? height : leaver.visibleHeight;
         ghost.el.style.height = `${startHeight}px`;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;
         const timing: KeyframeAnimationOptions = { duration: ANIMATION_MS.deathFlight, delay, easing: 'ease-in-out', fill: 'both' };
         this.motion.layer().appendChild(ghost.el);
         const animations: Animation[] = [
-            ghost.el.animate([
+            ghost.el.animate(leaver.onSide === true ? this.sideKeyframes(leaver.rect, pile.rect, width, height, scale) : [
                 { transform: `translate(${leaver.rect.left}px, ${leaver.rect.top}px) scale(1)` },
                 { transform: `translate(${pile.rect.left}px, ${pile.rect.top}px) scale(${scale})` },
             ], timing),

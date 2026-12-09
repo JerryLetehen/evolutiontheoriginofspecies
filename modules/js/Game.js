@@ -811,6 +811,23 @@ class CardFlights {
         const pile = this.root.querySelector(`[data-player-id="${card.playerId}"] .evo-pile-hand .evo-pile-stack`);
         return pile === null ? null : { rect: pile.getBoundingClientRect(), type: card.cardType ?? null, mine: false };
     }
+    // Keyframes of the ghost box. The animal ends on its side: it turns 90 degrees left around its center and
+    // shrinks until it is as wide as an upright card (same as the CSS of .evo-animal). Other cards just move.
+    path(onSide, from, to, width, height, scale) {
+        if (!onSide) {
+            return [
+                { transform: `translate(${from.left}px, ${from.top}px) scale(${scale})` },
+                { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
+            ];
+        }
+        const center = (r) => [r.left + r.width / 2 - width / 2, r.top + r.height / 2 - height / 2];
+        const [fx, fy] = center(from);
+        const [tx, ty] = center(to);
+        return [
+            { transformOrigin: '50% 50%', transform: `translate(${fx}px, ${fy}px) rotate(0deg) scale(${scale})` },
+            { transformOrigin: '50% 50%', transform: `translate(${tx}px, ${ty}px) rotate(-90deg) scale(${width / height})` },
+        ];
+    }
     target(card) {
         const selector = card.kind === 'animal'
             ? `.evo-animal[data-animal-id="${card.cardId}"]`
@@ -842,17 +859,14 @@ class CardFlights {
         this.motion.layer().appendChild(ghost.el);
         const timing = { duration: ANIMATION_MS.cardFlight, easing: 'ease-in-out', fill: 'forwards' };
         const animations = [
-            ghost.el.animate([
-                { transform: `translate(${source.rect.left}px, ${source.rect.top}px) scale(${scale})` },
-                { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
-            ], timing),
+            ghost.el.animate(this.path(card.kind === 'animal', source.rect, to, width, height, scale), timing),
             ghost.inner.animate([
                 { transform: `rotateY(${from}deg)` },
                 { transform: `rotateY(${until}deg)` },
             ], timing),
         ];
-        if (card.kind !== 'trait') {
-            // A pairwise card is a strip in its lane, and the animal lies on its side: the flying card is cut down to that shape on the way.
+        if (card.kind === 'link') {
+            // A pairwise card is a strip in its lane: the flying card is cut down to the strip on the way.
             ghost.el.classList.add('evo-ghost-clipped');
             animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${to.height}px` }], timing));
         }
@@ -1119,7 +1133,7 @@ class DeathFlights {
                 }
             }
             const cardRect = card.getBoundingClientRect();
-            group.leavers.push({ rect: cardRect, visibleHeight: cardRect.height, type: null, face: 'top', strip: false });
+            group.leavers.push({ rect: cardRect, visibleHeight: cardRect.height, type: null, face: 'top', strip: false, onSide: true });
             groups.set(death.ownerId, group);
             [...(stack.parentElement?.children ?? [])].forEach((el) => {
                 if (el instanceof HTMLElement && !neighbors.has(el)) {
@@ -1233,6 +1247,16 @@ class DeathFlights {
         });
         await Promise.all(moves);
     }
+    // The animal card starts on its side (turned 90 degrees left, as wide as an upright card) and turns upright.
+    sideKeyframes(from, to, width, height, scale) {
+        const center = (r) => [r.left + r.width / 2 - width / 2, r.top + r.height / 2 - height / 2];
+        const [fx, fy] = center(from);
+        const [tx, ty] = center(to);
+        return [
+            { transformOrigin: '50% 50%', transform: `translate(${fx}px, ${fy}px) rotate(-90deg) scale(${width / height})` },
+            { transformOrigin: '50% 50%', transform: `translate(${tx}px, ${ty}px) rotate(0deg) scale(${scale})` },
+        ];
+    }
     async flyOne(leaver, pile, delay) {
         const width = leaver.rect.width;
         const height = width * CARD_RATIO;
@@ -1245,14 +1269,14 @@ class DeathFlights {
             bottom: leaver.face === 'bottom',
         };
         const ghost = buildGhost(look, width, height);
-        const startHeight = leaver.visibleHeight;
+        const startHeight = leaver.onSide === true ? height : leaver.visibleHeight;
         ghost.el.style.height = `${startHeight}px`;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;
         const timing = { duration: ANIMATION_MS.deathFlight, delay, easing: 'ease-in-out', fill: 'both' };
         this.motion.layer().appendChild(ghost.el);
         const animations = [
-            ghost.el.animate([
+            ghost.el.animate(leaver.onSide === true ? this.sideKeyframes(leaver.rect, pile.rect, width, height, scale) : [
                 { transform: `translate(${leaver.rect.left}px, ${leaver.rect.top}px) scale(1)` },
                 { transform: `translate(${pile.rect.left}px, ${pile.rect.top}px) scale(${scale})` },
             ], timing),
