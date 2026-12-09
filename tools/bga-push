@@ -34,7 +34,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-DEFAULT_PATHS = ["modules", "evolutiontheoriginofspecies.css"]
+DEFAULT_PATHS = ["modules", "evolutiontheoriginofspecies.css", "gameoptions.jsonc"]
 
 
 def load_pull_helpers():
