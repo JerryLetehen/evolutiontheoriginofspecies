@@ -215,7 +215,7 @@ export class DeathFlights {
             bottom: leaver.face === 'bottom',
         };
         const ghost = buildGhost(look, width, height);
-        const startHeight = leaver.strip ? leaver.visibleHeight : height;
+        const startHeight = leaver.visibleHeight;
         ghost.el.style.height = `${startHeight}px`;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;
@@ -228,12 +228,13 @@ export class DeathFlights {
             ], timing),
             ghost.inner.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${until}deg)` }], timing),
         ];
-        if (leaver.strip) {
+        if (startHeight < height - 0.5) {
+            // A strip, or the animal card (it lies on its side, shorter than an upright card): cut at the start.
             ghost.el.classList.add('evo-ghost-clipped');
             animations.push(ghost.el.animate([{ height: `${startHeight}px` }, { height: `${height}px` }], timing));
-            if (leaver.face === 'bottom') {
-                animations.push(ghost.art.animate([{ transform: 'rotate(180deg)' }, { transform: 'rotate(0deg)' }], timing));
-            }
+        }
+        if (leaver.strip && leaver.face === 'bottom') {
+            animations.push(ghost.art.animate([{ transform: 'rotate(180deg)' }, { transform: 'rotate(0deg)' }], timing));
         }
         try {
             await Promise.all(animations.map((a) => a.finished));

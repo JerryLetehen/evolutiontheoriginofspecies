@@ -100,8 +100,8 @@ export class CardFlights {
                 { transform: `rotateY(${until}deg)` },
             ], timing),
         ];
-        if (card.kind === 'link') {
-            // A pairwise card is a strip in its lane: the flying card is cut down to the strip on the way.
+        if (card.kind !== 'trait') {
+            // A pairwise card is a strip in its lane, and the animal lies on its side: the flying card is cut down to that shape on the way.
             ghost.el.classList.add('evo-ghost-clipped');
             animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${to.height}px` }], timing));
         }

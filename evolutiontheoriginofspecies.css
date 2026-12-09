@@ -17,6 +17,7 @@
 #evo-table {
   --evo-card-w: 128px;
   --evo-card-h: calc(var(--evo-card-w) * 1.4642);
+  --evo-animal-h: calc(var(--evo-card-w) / 1.4642);
   --evo-strip-h: calc(var(--evo-card-h) * var(--evo-trait-share, 0.2));
   --evo-link-strip-h: calc(var(--evo-card-h) * var(--evo-link-share, 0.2));
   --evo-token: calc(var(--evo-card-w) * 0.19);
@@ -333,11 +334,22 @@
   z-index: 100;
   flex: 0 0 auto;
   width: var(--evo-card-w);
-  height: var(--evo-card-h);
+  height: var(--evo-animal-h);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+.evo-animal::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--evo-animal-h);
+  height: var(--evo-card-w);
+  transform: translate(-50%, -50%) rotate(-90deg);
   border-radius: 6px;
   background-image: url("img/cards/card_back.png");
   background-size: cover;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
 }
 .evo-animal.evo-fed {
   box-shadow: 0 0 0 3px #2e8b57;
@@ -374,7 +386,8 @@
   top: calc(var(--evo-up, 0) * (var(--evo-strip-h) + var(--evo-trait-gap, 2px)));
   left: 0;
   width: var(--evo-card-w);
-  height: var(--evo-card-h);
+  height: var(--evo-strip-h);
+  overflow: hidden;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
   cursor: zoom-in;
 }
@@ -408,7 +421,7 @@
 }
 
 .evo-trait:not(.evo-link-strip) .evo-strip-art {
-  height: 100%;
+  height: var(--evo-card-h);
 }
 
 .evo-link-strip {
@@ -624,6 +637,7 @@
 .evo-motion-layer {
   --evo-card-w: 128px;
   --evo-card-h: calc(var(--evo-card-w) * 1.4642);
+  --evo-animal-h: calc(var(--evo-card-w) / 1.4642);
   --evo-strip-h: calc(var(--evo-card-h) * var(--evo-trait-share, 0.2));
   --evo-link-strip-h: calc(var(--evo-card-h) * var(--evo-link-share, 0.2));
   --evo-token: calc(var(--evo-card-w) * 0.19);

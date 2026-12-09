@@ -43,6 +43,8 @@ $evo-strip-share: 0.2;
 @mixin evo-sizes {
     --evo-card-w: #{$evo-card-w-phone};
     --evo-card-h: calc(var(--evo-card-w) * #{$evo-card-ratio});
+    // The animal card lies on its side (turned 90 degrees left) and is as wide as an upright card.
+    --evo-animal-h: calc(var(--evo-card-w) / #{$evo-card-ratio});
     // How much of a trait card shows, and how much of a pairwise card. The shares come from TableLayout.ts
     // (--evo-trait-share, --evo-link-share). The numbers here are only a fallback.
     --evo-strip-h: calc(var(--evo-card-h) * var(--evo-trait-share, #{$evo-strip-share}));
@@ -412,11 +414,25 @@ $evo-strip-share: 0.2;
     z-index: 100;
     flex: 0 0 auto;
     width: var(--evo-card-w);
-    height: var(--evo-card-h);
+    height: var(--evo-animal-h);
     border-radius: $evo-radius;
-    background-image: url('img/cards/card_back.png');
-    background-size: cover;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+
+    // The card back, turned 90 degrees left. Before turning it is animal-h wide and card-w tall,
+    // so after turning it fills the box. Tokens and the food label stay upright.
+    &::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: var(--evo-animal-h);
+        height: var(--evo-card-w);
+        transform: translate(-50%, -50%) rotate(-90deg);
+        border-radius: $evo-radius;
+        background-image: url('img/cards/card_back.png');
+        background-size: cover;
+        pointer-events: none;
+    }
 
     &.evo-fed {
         box-shadow: 0 0 0 3px $evo-fed;
@@ -464,9 +480,11 @@ $evo-strip-share: 0.2;
     top: calc(var(--evo-up, 0) * (var(--evo-strip-h) + var(--evo-trait-gap, 2px)));
     left: 0;
     width: var(--evo-card-w);
-    height: var(--evo-card-h);
-    // No background and no clipping: the corners of the card picture are see-through, so the table shows
-    // there. The shadow follows the picture, not a box.
+    // Only the top strip shows (the animal lies over the rest). The box is cut to the strip, because the
+    // animal card is shorter than a full card. No background: the corners of the picture are see-through.
+    // The shadow follows the picture, not a box.
+    height: var(--evo-strip-h);
+    overflow: hidden;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
     cursor: zoom-in;
 
@@ -506,7 +524,7 @@ $evo-strip-share: 0.2;
 
 // A trait card shows its whole picture (not cut). Only its top strip is in sight, the rest is under the animal.
 .evo-trait:not(.evo-link-strip) .evo-strip-art {
-    height: 100%;
+    height: var(--evo-card-h);
 }
 
 // A pairwise card stays a cut strip in its lane, as before (owner, 2026-12-04).
