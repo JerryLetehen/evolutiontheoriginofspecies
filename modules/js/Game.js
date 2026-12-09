@@ -870,6 +870,18 @@ class CardFlights {
             ghost.el.classList.add('evo-ghost-clipped');
             animations.push(ghost.el.animate([{ height: `${height}px` }, { height: `${to.height}px` }], timing));
         }
+        if (card.kind === 'trait') {
+            // The trait ends as a strip under a shorter animal card. The outer box is cut down in the last part of
+            // the flight. The picture inside keeps its full size (a bottom trait turns it around its center).
+            ghost.el.classList.add('evo-ghost-clipped');
+            ghost.inner.style.bottom = 'auto';
+            ghost.inner.style.height = `${height}px`;
+            animations.push(ghost.el.animate([
+                { height: `${height}px`, offset: 0 },
+                { height: `${height}px`, offset: 0.6 },
+                { height: `${to.height}px`, offset: 1 },
+            ], timing));
+        }
         if (card.kind !== 'animal' && card.face === 'bottom') {
             animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));
         }
