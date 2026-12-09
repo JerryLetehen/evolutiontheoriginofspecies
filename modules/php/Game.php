@@ -51,10 +51,17 @@ class Game extends \Bga\GameFramework\Table
         return array_map('intval', array_keys($infos));
     }
 
+    /** Table option 101, 2 players only. @see docs/spec/07-cards.md */
+    private function isHalfDeck(): bool
+    {
+        return $this->getPlayersNumber() === DeckSize::HALF_DECK_PLAYERS
+            && ($this->bga->tableOptions->get(101) ?? 1) === 2;
+    }
+
     /** @see docs/spec/02-game-loop.md */
     public function getGameProgression(): int
     {
-        $start = DeckSize::forPlayers($this->getPlayersNumber());
+        $start = DeckSize::forPlayers($this->getPlayersNumber(), $this->isHalfDeck());
         $left = $this->services->cards->deckCount();
 
         return max(0, min(100, (int) round(100 * (1 - $left / $start))));
@@ -142,7 +149,7 @@ class Game extends \Bga\GameFramework\Table
 
         // @see docs/spec/07-cards.md
         $playerIds = array_keys($players);
-        $deck = (new DeckBuilder($this->services->catalog))->build(count($playerIds));
+        $deck = (new DeckBuilder($this->services->catalog))->build(count($playerIds), $this->isHalfDeck());
         $this->cards->createCards(
             array_map(
                 static fn (string $type, int $count): array => ['type' => $type, 'type_arg' => 0, 'nbr' => $count],

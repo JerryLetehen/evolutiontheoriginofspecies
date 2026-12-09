@@ -11,6 +11,10 @@ Source: owner message of 2026-11-21, card images (`img/cards/en/`, complete as o
 
 This matches the rules PDF. Decided by the owner (see open-questions.md, item 19).
 
+### Half deck (2 players only)
+
+Table option 101 "Deck size" (`gameoptions.jsonc`): Full deck (default) or Half deck. Shown only at 2 players. Half deck divides every copy count by 2: 42 cards, each card 2 times, and Swimming, Parasite, Cooperation and High Body Weight 4 times. Owner request 2026-12-09, not in the rules PDF (open-questions.md, item 57). `DeckBuilder::build($players, $halfDeck)` and `DeckSize::forPlayers($players, $halfDeck)` do it; the domain refuses a half deck for other player counts.
+
 ## Card list (one set)
 
 A card has a top trait. Some also have a bottom trait. Card id = `<top>__<bottom>`, or just `<top>`.

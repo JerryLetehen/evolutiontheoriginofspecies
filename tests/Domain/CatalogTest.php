@@ -65,6 +65,25 @@ final class CatalogTest extends TestCase
         }
     }
 
+    public function testHalfDeckHalvesEveryCardForTwoPlayers(): void
+    {
+        $builder = new DeckBuilder(BaseGame::catalog());
+        $full = $builder->build(2);
+        $half = $builder->build(2, true);
+
+        self::assertSame(42, array_sum($half));
+        self::assertSame(42, DeckSize::forPlayers(2, true));
+        foreach ($full as $cardId => $copies) {
+            self::assertSame($copies / 2, $half[$cardId], $cardId);
+        }
+    }
+
+    public function testHalfDeckIsRefusedForOtherPlayerCounts(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        (new DeckBuilder(BaseGame::catalog()))->build(3, true);
+    }
+
     public function testADeckWithMissingCardsIsRefused(): void
     {
         $traits = array_values(array_filter(BaseGame::ENABLED_TRAITS, static fn (string $t): bool => $t !== 'running'));

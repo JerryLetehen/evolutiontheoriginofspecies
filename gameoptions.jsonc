@@ -1,10 +1,36 @@
 {
-  // No table options yet. The base game is the only content.
+  // Option ids are 100-199. Never change or reuse an id once the game is live.
   //
   // When the first extension exists, add option 100 here (docs/spec/04-extensions.md):
   //   - name: "Expansion" (named by topic, not "Enabled/Disabled")
   //   - values: 1 = "Base game", 2 = the extension (nobeginner: true)
   //   - default: 1 (base game)
   //   - level: "major" (a game can have only one major option)
-  // Option ids are 100-199. Never change or reuse an id once the game is live.
+
+  // Half deck, 2 players only (docs/spec/07-cards.md).
+  "101": {
+    "name": "Deck size",
+    "values": {
+      "1": {
+        "name": "Full deck (84 cards)"
+      },
+      "2": {
+        "name": "Half deck (42 cards)",
+        "description": "Every card is in the deck 2 times instead of 4 (Swimming, Parasite, Cooperation and High Body Weight 4 instead of 8). A shorter game.",
+        "tmdisplay": "Half deck",
+        "nobeginner": true
+      }
+    },
+    "default": 1,
+    "level": "additional",
+    "displaycondition": [
+      { "type": "maxplayers", "value": 2 }
+    ],
+    "startcondition": {
+      "1": [],
+      "2": [
+        { "type": "maxplayers", "value": 2, "message": "The half deck is for 2 players only." }
+      ]
+    }
+  }
 }
