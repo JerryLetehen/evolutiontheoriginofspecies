@@ -780,13 +780,22 @@ function turnAngles(look) {
 // Cut the bottom of the card, from `fromHeight` to `toHeight` (pixels of the full card height). The cut is on the
 // two faces, so it turns with the card. A cut on the outer box would stay still while the card turns in 3D, and it
 // would clip the parts that come closer to the viewer. `hold` (0 to 1) is the share of the flight before the cut moves.
+// Only the bottom edge cuts. The other three edges are pushed far out (-100%), because a bottom trait turns its picture
+// by 180 degrees on the way, and while it turns its corners reach outside the face box. A square edge there is a mask.
+// A card that starts full (no cut) keeps its bottom edge out too, until the cut is needed.
 function cutAnimations(ghost, fullHeight, fromHeight, toHeight, timing, hold = 0) {
-    const clip = (h) => `inset(0 0 ${Math.max(fullHeight - h, 0)}px 0)`;
-    const frames = [
-        { clipPath: clip(fromHeight), offset: 0 },
-        { clipPath: clip(fromHeight), offset: hold },
-        { clipPath: clip(toHeight), offset: 1 },
-    ];
+    const clip = (bottom) => `inset(-100% -100% ${bottom} -100%)`;
+    const cut = (h) => `${Math.max(fullHeight - h, 0)}px`;
+    const frames = fromHeight >= fullHeight
+        ? [
+            { clipPath: clip('-100%'), offset: 0 },
+            { clipPath: clip('0px'), offset: Math.max(hold, 0.2) },
+            { clipPath: clip(cut(toHeight)), offset: 1 },
+        ]
+        : [
+            { clipPath: clip(cut(fromHeight)), offset: 0 },
+            { clipPath: clip(cut(toHeight)), offset: 1 },
+        ];
     return Array.from(ghost.inner.children).map((face) => face.animate(frames, timing));
 }
 
