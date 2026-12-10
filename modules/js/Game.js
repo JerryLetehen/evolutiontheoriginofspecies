@@ -780,11 +780,12 @@ function turnAngles(look) {
 // Cut the bottom of the card, from `fromHeight` to `toHeight` (pixels of the full card height). The cut is on the
 // two faces, so it turns with the card. A cut on the outer box would stay still while the card turns in 3D, and it
 // would clip the parts that come closer to the viewer. `hold` (0 to 1) is the share of the flight before the cut moves.
-// Only the bottom edge cuts. The other three edges are pushed far out (-100%), because a bottom trait turns its picture
-// by 180 degrees on the way, and while it turns its corners reach outside the face box. A square edge there is a mask.
+// Only one edge cuts (the bottom, or the top when `fromTop`). The other three edges are pushed far out (-100%), so the
+// turning card is not masked by a square.
 // A card that starts full (no cut) keeps its bottom edge out too, until the cut is needed.
-function cutAnimations(ghost, fullHeight, fromHeight, toHeight, timing, hold = 0) {
-    const clip = (bottom) => `inset(-100% -100% ${bottom} -100%)`;
+function cutAnimations(ghost, fullHeight, fromHeight, toHeight, timing, hold = 0, fromTop = false) {
+    // `fromTop`: the card ends turned 180 degrees, so the strip that stays is the bottom of the picture.
+    const clip = (edge) => (fromTop ? `inset(${edge} -100% -100% -100%)` : `inset(-100% -100% ${edge} -100%)`);
     const cut = (h) => `${Math.max(fullHeight - h, 0)}px`;
     const frames = fromHeight >= fullHeight
         ? [
@@ -832,21 +833,21 @@ class CardFlights {
         const pile = this.root.querySelector(`[data-player-id="${card.playerId}"] .evo-pile-hand .evo-pile-stack`);
         return pile === null ? null : { rect: pile.getBoundingClientRect(), type: card.cardType ?? null, mine: false };
     }
-    // Keyframes of the ghost box. The animal ends on its side: it turns 90 degrees left around its center and
-    // shrinks until it is as wide as an upright card (same as the CSS of .evo-animal). Other cards just move.
-    path(onSide, from, to, width, height, scale) {
-        if (!onSide) {
-            return [
-                { transform: `translate(${from.left}px, ${from.top}px) scale(${scale})` },
-                { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
-            ];
-        }
-        const center = (r) => [r.left + r.width / 2 - width / 2, r.top + r.height / 2 - height / 2];
-        const [fx, fy] = center(from);
-        const [tx, ty] = center(to);
+    // Keyframes of the ghost box: move, rotate and scale together, from the start to the end, around the center of the card.
+    // The animal ends on its side (turned 90 degrees left, as wide as an upright card). A bottom trait ends turned 180
+    // degrees, so its bottom trait is at the top. Other cards do not turn.
+    path(card, from, to, width, height, scale) {
+        const onSide = card.kind === 'animal';
+        // The animal box is its own end shape. A trait or pairwise box is a strip of the full card: the full card
+        // lies at the top of that box, and the cut hides the rest.
+        const toCenterY = onSide ? to.top + to.height / 2 : to.top + height / 2;
+        const [fx, fy] = [from.left + from.width / 2 - width / 2, from.top + from.height / 2 - height / 2];
+        const [tx, ty] = [to.left + width / 2 - width / 2, toCenterY - height / 2];
+        const angle = onSide ? -90 : (card.face === 'bottom' ? 180 : 0);
+        const endScale = onSide ? width / height : 1;
         return [
             { transformOrigin: '50% 50%', transform: `translate(${fx}px, ${fy}px) rotate(0deg) scale(${scale})` },
-            { transformOrigin: '50% 50%', transform: `translate(${tx}px, ${ty}px) rotate(-90deg) scale(${width / height})` },
+            { transformOrigin: '50% 50%', transform: `translate(${tx}px, ${ty}px) rotate(${angle}deg) scale(${endScale})` },
         ];
     }
     target(card) {
@@ -880,22 +881,21 @@ class CardFlights {
         this.motion.layer().appendChild(ghost.el);
         const timing = { duration: ANIMATION_MS.cardFlight, easing: 'ease-in-out', fill: 'forwards' };
         const animations = [
-            ghost.el.animate(this.path(card.kind === 'animal', source.rect, to, width, height, scale), timing),
+            ghost.el.animate(this.path(card, source.rect, to, width, height, scale), timing),
             ghost.inner.animate([
                 { transform: `rotateY(${from}deg)` },
                 { transform: `rotateY(${until}deg)` },
             ], timing),
         ];
+        // A pairwise card is a strip in its lane. A trait ends as a strip under a shorter animal card (cut in the last
+        // 40%). The card is turned 180 degrees at the end when it is a bottom trait, so the strip is the bottom of the
+        // card picture: the cut comes from the top edge then.
+        const turned = card.face === 'bottom';
         if (card.kind === 'link') {
-            // A pairwise card is a strip in its lane: the flying card is cut down to the strip on the way.
-            animations.push(...cutAnimations(ghost, height, height, to.height, timing));
+            animations.push(...cutAnimations(ghost, height, height, to.height, timing, 0, turned));
         }
         if (card.kind === 'trait') {
-            // The trait ends as a strip under a shorter animal card. It is cut down in the last part of the flight.
-            animations.push(...cutAnimations(ghost, height, height, to.height, timing, 0.6));
-        }
-        if (card.kind !== 'animal' && card.face === 'bottom') {
-            animations.push(ghost.art.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }], timing));
+            animations.push(...cutAnimations(ghost, height, height, to.height, timing, 0.6, turned));
         }
         // A trait card flies as a whole card and lands under the animal (and under its older trait cards).
         const covers = card.kind === 'trait' ? this.coversOf(target) : [];

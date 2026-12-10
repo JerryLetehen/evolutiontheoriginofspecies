@@ -56,11 +56,12 @@ export function turnAngles(look: GhostLook): [number, number] {
 // Cut the bottom of the card, from `fromHeight` to `toHeight` (pixels of the full card height). The cut is on the
 // two faces, so it turns with the card. A cut on the outer box would stay still while the card turns in 3D, and it
 // would clip the parts that come closer to the viewer. `hold` (0 to 1) is the share of the flight before the cut moves.
-// Only the bottom edge cuts. The other three edges are pushed far out (-100%), because a bottom trait turns its picture
-// by 180 degrees on the way, and while it turns its corners reach outside the face box. A square edge there is a mask.
+// Only one edge cuts (the bottom, or the top when `fromTop`). The other three edges are pushed far out (-100%), so the
+// turning card is not masked by a square.
 // A card that starts full (no cut) keeps its bottom edge out too, until the cut is needed.
-export function cutAnimations(ghost: Ghost, fullHeight: number, fromHeight: number, toHeight: number, timing: KeyframeAnimationOptions, hold = 0): Animation[] {
-    const clip = (bottom: string): string => `inset(-100% -100% ${bottom} -100%)`;
+export function cutAnimations(ghost: Ghost, fullHeight: number, fromHeight: number, toHeight: number, timing: KeyframeAnimationOptions, hold = 0, fromTop = false): Animation[] {
+    // `fromTop`: the card ends turned 180 degrees, so the strip that stays is the bottom of the picture.
+    const clip = (edge: string): string => (fromTop ? `inset(${edge} -100% -100% -100%)` : `inset(-100% -100% ${edge} -100%)`);
     const cut = (h: number): string => `${Math.max(fullHeight - h, 0)}px`;
     const frames: Keyframe[] = fromHeight >= fullHeight
         ? [
