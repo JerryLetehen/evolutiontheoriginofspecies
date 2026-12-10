@@ -1,4 +1,5 @@
 import { ANIMATION_MS } from './AnimationTimings';
+import { EASING } from './Easings';
 import { logicalRect } from './Rects';
 import { create } from './dom';
 import { Motion } from './Motion';
@@ -101,7 +102,7 @@ export class AttackArrow {
         }
         this.pending = el.animate(
             [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
-            { duration: ANIMATION_MS.attackDraw, easing: 'ease-out' },
+            { duration: ANIMATION_MS.attackDraw, easing: EASING.attackDraw },
         ).finished.then(() => {
             this.shownAt = performance.now();
         });
@@ -118,7 +119,7 @@ export class AttackArrow {
                 { transform: from.transform, width: `${from.width}px` },
                 { transform: geometry.transform, width: `${geometry.width}px` },
             ],
-            { duration: ANIMATION_MS.attackRetarget, easing: 'ease-in-out' },
+            { duration: ANIMATION_MS.attackRetarget, easing: EASING.attackRetarget },
         ).finished;
     }
 

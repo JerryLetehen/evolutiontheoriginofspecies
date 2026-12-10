@@ -1,4 +1,5 @@
 import { ANIMATION_MS } from './AnimationTimings';
+import { EASING } from './Easings';
 import { Motion } from './Motion';
 
 // Pips of a die face on a 3 x 3 grid (cells 0 to 8, row by row).
@@ -61,12 +62,12 @@ export class DiceTray {
             await tray.animate([
                 { opacity: 0, transform: `${base} scale(0.5)` },
                 { opacity: 1, transform: `${base} scale(1)` },
-            ], { duration: ANIMATION_MS.diceAppear, easing: 'ease-out', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.diceAppear, easing: EASING.diceAppear, fill: 'forwards' }).finished;
             await this.motion.wait(ANIMATION_MS.diceHold);
             await tray.animate([
                 { opacity: 1, transform: `${base} scale(1)` },
                 { opacity: 0, transform: `${base} scale(0.5)` },
-            ], { duration: ANIMATION_MS.diceVanish, easing: 'ease-in', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.diceVanish, easing: EASING.diceVanish, fill: 'forwards' }).finished;
         } finally {
             tray.remove();
         }

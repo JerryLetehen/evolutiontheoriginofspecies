@@ -1,4 +1,5 @@
 import { ANIMATION_MS } from './AnimationTimings';
+import { EASING } from './Easings';
 import { Motion } from './Motion';
 import { logicalRect } from './Rects';
 
@@ -151,7 +152,7 @@ export class LayoutSlide {
             // `add` keeps a transform that the style already has (a selected card is lifted).
             this.running.push(el.animate(
                 [{ transform: `translate(${own.dx}px, ${own.dy}px)` }, { transform: 'translate(0px, 0px)' }],
-                { duration: ANIMATION_MS.rowSlide, easing: 'ease-in-out', composite: 'add' },
+                { duration: ANIMATION_MS.rowSlide, easing: EASING.rowSlide, composite: 'add' },
             ));
             const seat = el.closest<HTMLElement>('.evo-player');
             if (seat !== null && seat !== el) {
@@ -174,7 +175,7 @@ export class LayoutSlide {
         if (before.spots.size > 0 && Math.abs(height - before.height) > MIN_MOVE) {
             this.running.push(this.root.animate(
                 [{ height: `${before.height}px` }, { height: `${height}px` }],
-                { duration: ANIMATION_MS.rowSlide, easing: 'ease-in-out' },
+                { duration: ANIMATION_MS.rowSlide, easing: EASING.rowSlide },
             ));
         }
     }

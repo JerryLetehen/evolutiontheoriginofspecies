@@ -1,4 +1,5 @@
 import { ANIMATION_MS } from './AnimationTimings';
+import { EASING } from './Easings';
 import { CardArt } from './CardArt';
 import { Flight } from './CardFlights';
 import { buildGhost, cutAnimations, GhostLook, turnAngles } from './GhostCard';
@@ -195,7 +196,7 @@ export class DeathFlights {
         const startHeight = leaver.onSide === true ? height : leaver.visibleHeight;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;
-        const timing: KeyframeAnimationOptions = { duration: ANIMATION_MS.deathFlight, delay, easing: 'ease-in-out', fill: 'both' };
+        const timing: KeyframeAnimationOptions = { duration: ANIMATION_MS.deathFlight, delay, easing: EASING.deathFlight, fill: 'both' };
         this.motion.layer().appendChild(ghost.el);
         const animations: Animation[] = [
             ghost.el.animate(leaver.onSide === true ? this.sideKeyframes(leaver.rect, pile.rect, width, height, scale) : [

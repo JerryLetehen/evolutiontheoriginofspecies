@@ -1,4 +1,5 @@
 import { ANIMATION_MS } from './AnimationTimings';
+import { EASING } from './Easings';
 import { CardArt } from './CardArt';
 import { buildGhost, cutAnimations, GhostLook, turnAngles } from './GhostCard';
 import { Motion } from './Motion';
@@ -107,7 +108,7 @@ export class CardFlights {
 
         target.classList.add(HIDDEN);
         this.motion.layer().appendChild(ghost.el);
-        const timing: KeyframeAnimationOptions = { duration: ANIMATION_MS.cardFlight, easing: 'ease-in-out', fill: 'forwards' };
+        const timing: KeyframeAnimationOptions = { duration: ANIMATION_MS.cardFlight, easing: EASING.cardFlight, fill: 'forwards' };
         const animations: Animation[] = [
             ghost.el.animate(this.path(card, source.rect, to, width, height, scale), timing),
             ghost.inner.animate([

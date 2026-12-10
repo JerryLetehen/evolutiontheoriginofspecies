@@ -1,4 +1,5 @@
 import { ANIMATION_MS } from './AnimationTimings';
+import { EASING } from './Easings';
 import { CardArt } from './CardArt';
 import { buildGhost, GhostLook, turnAngles } from './GhostCard';
 import { Motion } from './Motion';
@@ -136,7 +137,7 @@ export class DealFlights {
         const ghost = buildGhost(look, width, height);
         const [from, until] = turnAngles(look);
         const scale = deal.deck.width / width;
-        const timing: KeyframeAnimationOptions = { duration: ANIMATION_MS.dealFlight, easing: 'ease-in-out', fill: 'forwards' };
+        const timing: KeyframeAnimationOptions = { duration: ANIMATION_MS.dealFlight, easing: EASING.dealFlight, fill: 'forwards' };
         this.motion.layer().appendChild(ghost.el);
         try {
             await Promise.all([

@@ -1,4 +1,5 @@
 import { ANIMATION_MS } from './AnimationTimings';
+import { EASING } from './Easings';
 import { CardArt } from './CardArt';
 import { Flight } from './CardFlights';
 import { Motion } from './Motion';
@@ -44,7 +45,7 @@ export class TokenFlights {
                 const step = Math.min(ANIMATION_MS.bankPopStep, ANIMATION_MS.bankPopTotal / Math.max(1, added.length));
                 await Promise.all(added.map((token, i) => token.animate(
                     [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
-                    { duration: ANIMATION_MS.bankPop, delay: i * step, easing: 'ease-out', fill: 'both' },
+                    { duration: ANIMATION_MS.bankPop, delay: i * step, easing: EASING.bankPop, fill: 'both' },
                 ).finished));
             },
         };
@@ -93,7 +94,7 @@ export class TokenFlights {
                 { transform: `translate(${from.left}px, ${from.top}px) scale(1)`, opacity: 1 },
                 { transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 1, offset: 0.7 },
                 { transform: `translate(${x}px, ${y}px) scale(0.6)`, opacity: 0 },
-            ], { duration: ANIMATION_MS.grazingFlight, easing: 'ease-in-out', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.grazingFlight, easing: EASING.grazingFlight, fill: 'forwards' }).finished;
         } finally {
             ghost.remove();
         }
@@ -159,7 +160,7 @@ export class TokenFlights {
                 { transform: `translate(${from.left}px, ${from.top}px) scale(${scale})` },
                 { transform: `translate(${midX}px, ${midY}px) scale(1.25)`, offset: 0.5 },
                 { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
-            ], { duration: ANIMATION_MS.tokenFlight, easing: 'ease-in-out', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.tokenFlight, easing: EASING.tokenFlight, fill: 'forwards' }).finished;
         } finally {
             ghost.remove();
         }

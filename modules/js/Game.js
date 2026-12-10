@@ -745,6 +745,41 @@ const ANIMATION_MS = {
     dealGap: t(200),
 };
 
+// Easings from https://easings.net, as CSS values. Bounce and elastic have no cubic-bezier, so they are not here.
+// The overshoot ones (Back) go past the end: do not use them for a cut (clip-path).
+// @see docs/spec/11-frontend.md ("Animations")
+const EASINGS = {
+    linear: 'linear',
+    easeInSine: 'cubic-bezier(0.12, 0, 0.39, 0)',
+    easeOutSine: 'cubic-bezier(0.61, 1, 0.88, 1)',
+    easeInOutSine: 'cubic-bezier(0.37, 0, 0.63, 1)',
+    easeInCubic: 'cubic-bezier(0.32, 0, 0.67, 0)',
+    easeOutCubic: 'cubic-bezier(0.33, 1, 0.68, 1)',
+    easeInOutCubic: 'cubic-bezier(0.65, 0, 0.35, 1)',
+    easeInQuint: 'cubic-bezier(0.64, 0, 0.78, 0)',
+    easeOutQuint: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    easeInOutQuint: 'cubic-bezier(0.83, 0, 0.17, 1)',
+    easeOutExpo: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    easeInOutExpo: 'cubic-bezier(0.87, 0, 0.13, 1)',
+    easeOutBack: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+    easeInOutBack: 'cubic-bezier(0.68, -0.6, 0.32, 1.6)',
+};
+// The easing of each animation, in one place. Change a name, then run `npm run build:ts`.
+// The names of the animations are the same as in ANIMATION_MS (AnimationTimings.ts).
+const EASING = {
+    diceAppear: EASINGS.easeInOutCubic,
+    diceVanish: EASINGS.easeInOutCubic,
+    cardFlight: EASINGS.easeInOutCubic,
+    tokenFlight: EASINGS.easeInOutCubic,
+    grazingFlight: EASINGS.easeInOutCubic,
+    bankPop: EASINGS.easeInOutCubic,
+    deathFlight: EASINGS.easeInOutCubic,
+    rowSlide: EASINGS.easeInOutCubic,
+    attackDraw: EASINGS.easeInOutCubic,
+    attackRetarget: EASINGS.easeInOutCubic,
+    dealFlight: EASINGS.easeInOutCubic,
+};
+
 // A card that flies. It has two faces, so it can turn over on the way.
 // @see docs/spec/11-frontend.md ("Animations")
 function buildGhost(look, width, height) {
@@ -879,7 +914,7 @@ class CardFlights {
         const scale = source.rect.width / width;
         target.classList.add(HIDDEN$4);
         this.motion.layer().appendChild(ghost.el);
-        const timing = { duration: ANIMATION_MS.cardFlight, easing: 'ease-in-out', fill: 'forwards' };
+        const timing = { duration: ANIMATION_MS.cardFlight, easing: EASING.cardFlight, fill: 'forwards' };
         const animations = [
             ghost.el.animate(this.path(card, source.rect, to, width, height, scale), timing),
             ghost.inner.animate([
@@ -1054,7 +1089,7 @@ class DealFlights {
         const ghost = buildGhost(look, width, height);
         const [from, until] = turnAngles(look);
         const scale = deal.deck.width / width;
-        const timing = { duration: ANIMATION_MS.dealFlight, easing: 'ease-in-out', fill: 'forwards' };
+        const timing = { duration: ANIMATION_MS.dealFlight, easing: EASING.dealFlight, fill: 'forwards' };
         this.motion.layer().appendChild(ghost.el);
         try {
             await Promise.all([
@@ -1264,7 +1299,7 @@ class DeathFlights {
         const startHeight = leaver.onSide === true ? height : leaver.visibleHeight;
         const [from, until] = turnAngles(look);
         const scale = pile.rect.width / width;
-        const timing = { duration: ANIMATION_MS.deathFlight, delay, easing: 'ease-in-out', fill: 'both' };
+        const timing = { duration: ANIMATION_MS.deathFlight, delay, easing: EASING.deathFlight, fill: 'both' };
         this.motion.layer().appendChild(ghost.el);
         const animations = [
             ghost.el.animate(leaver.onSide === true ? this.sideKeyframes(leaver.rect, pile.rect, width, height, scale) : [
@@ -1344,12 +1379,12 @@ class DiceTray {
             await tray.animate([
                 { opacity: 0, transform: `${base} scale(0.5)` },
                 { opacity: 1, transform: `${base} scale(1)` },
-            ], { duration: ANIMATION_MS.diceAppear, easing: 'ease-out', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.diceAppear, easing: EASING.diceAppear, fill: 'forwards' }).finished;
             await this.motion.wait(ANIMATION_MS.diceHold);
             await tray.animate([
                 { opacity: 1, transform: `${base} scale(1)` },
                 { opacity: 0, transform: `${base} scale(0.5)` },
-            ], { duration: ANIMATION_MS.diceVanish, easing: 'ease-in', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.diceVanish, easing: EASING.diceVanish, fill: 'forwards' }).finished;
         }
         finally {
             tray.remove();
@@ -1434,7 +1469,7 @@ class TokenFlights {
             run: async () => {
                 const added = this.bankTokens().filter((t) => !before.has(t));
                 const step = Math.min(ANIMATION_MS.bankPopStep, ANIMATION_MS.bankPopTotal / Math.max(1, added.length));
-                await Promise.all(added.map((token, i) => token.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: ANIMATION_MS.bankPop, delay: i * step, easing: 'ease-out', fill: 'both' }).finished));
+                await Promise.all(added.map((token, i) => token.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: ANIMATION_MS.bankPop, delay: i * step, easing: EASING.bankPop, fill: 'both' }).finished));
             },
         };
     }
@@ -1479,7 +1514,7 @@ class TokenFlights {
                 { transform: `translate(${from.left}px, ${from.top}px) scale(1)`, opacity: 1 },
                 { transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 1, offset: 0.7 },
                 { transform: `translate(${x}px, ${y}px) scale(0.6)`, opacity: 0 },
-            ], { duration: ANIMATION_MS.grazingFlight, easing: 'ease-in-out', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.grazingFlight, easing: EASING.grazingFlight, fill: 'forwards' }).finished;
         }
         finally {
             ghost.remove();
@@ -1543,7 +1578,7 @@ class TokenFlights {
                 { transform: `translate(${from.left}px, ${from.top}px) scale(${scale})` },
                 { transform: `translate(${midX}px, ${midY}px) scale(1.25)`, offset: 0.5 },
                 { transform: `translate(${to.left}px, ${to.top}px) scale(1)` },
-            ], { duration: ANIMATION_MS.tokenFlight, easing: 'ease-in-out', fill: 'forwards' }).finished;
+            ], { duration: ANIMATION_MS.tokenFlight, easing: EASING.tokenFlight, fill: 'forwards' }).finished;
         }
         finally {
             ghost.remove();
@@ -1739,7 +1774,7 @@ class AttackArrow {
         if (!this.motion.enabled()) {
             return;
         }
-        this.pending = el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: ANIMATION_MS.attackDraw, easing: 'ease-out' }).finished.then(() => {
+        this.pending = el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: ANIMATION_MS.attackDraw, easing: EASING.attackDraw }).finished.then(() => {
             this.shownAt = performance.now();
         });
     }
@@ -1752,7 +1787,7 @@ class AttackArrow {
         this.pending = el.animate([
             { transform: from.transform, width: `${from.width}px` },
             { transform: geometry.transform, width: `${geometry.width}px` },
-        ], { duration: ANIMATION_MS.attackRetarget, easing: 'ease-in-out' }).finished;
+        ], { duration: ANIMATION_MS.attackRetarget, easing: EASING.attackRetarget }).finished;
     }
     leave() {
         const el = this.el;
@@ -2576,7 +2611,7 @@ class LayoutSlide {
                 return;
             }
             // `add` keeps a transform that the style already has (a selected card is lifted).
-            this.running.push(el.animate([{ transform: `translate(${own.dx}px, ${own.dy}px)` }, { transform: 'translate(0px, 0px)' }], { duration: ANIMATION_MS.rowSlide, easing: 'ease-in-out', composite: 'add' }));
+            this.running.push(el.animate([{ transform: `translate(${own.dx}px, ${own.dy}px)` }, { transform: 'translate(0px, 0px)' }], { duration: ANIMATION_MS.rowSlide, easing: EASING.rowSlide, composite: 'add' }));
             const seat = el.closest('.evo-player');
             if (seat !== null && seat !== el) {
                 movedSeats.add(seat);
@@ -2591,7 +2626,7 @@ class LayoutSlide {
         // The table grows or shrinks smoothly, so the page below it does not jump.
         const height = logicalRect(this.root).height;
         if (before.spots.size > 0 && Math.abs(height - before.height) > MIN_MOVE) {
-            this.running.push(this.root.animate([{ height: `${before.height}px` }, { height: `${height}px` }], { duration: ANIMATION_MS.rowSlide, easing: 'ease-in-out' }));
+            this.running.push(this.root.animate([{ height: `${before.height}px` }, { height: `${height}px` }], { duration: ANIMATION_MS.rowSlide, easing: EASING.rowSlide }));
         }
     }
 }
