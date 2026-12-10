@@ -802,7 +802,7 @@ function cutAnimations(ghost, fullHeight, fromHeight, toHeight, timing, hold = 0
 
 // Photo of the table's card shape (art is 726 x 1063 px).
 const CARD_RATIO$2 = 1063 / 726;
-const HIDDEN$3 = 'evo-flight-hidden';
+const HIDDEN$4 = 'evo-flight-hidden';
 const NO_FLIGHT$2 = { run: () => Promise.resolve() };
 // A played card flies from my hand card, or from the other player's hand pile, to where it lands.
 // Use: `prepare` before the scene changes, then change the scene, then `await run()`.
@@ -877,7 +877,7 @@ class CardFlights {
         const ghost = buildGhost(this.look(card, source.type, source.mine), width, height);
         const [from, until] = turnAngles(this.look(card, source.type, source.mine));
         const scale = source.rect.width / width;
-        target.classList.add(HIDDEN$3);
+        target.classList.add(HIDDEN$4);
         this.motion.layer().appendChild(ghost.el);
         const timing = { duration: ANIMATION_MS.cardFlight, easing: 'ease-in-out', fill: 'forwards' };
         const animations = [
@@ -904,7 +904,7 @@ class CardFlights {
             await Promise.all(animations.map((a) => a.finished));
         }
         finally {
-            target.classList.remove(HIDDEN$3);
+            target.classList.remove(HIDDEN$4);
             ghost.el.remove();
             covers.forEach((el) => el.remove());
         }
@@ -924,7 +924,7 @@ class CardFlights {
         return above.map((el) => {
             const rect = el.getBoundingClientRect();
             const copy = el.cloneNode(true);
-            copy.classList.remove(HIDDEN$3);
+            copy.classList.remove(HIDDEN$4);
             copy.style.position = 'absolute';
             copy.style.margin = '0';
             copy.style.transform = 'none';
@@ -940,7 +940,7 @@ class CardFlights {
 }
 
 const CARD_RATIO$1 = 1063 / 726;
-const HIDDEN$2 = 'evo-flight-hidden';
+const HIDDEN$3 = 'evo-flight-hidden';
 // Dealing is one action: the cards of every player leave the deck at the same time. My cards fly to
 // my hand and turn face up. The cards of the other players fly face down to their hand piles.
 // The deck number and the hand pile numbers change as the cards land.
@@ -1010,7 +1010,7 @@ class DealFlights {
             pileCount.textContent = String(deal.pileBefore);
         }
         if (mine) {
-            targets.forEach((el) => el.classList.add(HIDDEN$2));
+            targets.forEach((el) => el.classList.add(HIDDEN$3));
         }
         let landed = 0;
         try {
@@ -1018,7 +1018,7 @@ class DealFlights {
                 await this.motion.wait(i * ANIMATION_MS.dealGap);
                 await this.flyOne(deal, target, mine);
                 landed += 1;
-                target.classList.remove(HIDDEN$2);
+                target.classList.remove(HIDDEN$3);
                 this.deckShown = Math.max(this.deckFinal, this.deckShown - 1);
                 this.writeDeck(this.deckShown);
                 if (!mine && pileCount !== null) {
@@ -1027,7 +1027,7 @@ class DealFlights {
             }));
         }
         finally {
-            targets.forEach((el) => el.classList.remove(HIDDEN$2));
+            targets.forEach((el) => el.classList.remove(HIDDEN$3));
             if (!mine && pileCount !== null) {
                 pileCount.textContent = String(finalHand);
             }
@@ -1115,7 +1115,7 @@ function applyTableLayout(el) {
 }
 
 const CARD_RATIO = 1063 / 726;
-const HIDDEN$1 = 'evo-flight-hidden';
+const HIDDEN$2 = 'evo-flight-hidden';
 const NO_FLIGHT$1 = { run: () => Promise.resolve() };
 // Dying animals (one, or a whole extinction at once): their cards turn back side up and fly to the
 // owners' discard piles, the count on each pile grows card by card, and the animals that stay slide
@@ -1133,7 +1133,6 @@ class DeathFlights {
             return NO_FLIGHT$1;
         }
         const groups = new Map();
-        const neighbors = new Map();
         const rows = new Set();
         const seenLinks = new Set();
         for (const death of deaths) {
@@ -1159,15 +1158,6 @@ class DeathFlights {
             const cardRect = card.getBoundingClientRect();
             group.leavers.push({ rect: cardRect, visibleHeight: cardRect.height, type: null, face: 'top', strip: false, onSide: true });
             groups.set(death.ownerId, group);
-            [...(stack.parentElement?.children ?? [])].forEach((el) => {
-                if (el instanceof HTMLElement && !neighbors.has(el)) {
-                    neighbors.set(el, el.getBoundingClientRect());
-                }
-            });
-            // The name label and the piles stand beside the animals in one centered group. They move too.
-            stack.closest('.evo-player')?.querySelectorAll('.evo-piles, .evo-player-head').forEach((el) => {
-                neighbors.set(el, el.getBoundingClientRect());
-            });
             const rowInner = stack.closest('.evo-row-inner');
             if (rowInner !== null) {
                 rows.add(rowInner);
@@ -1176,7 +1166,7 @@ class DeathFlights {
         if (groups.size === 0) {
             return NO_FLIGHT$1;
         }
-        return { run: () => this.fly(groups, neighbors, rows) };
+        return { run: () => this.fly(groups, rows) };
     }
     // One trait card of a living animal goes to the discard pile (Tail Loss). The trait cards of the animal
     // that stay slide to their new places.
@@ -1191,13 +1181,7 @@ class DeathFlights {
             return NO_FLIGHT$1;
         }
         const group = { leavers: [this.leaver(el)], countBefore: Number(pile.count.textContent) || 0 };
-        const neighbors = new Map();
-        stack.querySelectorAll('.evo-trait').forEach((other) => {
-            if (other !== el) {
-                neighbors.set(other, other.getBoundingClientRect());
-            }
-        });
-        return { run: () => this.fly(new Map([[ownerId, group]]), neighbors, new Set()) };
+        return { run: () => this.fly(new Map([[ownerId, group]]), new Set()) };
     }
     leaver(el) {
         const rect = el.getBoundingClientRect();
@@ -1216,17 +1200,17 @@ class DeathFlights {
         const count = stack?.querySelector('.evo-pile-count') ?? null;
         return stack === null || count === null ? null : { rect: stack.getBoundingClientRect(), count };
     }
-    async fly(groups, neighbors, rows) {
+    async fly(groups, rows) {
         // Link lines are measured for the final rows, so they stay hidden while the rows close up.
         const lines = [...rows].flatMap((row) => [...row.querySelectorAll('.evo-lanes, .evo-link-lines')]);
-        lines.forEach((el) => el.classList.add(HIDDEN$1));
+        lines.forEach((el) => el.classList.add(HIDDEN$2));
         // Read where the piles are NOW, before the slide starts. The group around a pile moved when the row
         // got narrower, and the slide moves it from its old place to this one. A pile read after the slide
         // started would be read at its old place (the start of the slide), and the cards would miss it.
         const piles = new Map();
         groups.forEach((_group, ownerId) => piles.set(ownerId, this.pile(ownerId)));
         const finals = new Map();
-        const flights = [this.slide(neighbors)];
+        const flights = [];
         groups.forEach((group, ownerId) => {
             const pile = piles.get(ownerId) ?? null;
             if (pile === null) {
@@ -1252,24 +1236,8 @@ class DeathFlights {
             finals.forEach((text, count) => {
                 count.textContent = text;
             });
-            lines.forEach((el) => el.classList.remove(HIDDEN$1));
+            lines.forEach((el) => el.classList.remove(HIDDEN$2));
         }
-    }
-    // The animals that stay move smoothly from their old place to their new one.
-    async slide(neighbors) {
-        const moves = [];
-        neighbors.forEach((before, el) => {
-            if (!el.isConnected) {
-                return;
-            }
-            const now = el.getBoundingClientRect();
-            const dx = before.left - now.left;
-            const dy = before.top - now.top;
-            if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
-                moves.push(el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: ANIMATION_MS.rowSlide, easing: 'ease-in-out' }).finished);
-            }
-        });
-        await Promise.all(moves);
     }
     // The animal card starts on its side (turned 90 degrees left, as wide as an upright card) and turns upright.
     sideKeyframes(from, to, width, height, scale) {
@@ -1440,7 +1408,7 @@ function logicalRect(el) {
     return reader(el);
 }
 
-const HIDDEN = 'evo-flight-hidden';
+const HIDDEN$1 = 'evo-flight-hidden';
 const NO_FLIGHT = { run: () => Promise.resolve() };
 function kindOf(token) {
     return token.classList.contains('evo-token-fat') ? 'fat' : token.classList.contains('evo-token-blue') ? 'blue' : 'red';
@@ -1548,15 +1516,15 @@ class TokenFlights {
         const added = this.tokensIn(stack)
             .filter((t) => !before.has(t))
             .sort((a, b) => ORDER.indexOf(kindOf(a)) - ORDER.indexOf(kindOf(b)));
-        added.forEach((t) => t.classList.add(HIDDEN));
+        added.forEach((t) => t.classList.add(HIDDEN$1));
         try {
             for (const token of added) {
                 await this.flyOne(token, from);
-                token.classList.remove(HIDDEN);
+                token.classList.remove(HIDDEN$1);
             }
         }
         finally {
-            added.forEach((t) => t.classList.remove(HIDDEN));
+            added.forEach((t) => t.classList.remove(HIDDEN$1));
         }
     }
     async flyOne(token, from) {
@@ -2486,6 +2454,148 @@ function findDrift(live, input, art) {
     return null;
 }
 
+// The parts of the table that slide from their old place to their new one when the scene changes.
+// A part is a unit with its own id, so it can be found again after the scene is rebuilt.
+const TRACKED = [
+    '.evo-player',
+    '.evo-player-head',
+    '.evo-piles',
+    '.evo-animal-stack',
+    '.evo-trait:not(.evo-link-strip)[data-trait-card-id]',
+    '.evo-link-strip[data-link-card-id]',
+    '.evo-center',
+    '.evo-hand-area',
+    '.evo-card[data-card-id]',
+].join(',');
+const HIDDEN = 'evo-flight-hidden';
+// A move smaller than this (in px) is not worth an animation.
+const MIN_MOVE = 0.5;
+const NO_SLIDE = { play: () => undefined };
+// Everything on the table glides to its new place when the scene changes, so nothing jumps (owner, 2026-12-10).
+// Use: `capture` before the scene changes, change the scene, then `play`. `play` only schedules the slide for the end
+// of the current task. The flights read where their targets are during that task, so they read the final places.
+// A part inside another moving part is moved by the difference only, so it is not moved twice.
+// @see docs/spec/11-frontend.md ("Layout slide")
+class LayoutSlide {
+    constructor(root, motion) {
+        this.root = root;
+        this.motion = motion;
+        this.running = [];
+        this.pending = null;
+    }
+    capture() {
+        // Where things are now includes a slide that is still running: a new slide starts from there.
+        const spots = this.measure();
+        const height = logicalRect(this.root).height;
+        this.running.forEach((a) => a.cancel());
+        this.running = [];
+        if (!this.motion.enabled()) {
+            this.pending = null;
+            return NO_SLIDE;
+        }
+        if (this.pending !== null) {
+            // Two changes in one task: the slide starts from the first old places.
+            return NO_SLIDE;
+        }
+        const before = { spots, height };
+        this.pending = before;
+        return { play: () => queueMicrotask(() => this.run(before)) };
+    }
+    measure() {
+        const spots = new Map();
+        this.root.querySelectorAll(TRACKED).forEach((el) => {
+            const key = LayoutSlide.keyOf(el);
+            if (key !== null) {
+                spots.set(key, { el, rect: logicalRect(el) });
+            }
+        });
+        return spots;
+    }
+    static keyOf(el) {
+        const seat = el.closest('.evo-player')?.dataset.playerId;
+        if (el.classList.contains('evo-player')) {
+            return `player:${seat}`;
+        }
+        if (el.classList.contains('evo-player-head')) {
+            return `head:${seat}`;
+        }
+        if (el.classList.contains('evo-piles')) {
+            return `piles:${seat}`;
+        }
+        if (el.classList.contains('evo-animal-stack')) {
+            const id = el.querySelector('.evo-animal')?.dataset.animalId;
+            return id === undefined ? null : `animal:${id}`;
+        }
+        if (el.classList.contains('evo-link-strip')) {
+            return `link:${el.dataset.linkCardId}`;
+        }
+        if (el.classList.contains('evo-trait')) {
+            return `trait:${el.dataset.traitCardId}`;
+        }
+        if (el.classList.contains('evo-center')) {
+            return 'center';
+        }
+        if (el.classList.contains('evo-hand-area')) {
+            return 'hand';
+        }
+        return el.dataset.cardId === undefined ? null : `card:${el.dataset.cardId}`;
+    }
+    run(before) {
+        if (this.pending === before) {
+            this.pending = null;
+        }
+        // A target that a flight hides lands by itself. Its animal stack stays where it is.
+        const frozen = new Set();
+        this.root.querySelectorAll(`.${HIDDEN}`).forEach((el) => {
+            const stack = el.closest('.evo-animal-stack');
+            if (stack !== null) {
+                frozen.add(stack);
+            }
+        });
+        const isFrozen = (el) => [...frozen].some((stack) => stack.contains(el));
+        // The move of each part in screen units: where it was minus where it is.
+        const moves = new Map();
+        this.measure().forEach((now, key) => {
+            const old = before.spots.get(key);
+            if (old !== undefined && !isFrozen(now.el)) {
+                moves.set(now.el, { dx: old.rect.left - now.rect.left, dy: old.rect.top - now.rect.top });
+            }
+        });
+        const movedSeats = new Set();
+        moves.forEach((move, el) => {
+            // The part moves with its parent part already. It slides by the rest only.
+            let own = move;
+            for (let up = el.parentElement; up !== null; up = up.parentElement) {
+                const parentMove = moves.get(up);
+                if (parentMove !== undefined) {
+                    own = { dx: move.dx - parentMove.dx, dy: move.dy - parentMove.dy };
+                    break;
+                }
+            }
+            if (Math.abs(own.dx) < MIN_MOVE && Math.abs(own.dy) < MIN_MOVE) {
+                return;
+            }
+            // `add` keeps a transform that the style already has (a selected card is lifted).
+            this.running.push(el.animate([{ transform: `translate(${own.dx}px, ${own.dy}px)` }, { transform: 'translate(0px, 0px)' }], { duration: ANIMATION_MS.rowSlide, easing: 'ease-in-out', composite: 'add' }));
+            const seat = el.closest('.evo-player');
+            if (seat !== null && seat !== el) {
+                movedSeats.add(seat);
+            }
+        });
+        // The lines between pairwise cards are drawn for the final places. They fade in when the animals arrive.
+        movedSeats.forEach((seat) => {
+            seat.querySelectorAll('.evo-link-lines').forEach((lines) => {
+                this.running.push(lines.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1, offset: 1 }], { duration: ANIMATION_MS.rowSlide, easing: 'linear' }));
+            });
+        });
+        // The table grows or shrinks smoothly, so the page below it does not jump.
+        const height = logicalRect(this.root).height;
+        if (before.spots.size > 0 && Math.abs(height - before.height) > MIN_MOVE) {
+            this.running.push(this.root.animate([{ height: `${before.height}px` }, { height: `${height}px` }], { duration: ANIMATION_MS.rowSlide, easing: 'ease-in-out' }));
+        }
+    }
+}
+
 // Click handling and the zoom layer around the table scene.
 // @see docs/spec/11-frontend.md
 class TableView {
@@ -2493,6 +2603,7 @@ class TableView {
         this.root = root;
         this.art = art;
         this.scene = new TableScene(root, art, motion);
+        this.slide = new LayoutSlide(root, motion);
         this.zoom = document.createElement('div');
         this.zoom.className = 'evo-zoom';
         this.zoom.hidden = true;
@@ -2531,7 +2642,9 @@ class TableView {
         return this.scene.arrow.settled();
     }
     sync(input) {
+        const slide = this.slide.capture();
         this.scene.sync(input);
+        slide.play();
         if (driftCheckEnabled()) {
             const drift = findDrift(this.root, input, this.art);
             if (drift !== null) {

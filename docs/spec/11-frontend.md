@@ -94,7 +94,8 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - The state change decides the end state. The flight is one generic motion per kind of change (card to place, token to animal, animal leaves). The notification does not choose a special flight for each reason (eaten, poison, extinction).
 - Several tokens from one effect (for example a Cooperation chain) fly one at a time, in order.
 - A card played from a hidden hand flies face down from that player's hand pile and turns on arrival.
-- An animal that leaves a row: the others slide to close the gap.
+- Layout slide (owner, 2026-12-10): nothing on the table jumps. Whenever the scene changes (a card leaves the hand, an animal is added or dies, a trait is added, food moves), every part that has an id slides from its old place to its new one in `rowSlide` (0.6 s). One class does it for all changes: `LayoutSlide` (`src/ts/ui/LayoutSlide.ts`), called from `TableView.sync`. Parts: seats, name labels, pile groups, animal stacks, trait cards, pairwise strips, the center, the hand and its cards. A part inside another moving part moves only by the difference. The lines between pairwise cards fade in when the animals arrive. The table height changes smoothly too. The slide starts at the end of the task that changed the scene, after the flights have read where their targets are. An animal stack that holds a flight target does not slide. No slide when animations are off.
+- An animal that leaves a row: the others slide to close the gap (the same layout slide).
 - Link lines are hidden during a flight and redrawn after it.
 - Owner asked for front-end best practice: small classes per object type, CSS classes for state, CSS variables for sizes, only `transform` and `opacity` animated, animations obey the BGA animation setting and reduced motion.
 - Libraries (changed 2026-12-04, slice 12): our own small code, not `bga-animations`. It uses the browser's `Element.animate` (the same base as `bga-animations`). Reasons: our scene already keeps one element per card, so a flying copy over a fixed layer is simple, and it can be checked offline in Chrome. BGA's libraries stay possible for later. The switch is `bgaAnimationsActive()` plus the system's reduced-motion setting (`Motion.enabled`).
@@ -124,7 +125,7 @@ BGA already shows player panels (name, score). We add per-player counters there:
   - Same switches as slice 12 (animations off, reduced motion).
 - Built in slice 14 (`DeathFlights`, `src/ts/ui`):
   - A dying animal (eaten, poison, extinction): its cards (trait strips, pairwise cards on it, and the animal card) turn back side up and fly to the owner's discard pile. They start 70 ms apart and take 0.5 s each. The count on the pile goes up by one as each card lands.
-  - The animals that stay, the name label and the piles slide to their new places in 0.3 s. Link lines of that row are hidden until the row is closed up.
+  - The animals that stay, the name label and the piles slide to their new places (the layout slide, 0.6 s). Link lines of that row are hidden until the row is closed up.
   - When an animal is eaten, its cards leave first, then the attacker's food flies in.
   - The pile's place is read after the scene changed, because the group around it moves when the row gets narrower. It is read before the slide of the neighbors starts: an element that is sliding reports its old place at the start of the slide, so the cards would aim at the old place and miss the pile (bug found by the owner, 2026-12-04).
   - Rule for every flight: read the target's place from a layout that has no running transform on it, and read all targets before starting any slide.

@@ -1,5 +1,6 @@
 import { CardArt } from './CardArt';
 import { driftCheckEnabled, findDrift } from './DriftCheck';
+import { LayoutSlide } from './LayoutSlide';
 import { Motion } from './Motion';
 import { safeType } from './TableFormat';
 import { TableScene } from './TableScene';
@@ -10,6 +11,7 @@ import { TableHandlers, TableInput } from './TableTypes';
 export class TableView {
     private readonly zoom: HTMLElement;
     private readonly scene: TableScene;
+    private readonly slide: LayoutSlide;
 
     constructor(
         private readonly root: HTMLElement,
@@ -18,6 +20,7 @@ export class TableView {
         handlers: TableHandlers,
     ) {
         this.scene = new TableScene(root, art, motion);
+        this.slide = new LayoutSlide(root, motion);
         this.zoom = document.createElement('div');
         this.zoom.className = 'evo-zoom';
         this.zoom.hidden = true;
@@ -60,7 +63,9 @@ export class TableView {
     }
 
     sync(input: TableInput): void {
+        const slide = this.slide.capture();
         this.scene.sync(input);
+        slide.play();
         if (driftCheckEnabled()) {
             const drift = findDrift(this.root, input, this.art);
             if (drift !== null) {

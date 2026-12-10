@@ -58,7 +58,6 @@ export class DeathFlights {
             return NO_FLIGHT;
         }
         const groups = new Map<number, Group>();
-        const neighbors = new Map<HTMLElement, DOMRect>();
         const rows = new Set<HTMLElement>();
         const seenLinks = new Set<number>();
         for (const death of deaths) {
@@ -85,15 +84,6 @@ export class DeathFlights {
             group.leavers.push({ rect: cardRect, visibleHeight: cardRect.height, type: null, face: 'top', strip: false, onSide: true });
             groups.set(death.ownerId, group);
 
-            [...(stack.parentElement?.children ?? [])].forEach((el) => {
-                if (el instanceof HTMLElement && !neighbors.has(el)) {
-                    neighbors.set(el, el.getBoundingClientRect());
-                }
-            });
-            // The name label and the piles stand beside the animals in one centered group. They move too.
-            stack.closest<HTMLElement>('.evo-player')?.querySelectorAll<HTMLElement>('.evo-piles, .evo-player-head').forEach((el) => {
-                neighbors.set(el, el.getBoundingClientRect());
-            });
             const rowInner = stack.closest<HTMLElement>('.evo-row-inner');
             if (rowInner !== null) {
                 rows.add(rowInner);
@@ -102,7 +92,7 @@ export class DeathFlights {
         if (groups.size === 0) {
             return NO_FLIGHT;
         }
-        return { run: () => this.fly(groups, neighbors, rows) };
+        return { run: () => this.fly(groups, rows) };
     }
 
     // One trait card of a living animal goes to the discard pile (Tail Loss). The trait cards of the animal
@@ -118,13 +108,7 @@ export class DeathFlights {
             return NO_FLIGHT;
         }
         const group: Group = { leavers: [this.leaver(el)], countBefore: Number(pile.count.textContent) || 0 };
-        const neighbors = new Map<HTMLElement, DOMRect>();
-        stack.querySelectorAll<HTMLElement>('.evo-trait').forEach((other) => {
-            if (other !== el) {
-                neighbors.set(other, other.getBoundingClientRect());
-            }
-        });
-        return { run: () => this.fly(new Map([[ownerId, group]]), neighbors, new Set()) };
+        return { run: () => this.fly(new Map([[ownerId, group]]), new Set()) };
     }
 
     private leaver(el: HTMLElement): Leaver {
@@ -146,7 +130,7 @@ export class DeathFlights {
         return stack === null || count === null ? null : { rect: stack.getBoundingClientRect(), count };
     }
 
-    private async fly(groups: Map<number, Group>, neighbors: Map<HTMLElement, DOMRect>, rows: Set<HTMLElement>): Promise<void> {
+    private async fly(groups: Map<number, Group>, rows: Set<HTMLElement>): Promise<void> {
         // Link lines are measured for the final rows, so they stay hidden while the rows close up.
         const lines = [...rows].flatMap((row) => [...row.querySelectorAll<HTMLElement>('.evo-lanes, .evo-link-lines')]);
         lines.forEach((el) => el.classList.add(HIDDEN));
@@ -156,7 +140,7 @@ export class DeathFlights {
         const piles = new Map<number, Pile | null>();
         groups.forEach((_group, ownerId) => piles.set(ownerId, this.pile(ownerId)));
         const finals = new Map<HTMLElement, string>();
-        const flights: Promise<unknown>[] = [this.slide(neighbors)];
+        const flights: Promise<unknown>[] = [];
         groups.forEach((group, ownerId) => {
             const pile = piles.get(ownerId) ?? null;
             if (pile === null) {
@@ -183,26 +167,6 @@ export class DeathFlights {
             });
             lines.forEach((el) => el.classList.remove(HIDDEN));
         }
-    }
-
-    // The animals that stay move smoothly from their old place to their new one.
-    private async slide(neighbors: Map<HTMLElement, DOMRect>): Promise<void> {
-        const moves: Promise<unknown>[] = [];
-        neighbors.forEach((before, el) => {
-            if (!el.isConnected) {
-                return;
-            }
-            const now = el.getBoundingClientRect();
-            const dx = before.left - now.left;
-            const dy = before.top - now.top;
-            if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
-                moves.push(el.animate(
-                    [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
-                    { duration: ANIMATION_MS.rowSlide, easing: 'ease-in-out' },
-                ).finished);
-            }
-        });
-        await Promise.all(moves);
     }
 
     // The animal card starts on its side (turned 90 degrees left, as wide as an upright card) and turns upright.
