@@ -62,10 +62,12 @@ export class TableView {
         return this.scene.arrow.settled();
     }
 
-    sync(input: TableInput): void {
-        const slide = this.slide.capture();
-        this.scene.sync(input);
-        slide.play();
+    // `layout` is false when only the selection changed (a click, a new input state). The board is the same, so
+    // nothing moves: the classes are updated, and the slide, the link layout and the arrow are skipped.
+    sync(input: TableInput, layout = true): void {
+        const slide = layout ? this.slide.capture() : null;
+        this.scene.sync(input, layout);
+        slide?.play();
         if (driftCheckEnabled()) {
             const drift = findDrift(this.root, input, this.art);
             if (drift !== null) {

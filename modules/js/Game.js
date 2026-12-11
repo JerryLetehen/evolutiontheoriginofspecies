@@ -2676,10 +2676,12 @@ class TableView {
     attackArrowSettled() {
         return this.scene.arrow.settled();
     }
-    sync(input) {
-        const slide = this.slide.capture();
-        this.scene.sync(input);
-        slide.play();
+    // `layout` is false when only the selection changed (a click, a new input state). The board is the same, so
+    // nothing moves: the classes are updated, and the slide, the link layout and the arrow are skipped.
+    sync(input, layout = true) {
+        const slide = layout ? this.slide.capture() : null;
+        this.scene.sync(input, layout);
+        slide?.play();
         if (driftCheckEnabled()) {
             const drift = findDrift(this.root, input, this.art);
             if (drift !== null) {
@@ -2751,7 +2753,8 @@ class Game {
     setInput(selection, input) {
         this.selection = selection;
         this.input = input;
-        this.render();
+        // Only the selection changed: the board is the same, so no layout work.
+        this.render(false);
     }
     clearInput() {
         this.setInput(NO_SELECTION, {});
@@ -2988,8 +2991,8 @@ class Game {
         this.board = applyEvent(this.board, event);
         this.render();
     }
-    render() {
-        this.view.sync({ board: this.board, seats: this.seats, meId: this.meId, selection: this.selection });
+    render(layout = true) {
+        this.view.sync({ board: this.board, seats: this.seats, meId: this.meId, selection: this.selection }, layout);
         this.panels.render(this.board);
     }
 }

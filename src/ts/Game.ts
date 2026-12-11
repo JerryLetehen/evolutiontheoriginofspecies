@@ -94,7 +94,8 @@ export class Game {
     setInput(selection: Selection, input: StateInput): void {
         this.selection = selection;
         this.input = input;
-        this.render();
+        // Only the selection changed: the board is the same, so no layout work.
+        this.render(false);
     }
 
     clearInput(): void {
@@ -367,8 +368,8 @@ export class Game {
         this.render();
     }
 
-    private render(): void {
-        this.view.sync({ board: this.board, seats: this.seats, meId: this.meId, selection: this.selection });
+    private render(layout = true): void {
+        this.view.sync({ board: this.board, seats: this.seats, meId: this.meId, selection: this.selection }, layout);
         this.panels.render(this.board);
     }
 }
