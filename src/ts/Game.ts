@@ -57,7 +57,6 @@ export class Game {
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
         const table = document.getElementById('evo-table') as HTMLElement;
         const art = new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en');
-        art.preload(Object.keys(this.cardTypes));
         // BGA zooms the game area on a narrow screen: the table reads sizes without the zoom.
         setLogicalRectReader((el) => this.bga.gameui.getBoundingClientRectIgnoreZoom(el));
         const motion = new Motion(() => this.bga.gameui.bgaAnimationsActive());

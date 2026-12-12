@@ -783,8 +783,6 @@ $evo-strip-share: 0.2;
     left: 0;
     perspective: 900px;
     transform-origin: 0 0;
-    // The browser makes the layer before the flight starts, so the first frame is not slow.
-    will-change: transform;
 }
 
 // A flying card has no shadow: a box shadow does not turn or get cut with the card picture.
@@ -794,7 +792,6 @@ $evo-strip-share: 0.2;
     position: absolute;
     inset: 0;
     transform-style: preserve-3d;
-    will-change: transform;
 }
 
 .evo-ghost-face {

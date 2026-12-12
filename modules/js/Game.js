@@ -691,8 +691,6 @@ class CardArt {
     constructor(imgRoot, locale = 'en') {
         this.imgRoot = imgRoot;
         this.locale = locale;
-        // The loaded pictures are kept, so the browser keeps them decoded.
-        this.kept = [];
     }
     front(cardType) {
         return cardType === 'blank' ? null : `${this.imgRoot}cards/${this.locale}/${cardType}.png`;
@@ -702,22 +700,6 @@ class CardArt {
     }
     back() {
         return `${this.imgRoot}cards/card_back.png`;
-    }
-    // Loads and decodes the card pictures at once, so a flying card never waits for its picture
-    // (a late picture shows as a blink). A failed picture is ignored here; the card shows without it.
-    // @see docs/spec/11-frontend.md ("Animations")
-    preload(cardTypes) {
-        const urls = [
-            this.back(),
-            this.token('red'), this.token('blue'), this.token('fat'),
-            ...cardTypes.map((type) => this.front(type)).filter((url) => url !== null),
-        ];
-        for (const url of urls) {
-            const img = new Image();
-            img.src = url;
-            this.kept.push(img);
-            img.decode().catch(() => undefined);
-        }
     }
 }
 
@@ -2742,7 +2724,6 @@ class Game {
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', '<div id="evo-table"></div>');
         const table = document.getElementById('evo-table');
         const art = new CardArt(this.bga.images.getImgUrl(), gamedatas.cardArtLocale ?? 'en');
-        art.preload(Object.keys(this.cardTypes));
         // BGA zooms the game area on a narrow screen: the table reads sizes without the zoom.
         setLogicalRectReader((el) => this.bga.gameui.getBoundingClientRectIgnoreZoom(el));
         const motion = new Motion(() => this.bga.gameui.bgaAnimationsActive());
