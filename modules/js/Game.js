@@ -639,25 +639,32 @@ class Feeding {
     }
 }
 
+// The owner picks which pairwise link passes the food on next.
+// A link with a clear direction: click its strip. A link that can go both ways: click the animal that
+// gets the food. When that animal could get it from more than one link, click the strip first.
+// @see docs/spec/open-questions.md item 48, docs/spec/11-frontend.md
 class ShareFood {
     constructor(game, bga) {
         this.game = game;
         this.bga = bga;
         this.active = false;
-        this.options = { kind: 'animal', fromAnimalId: 0, animalIds: [], traitIds: [] };
+        this.moves = [];
+        this.pickedLink = null;
     }
     onEnteringState(args, isCurrentPlayerActive) {
         this.active = isCurrentPlayerActive;
-        this.options = {
-            kind: args.kind === 'order' ? 'order' : 'animal',
-            fromAnimalId: Number(args.fromAnimalId),
-            animalIds: (args.animalIds ?? []).map(Number),
-            traitIds: args.traitIds ?? [],
-        };
+        this.moves = (args.moves ?? []).map((m) => ({
+            linkId: Number(m.linkId),
+            traitId: m.traitId,
+            fromAnimalId: Number(m.fromAnimalId),
+            toAnimalId: Number(m.toAnimalId),
+        }));
+        this.pickedLink = null;
         this.show();
     }
     onLeavingState() {
         this.active = false;
+        this.pickedLink = null;
         this.game.clearInput();
     }
     show() {
@@ -666,23 +673,63 @@ class ShareFood {
         }
         this.bga.statusBar.removeActionButtons();
         const marks = {};
-        if (this.options.kind === 'order') {
-            this.bga.statusBar.setTitle(_('${you} must choose which trait to use first'));
-            this.options.traitIds.forEach((traitId) => {
-                this.bga.statusBar.addActionButton(_('Use ${trait} first').replace('${trait}', traitName(traitId)), () => this.game.send('actShareOrder', { traitId }, () => this.show()));
-            });
+        if (this.pickedLink !== null) {
+            this.bga.statusBar.setTitle(_('${you} must choose which animal gets the food'));
+            this.movesOf(this.pickedLink).forEach((m) => { marks[m.toAnimalId] = 'feed'; });
+            this.bga.statusBar.addActionButton(_('Cancel'), () => {
+                this.pickedLink = null;
+                this.show();
+            }, { color: 'secondary' });
         }
         else {
-            this.bga.statusBar.setTitle(_('${you} must choose which animal gets the red token'));
-            this.options.animalIds.forEach((id) => { marks[id] = 'feed'; });
+            this.bga.statusBar.setTitle(_('${you} must choose which pairwise trait to use'));
+            this.directAnimals().forEach((id) => { marks[id] = 'feed'; });
         }
-        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: this.options.fromAnimalId }, {
-            onAnimalClick: (animalId) => {
-                if (this.options.kind === 'animal' && this.options.animalIds.includes(animalId)) {
-                    this.game.send('actShareFood', { animalId }, () => this.show());
-                }
-            },
+        const links = this.pickedLink === null ? [...new Set(this.moves.map((m) => m.linkId))] : [this.pickedLink];
+        this.game.setInput({ cards: false, selectedCardId: null, animals: marks, selectedAnimalId: null, traits: links }, {
+            onTraitClick: (linkId) => this.onLink(linkId),
+            onAnimalClick: (animalId) => this.onAnimal(animalId),
         });
+    }
+    onLink(linkId) {
+        const moves = this.movesOf(linkId);
+        if (moves.length === 1) {
+            this.send(moves[0]);
+        }
+        else if (moves.length > 1) {
+            this.pickedLink = linkId;
+            this.show();
+        }
+    }
+    onAnimal(animalId) {
+        if (this.pickedLink !== null) {
+            const move = this.movesOf(this.pickedLink).find((m) => m.toAnimalId === animalId);
+            if (move !== undefined) {
+                this.send(move);
+            }
+            return;
+        }
+        if (this.directAnimals().includes(animalId)) {
+            this.send(this.moves.find((m) => m.toAnimalId === animalId));
+        }
+    }
+    // Animals the owner may click at once: only one move feeds them, and that move's link goes both ways.
+    directAnimals() {
+        const out = [];
+        for (const m of this.moves) {
+            const feedsIt = this.moves.filter((x) => x.toAnimalId === m.toAnimalId);
+            if (feedsIt.length === 1 && this.movesOf(m.linkId).length > 1) {
+                out.push(m.toAnimalId);
+            }
+        }
+        return out;
+    }
+    movesOf(linkId) {
+        return this.moves.filter((m) => m.linkId === linkId);
+    }
+    send(move) {
+        this.pickedLink = null;
+        this.game.send('actShareFood', { linkId: move.linkId, animalId: move.toAnimalId }, () => this.show());
     }
 }
 

@@ -121,7 +121,7 @@ final class Services
         $this->attack = new Attack($this->boards, $events, $feeding, $resolver, $attackFlow);
         $this->defend = new Defend($this->boards, $resolver, $attackFlow);
         $this->takeFood = new TakeFood($this->boards, $events, $feeding, $food);
-        $this->shareFood = new ShareFood($this->boards, $events, $food, $feeding);
+        $this->shareFood = new ShareFood($this->boards, $events, $attackFlow, $food, $feeding);
         $this->zombieMoves = new ZombieMoves($this->boards, $this->cards, $feeding);
         $this->freeActions = new FreeActions(
             $this->boards,

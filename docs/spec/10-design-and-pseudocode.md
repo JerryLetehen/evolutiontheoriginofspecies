@@ -494,6 +494,30 @@ final class CommunicationReaction implements FoodReceivedRule {
 }
 ```
 
+The sketch above is the first design. As built (open-questions.md, items 48, 49, 58), the chain is a list of moves the owner picks from:
+
+```php
+FoodChain::give(board, animal, red, tokens = 1): FoodWave
+    the animal takes up to `tokens`; the chain starts with it as "has food" (most tokens at once, got red)
+    run()
+
+run():
+    moves = every unused link, both directions, where
+            from has food, the trait fires from it (Communication: it got red), the partner can take a token,
+            Communication: the bank has a token
+    no move   -> done
+    one move  -> fire it, loop
+    two moves -> stop: FoodWave.pending = ShareWave (saved in `share_context`), the owner picks
+
+fire(move):
+    tokens = Communication ? 1 red from the bank : carry(from) blue
+    the partner takes as many as it can; the link is used; the partner has food with what it took
+
+FoodChain::pick(board, wave, linkId, toAnimal) -> fire(that move), run()
+```
+
+`ShareWave` holds the picker (`ownerId`), the animals with food, the used links, and two flags for what comes after the chain: `afterFreeAction` (Piracy: the turn goes on) and `afterEatBy` (an eaten animal: the Scavenger's token comes after the attacker's chain).
+
 Decided (open-questions.md, item 36):
 
 - A token that goes into a Fat Tissue counts as received, so Cooperation fires.

@@ -13,14 +13,11 @@ final class ShareWaveTest extends TestCase
     public function testAWaitingWaveSurvivesSaving(): void
     {
         $wave = new ShareWave(
-            queue: [[3, true], [4, false]],
-            current: [1, true],
-            remaining: [0, 1],
-            active: 0,
+            ownerId: 11,
+            fed: [3 => [2, false], 1 => [1, true]],
             usedLinks: [501, 502],
-            got: ['cooperation' => [1, 2]],
-            choice: [503, 504],
-            choiceKind: ShareWave::PICK_ANIMAL,
+            afterFreeAction: true,
+            afterEatBy: 22,
         );
 
         // JSON, like the BGA global.
@@ -29,13 +26,13 @@ final class ShareWaveTest extends TestCase
         self::assertEquals($wave, $back);
     }
 
-    public function testAnOrderPickWithNoActiveTraitSurvivesSaving(): void
+    public function testAnAnimalCarriesTheMostItGotAtOnce(): void
     {
-        $wave = new ShareWave(current: [1, true], remaining: [0, 1], choice: [0, 1], choiceKind: ShareWave::PICK_ORDER);
+        $wave = ShareWave::start(11, 1, 2, false);
+        $wave->feed(1, 1, true);
 
-        $back = ShareWave::fromArray(json_decode(json_encode($wave->toArray()), true));
-
-        self::assertEquals($wave, $back);
-        self::assertNull($back->active);
+        self::assertSame(2, $wave->carry(1));
+        self::assertTrue($wave->gotRed(1));
+        self::assertFalse($wave->hasFood(2));
     }
 }

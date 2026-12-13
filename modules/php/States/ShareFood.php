@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\States;
 
-use Bga\GameFramework\Actions\Types\StringParam;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\EvolutionTheOriginofSpecies\Application\Turn\TurnStep;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\ShareMove;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use Bga\Games\EvolutionTheOriginofSpecies\Game;
 use Bga\Games\EvolutionTheOriginofSpecies\Infrastructure\Text\UserMessages;
@@ -30,44 +30,60 @@ class ShareFood extends GameState
 
     public function getArgs(): array
     {
-        return $this->game->services->shareFood->options();
+        return [
+            'moves' => array_map(
+                static fn (ShareMove $m): array => [
+                    'linkId' => $m->linkCardId,
+                    'traitId' => $m->traitId,
+                    'fromAnimalId' => $m->fromAnimalId,
+                    'toAnimalId' => $m->toAnimalId,
+                ],
+                $this->game->services->shareFood->options(),
+            ),
+        ];
     }
 
     #[PossibleAction]
-    public function actShareFood(int $animalId, int $activePlayerId): string
+    public function actShareFood(int $linkId, int $animalId, int $activePlayerId): string
     {
         try {
-            $step = $this->game->services->shareFood->run($activePlayerId, $animalId);
+            $step = $this->game->services->shareFood->run($activePlayerId, $linkId, $animalId);
         } catch (RuleViolation $e) {
             throw UserMessages::exception($e);
         }
+        $this->game->giveExtraTime($activePlayerId);
 
-        return self::next($step);
-    }
-
-    #[PossibleAction]
-    public function actShareOrder(#[StringParam(alphanum: true)] string $traitId, int $activePlayerId): string
-    {
-        try {
-            $step = $this->game->services->shareFood->runOrder($activePlayerId, $traitId);
-        } catch (RuleViolation $e) {
-            throw UserMessages::exception($e);
-        }
-
-        return self::next($step);
+        return self::next($this->game, $step);
     }
 
     function zombie(int $playerId): string
     {
-        return self::next($this->game->services->shareFood->zombie($playerId));
+        return self::next($this->game, $this->game->services->shareFood->zombie($playerId));
     }
 
-    public static function next(TurnStep $step): string
+    public static function next(Game $game, TurnStep $step): string
     {
         return match ($step) {
-            TurnStep::SharePick => ShareFood::class,
+            TurnStep::SharePick => self::enter($game),
             TurnStep::Continue => Feeding::class,
             TurnStep::Done => NextFeedingPlayer::class,
         };
+    }
+
+    /** The pick goes to the owner of the animals, who may not be the active player. */
+    public static function enter(Game $game): string
+    {
+        $picker = $game->services->shareFood->picker();
+        if ($picker !== null) {
+            $game->gamestate->changeActivePlayer($picker);
+        }
+
+        return ShareFood::class;
+    }
+
+    /** After an attack: a pick if one waits, else the next player. */
+    public static function afterAttack(Game $game): string
+    {
+        return $game->services->shareFood->picker() === null ? NextFeedingPlayer::class : self::enter($game);
     }
 }

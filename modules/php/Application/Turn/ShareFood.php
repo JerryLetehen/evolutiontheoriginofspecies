@@ -11,91 +11,83 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\FeedingOptions;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodChain;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\FoodWave;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\ShareMove;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\ShareWave;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 
-/** @see docs/spec/open-questions.md item 48 */
+/**
+ * The owner of the animals picks which pairwise link fires next, and in which direction.
+ * The owner may not be the player whose turn it is (an attack, a Scavenger).
+ *
+ * @see docs/spec/open-questions.md item 48
+ */
 final class ShareFood
 {
     public function __construct(
         private readonly BoardRepository $boards,
         private readonly EventBus $events,
+        private readonly AttackFlow $attackFlow,
         private readonly FoodChain $food = new FoodChain(),
         private readonly FeedingOptions $options = new FeedingOptions(),
     ) {
     }
 
-    /** @return array{kind: string, fromAnimalId: int, animalIds: list<int>, traitIds: list<string>} */
+    /** The player who must pick now, or null when no pick waits. */
+    public function picker(): ?int
+    {
+        return $this->boards->load()->share?->ownerId;
+    }
+
+    /** @return list<ShareMove> */
     public function options(): array
     {
         $board = $this->boards->load();
-        $wave = $this->pending($board);
 
-        return [
-            'kind' => $wave->choiceKind,
-            'fromAnimalId' => (int) $wave->current[0],
-            'animalIds' => $this->food->choices($board, $wave),
-            'traitIds' => $this->food->orderChoices($wave),
-        ];
+        return $this->food->moves($board, $this->pending($board));
     }
 
-    public function run(int $playerId, int $animalId): TurnStep
+    public function run(int $playerId, int $linkCardId, int $animalId): TurnStep
     {
-        $board = $this->loadFor($playerId);
+        $board = $this->boards->load();
         $wave = $this->pending($board);
+        if ($wave->ownerId !== $playerId) {
+            throw new RuleViolation(RuleViolation::NO_SHARE);
+        }
 
-        return $this->finish($board, $playerId, $wave->afterFreeAction, $this->food->resume($board, $wave, $animalId));
-    }
-
-    public function runOrder(int $playerId, string $traitId): TurnStep
-    {
-        $board = $this->loadFor($playerId);
-        $wave = $this->pending($board);
-
-        return $this->finish($board, $playerId, $wave->afterFreeAction, $this->food->resumeOrder($board, $wave, $traitId));
+        return $this->finish($board, $playerId, $wave, $this->food->pick($board, $wave, $linkCardId, $animalId));
     }
 
     public function zombie(int $playerId): TurnStep
     {
-        $options = $this->options();
+        $first = $this->options()[0];
 
-        return $options['kind'] === ShareWave::PICK_ORDER
-            ? $this->runOrder($playerId, $options['traitIds'][0])
-            : $this->run($playerId, $options['animalIds'][0]);
+        return $this->run($playerId, $first->linkCardId, $first->toAnimalId);
     }
 
-    private function finish(Board $board, int $playerId, bool $afterFreeAction, FoodWave $result): TurnStep
+    private function finish(Board $board, int $playerId, ShareWave $wave, FoodWave $result): TurnStep
     {
         $board->share = $result->pending;
         $this->boards->save($board);
         foreach ($result->shared() as $given) {
             $this->events->publish(new FoodShared($given));
         }
+        if ($result->pending === null && $wave->afterEatBy !== null) {
+            $this->attackFlow->afterEat($board, $wave->afterEatBy);
+        }
 
-        if ($result->pending !== null) {
+        if ($board->share !== null) {
             return TurnStep::SharePick;
         }
-        if (!$afterFreeAction) {
+        if (!$wave->afterFreeAction) {
             return TurnStep::Done;
         }
 
         return $this->options->turnOver($board, $playerId) ? TurnStep::Done : TurnStep::Continue;
     }
 
-    private function loadFor(int $playerId): Board
-    {
-        $board = $this->boards->load();
-        $wave = $this->pending($board);
-        if ($board->animal((int) $wave->current[0])->ownerId !== $playerId) {
-            throw new RuleViolation(RuleViolation::WRONG_ANIMAL);
-        }
-
-        return $board;
-    }
-
     private function pending(Board $board): ShareWave
     {
-        if ($board->share === null || !$board->share->waitsForChoice() || $board->share->current === null) {
+        if ($board->share === null) {
             throw new RuleViolation(RuleViolation::NO_SHARE);
         }
 

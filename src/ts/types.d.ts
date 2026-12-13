@@ -78,11 +78,16 @@ interface DevelopmentArgs {
     };
 }
 
-interface ShareFoodArgs {
-    kind: 'order' | 'animal';
+// One pairwise link that can fire now, in one direction (docs/spec/open-questions.md item 48).
+interface ShareMoveArgs {
+    linkId: number;
+    traitId: string;
     fromAnimalId: number;
-    animalIds: number[];
-    traitIds: string[];
+    toAnimalId: number;
+}
+
+interface ShareFoodArgs {
+    moves: ShareMoveArgs[];
 }
 
 interface FeedingArgs {

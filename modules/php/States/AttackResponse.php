@@ -57,14 +57,14 @@ class AttackResponse extends GameState
         }
         $this->game->giveExtraTime($activePlayerId);
 
-        return $defenderId === null ? NextFeedingPlayer::class : AttackResponse::class;
+        return $defenderId === null ? ShareFood::afterAttack($this->game) : AttackResponse::class;
     }
 
     /** @see docs/spec/open-questions.md items 15, 45 */
     function zombie(int $playerId): string
     {
         return $this->game->services->defend->zombie($playerId) === null
-            ? NextFeedingPlayer::class
+            ? ShareFood::afterAttack($this->game)
             : AttackResponse::class;
     }
 }

@@ -76,7 +76,7 @@ class Feeding extends GameState
             return AttackResponse::class;
         }
 
-        return NextFeedingPlayer::class;
+        return ShareFood::afterAttack($this->game);
     }
 
     #[PossibleAction]
@@ -101,7 +101,7 @@ class Feeding extends GameState
             throw UserMessages::exception($e);
         }
 
-        return ShareFood::next($step);
+        return ShareFood::next($this->game, $step);
     }
 
     #[PossibleAction]
@@ -113,7 +113,7 @@ class Feeding extends GameState
             throw UserMessages::exception($e);
         }
 
-        return ShareFood::next($step);
+        return ShareFood::next($this->game, $step);
     }
 
     #[PossibleAction]
@@ -125,7 +125,7 @@ class Feeding extends GameState
             throw UserMessages::exception($e);
         }
 
-        return ShareFood::next($step);
+        return ShareFood::next($this->game, $step);
     }
 
     #[PossibleAction]

@@ -14,7 +14,7 @@ final class CooperationShare implements FoodShareRule
         return Cooperation::ID;
     }
 
-    public function triggeredBy(bool $red): bool
+    public function triggeredBy(bool $gotRed): bool
     {
         return true;
     }
@@ -22,10 +22,5 @@ final class CooperationShare implements FoodShareRule
     public function givesRed(): bool
     {
         return false;
-    }
-
-    public function oncePerAnimal(): bool
-    {
-        return true;
     }
 }

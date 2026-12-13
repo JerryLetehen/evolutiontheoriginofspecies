@@ -155,6 +155,12 @@ BGA already shows player panels (name, score). We add per-player counters there:
 - Tap a strip: zoom the card, as with traits.
 - Build: `SeatView` keeps the row and the lane area. After each sync it measures where the animals and strips are and draws the lines in one SVG layer over the row (`SeatView.layoutLinks`). It measures again on resize and on every board change. Lanes and line paths are screen-only code in `src/ts/ui`, never rules.
 - Playing a pairwise card: tap the card, then the first animal, then the second. For Symbiosis, the first animal is the symbiont.
+- Passing food on (owner, 2026-12-13, open-questions.md item 48), state `ShareFood`: every strip that can fire now is selectable. Status bar: "You must choose which pairwise trait to use".
+  - A strip with one direction: tap it, and it fires.
+  - A strip that can go both ways (food on both ends): tap the animal that gets the food. That works when only this strip can feed that animal; such animals are marked.
+  - Otherwise tap the strip first. Then its two animals are marked, the status bar says "You must choose which animal gets the food", and a Cancel button goes back.
+  - No arrows on the lines.
+  - Other players see "X must choose how food is passed on". X may not be the player whose turn it is (item 58).
 - Lanes in detail: each link, in the order played, takes the highest lane where its span does not overlap a link already there. Spans that only touch at one animal may share a lane, because their lines enter that animal at different points.
 - Entry points: on each animal, lines from partners on the left enter on the left side, lines from partners on the right on the right side. On each side, the line of a deeper lane enters farther from its partner, so it does not cross the horizontal line of a shallower lane.
 

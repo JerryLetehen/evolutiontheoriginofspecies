@@ -84,6 +84,9 @@ final class ZombieGameTest extends TestCase
             while ($defender !== null) {
                 $defender = $game->defend->zombie($defender);
             }
+            while (($picker = $game->shareFood->picker()) !== null) {
+                $game->shareFood->zombie($picker);
+            }
         } elseif ($move->kind === ZombieMove::TAKE_FOOD) {
             $step = $game->takeFood->run($player, $move->a) ? TurnStep::SharePick : TurnStep::Done;
             while ($step === TurnStep::SharePick) {

@@ -7,6 +7,7 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\EatResult;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Predation;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Scavenged;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use InvalidArgumentException;
 
@@ -128,6 +129,12 @@ final class AttackResolver
         $board->attack = null;
 
         return $this->predation->eat($board, $attack->attackerId, $attack->targetId);
+    }
+
+    /** The Scavenger's turn after the attacker's chain had to wait for a pick. */
+    public function scavenge(Board $board, int $attackerOwnerId): ?Scavenged
+    {
+        return $this->predation->scavenge($board, $attackerOwnerId);
     }
 
     private function option(Board $board, PendingAttack $attack, string $traitId): ?DefenseOption

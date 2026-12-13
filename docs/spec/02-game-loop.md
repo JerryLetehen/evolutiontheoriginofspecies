@@ -134,7 +134,7 @@ IDs 1 and 99 are reserved by BGA.
 | 40 | `Feeding` | ACTIVE_PLAYER | Take food, use trait, or skip the round. |
 | 41 | `NextFeedingPlayer` | GAME | Next player who has not passed, or go to extinction. |
 | 42 | `AttackResponse` | ACTIVE_PLAYER (defender) | Defender picks the Mimicry target, uses Running, or picks the Tail Loss trait. |
-| 43 | `ShareFood` | ACTIVE_PLAYER (same player) | Pairwise food pick (open-questions.md, item 48): more than one pairwise trait would fire from one token, so the player picks which runs first; or more Communication links want a red token than the food bank has, so the player picks which animal gets it. |
+| 43 | `ShareFood` | ACTIVE_PLAYER (owner of the linked animals) | Pairwise food pick (open-questions.md, items 48, 58): two or more pairwise links can fire, so the owner picks the next link and its direction. Entered from take food, Piracy, an attack or Tail Loss reward, or a Scavenger token. The active player changes to the owner when it is someone else, and the game goes on from `NextFeedingPlayer` (or `Feeding` after Piracy) when no pick is left. |
 | 50 | `Extinction` | GAME | Kill unfed and poisoned. Go to `EndScore` in the last turn, else `DrawCards`. |
 | 60 | `DrawCards` | GAME | Deal cards. Clear food tokens and used marks. Set the last-turn flag if the deck is empty. |
 | 98 | `EndScore` | GAME | Count VP, then go to 99. |

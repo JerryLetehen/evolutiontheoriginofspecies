@@ -129,6 +129,9 @@ final class FullGameTest extends TestCase
                 while ($defender !== null) {
                     $defender = $game->defend->zombie($defender);   // like AttackResponse::zombie
                 }
+                while (($picker = $game->shareFood->picker()) !== null) {
+                    $game->shareFood->zombie($picker);   // the owner of the linked animals picks
+                }
                 self::assertNull($game->board()->attack, 'the attack is over before the next player');
             } elseif ($game->takeFood->hungryOptions($player) !== []) {
                 $this->share($game, $player, $game->takeFood->run($player, $game->takeFood->hungryOptions($player)[0]));

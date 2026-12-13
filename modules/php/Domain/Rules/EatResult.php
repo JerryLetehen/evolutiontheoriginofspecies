@@ -11,7 +11,6 @@ final readonly class EatResult
     /**
      * @param list<int> $victimCardIds
      * @param list<FoodGiven> $shared
-     * @param list<FoodGiven> $scavengerShared
      */
     public function __construct(
         public int $attackerId,
@@ -23,11 +22,8 @@ final readonly class EatResult
         public int $fatGained,
         public int $blueLost,
         public bool $attackerPoisoned,
-        public ?int $scavengerId,
-        public ?int $scavengerOwnerId,
-        public bool $scavengerStoredFat = false,
         public array $shared = [],
-        public array $scavengerShared = [],
+        public ?Scavenged $scavenger = null,
     ) {
     }
 }

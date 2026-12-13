@@ -265,6 +265,8 @@ Studio acceptance checklist (slice 5):
 
 Status: **done 2026-11-30.** All Studio checks passed (owner). Added during the slice: the owner picks the order when more than one pairwise trait would fire (item 48), and the link drawing fixes. The link drawing will be redesigned later.
 
+Changed 2026-12-13 (after the author's answer, items 48, 49, 58): the owner now picks one link at a time (and its direction), each link fires once per chain, an eaten animal's 2 tokens travel together, and picks after an attack go to the owner of the animals. The text below and checklist step 6b describe the first version. New check on Studio (3 players): an attacker with Cooperation to two animals eats an animal while another player has a Scavenger with two Cooperation links. The attacker picks, then the Scavenger's owner picks, then the turn goes on.
+
 What slice 6 contains in code (as built):
 
 - Traits switched on: Communication, Cooperation, Symbiosis.
@@ -475,7 +477,7 @@ What we have since slice 8 (level 2, the best immediate gain, `Application/Turn/
 | Development | Plays its first card as a new animal at the end of the row (an animal is worth 2 points, more than any trait). Passes when the hand is empty. |
 | Feeding | Attacks when it can (2 tokens). Else feeds its first hungry animal, else stores fat, else passes. Uses no free actions. |
 | AttackResponse | Uses every defense in order, first legal choice (open-questions.md, items 15, 45). |
-| ShareFood | First choice: Communication first, first animal. |
+| ShareFood | First move: Communication before Cooperation, then links in the order played. |
 
 Plan:
 

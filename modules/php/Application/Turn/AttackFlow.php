@@ -14,6 +14,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\BoardRepository;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\CardZones;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Port\EventBus;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Defense\AttackResolver;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Scavenged;
 
 final class AttackFlow
 {
@@ -79,11 +80,25 @@ final class AttackFlow
         if ($result->attackerPoisoned) {
             $this->events->publish(new AttackerPoisoned($result->attackerId, $result->attackerOwnerId));
         }
-        if ($result->scavengerId !== null) {
-            $this->events->publish(new ScavengerFed($result->scavengerId, (int) $result->scavengerOwnerId, $result->scavengerStoredFat));
-            foreach ($result->scavengerShared as $given) {
-                $this->events->publish(new FoodShared($given));
-            }
+        $this->publishScavenged($result->scavenger);
+    }
+
+    /** The attacker's chain is done, so the Scavenger gets its token now (open-questions.md item 48). */
+    public function afterEat(Board $board, int $attackerOwnerId): void
+    {
+        $scavenged = $this->resolver->scavenge($board, $attackerOwnerId);
+        $this->boards->save($board);
+        $this->publishScavenged($scavenged);
+    }
+
+    private function publishScavenged(?Scavenged $scavenged): void
+    {
+        if ($scavenged === null) {
+            return;
+        }
+        $this->events->publish(new ScavengerFed($scavenged->animalId, $scavenged->ownerId, $scavenged->storedFat));
+        foreach ($scavenged->shared as $given) {
+            $this->events->publish(new FoodShared($given));
         }
     }
 }

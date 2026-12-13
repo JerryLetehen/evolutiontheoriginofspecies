@@ -4,46 +4,63 @@ declare(strict_types=1);
 
 namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food;
 
-/** @see docs/spec/open-questions.md item 48 */
+/**
+ * The pairwise chain of one food event, while its owner must pick the next link.
+ * Saved in a BGA global between requests.
+ *
+ * @see docs/spec/open-questions.md items 48, 49
+ */
 final class ShareWave
 {
-    public const PICK_ANIMAL = 'animal';
-    public const PICK_ORDER = 'order';
-
     /**
-     * @param list<array{int, bool}> $queue
-     * @param array{int, bool}|null $current
+     * @param array<int, array{int, bool}> $fed animal id => [most tokens it got at once, it got a red token]
      * @param list<int> $usedLinks
-     * @param array<string, list<int>> $got
-     * @param list<int> $choice
-     * @param list<int> $remaining
      */
     public function __construct(
-        public array $queue = [],
-        public ?array $current = null,
-        public array $remaining = [],
-        public ?int $active = null,
+        public int $ownerId,
+        public array $fed = [],
         public array $usedLinks = [],
-        public array $got = [],
-        public array $choice = [],
-        public string $choiceKind = '',
         public bool $afterFreeAction = false,
+        public ?int $afterEatBy = null,
     ) {
     }
 
-    public static function start(int $animalId, bool $red): self
+    public static function start(int $ownerId, int $animalId, int $tokens, bool $red): self
     {
-        return new self(queue: [[$animalId, $red]]);
+        $wave = new self($ownerId);
+        $wave->feed($animalId, $tokens, $red);
+
+        return $wave;
     }
 
-    public function hasGot(string $traitId, int $animalId): bool
+    public function feed(int $animalId, int $tokens, bool $red): void
     {
-        return in_array($animalId, $this->got[$traitId] ?? [], true);
+        if ($tokens <= 0) {
+            return;
+        }
+        [$most, $gotRed] = $this->fed[$animalId] ?? [0, false];
+        $this->fed[$animalId] = [max($most, $tokens), $gotRed || $red];
     }
 
-    public function markGot(string $traitId, int $animalId): void
+    public function hasFood(int $animalId): bool
     {
-        $this->got[$traitId][] = $animalId;
+        return isset($this->fed[$animalId]);
+    }
+
+    /** Blue tokens a link from this animal carries: what the animal got at once, never more. */
+    public function carry(int $animalId): int
+    {
+        return $this->fed[$animalId][0] ?? 0;
+    }
+
+    public function gotRed(int $animalId): bool
+    {
+        return $this->fed[$animalId][1] ?? false;
+    }
+
+    public function use(int $linkCardId): void
+    {
+        $this->usedLinks[] = $linkCardId;
     }
 
     public function isUsed(int $linkCardId): bool
@@ -51,53 +68,38 @@ final class ShareWave
         return in_array($linkCardId, $this->usedLinks, true);
     }
 
-    public function waitsForChoice(): bool
-    {
-        return $this->choice !== [];
-    }
-
-    public function clearChoice(): void
-    {
-        $this->choice = [];
-        $this->choiceKind = '';
-    }
-
     /** @return array<string, mixed> */
     public function toArray(): array
     {
+        $fed = [];
+        foreach ($this->fed as $animalId => [$tokens, $red]) {
+            $fed[] = [$animalId, $tokens, $red];
+        }
+
         return [
-            'queue' => $this->queue,
-            'current' => $this->current,
-            'remaining' => $this->remaining,
-            'active' => $this->active,
+            'owner_id' => $this->ownerId,
+            'fed' => $fed,
             'used_links' => $this->usedLinks,
-            'got' => $this->got,
-            'choice' => $this->choice,
-            'choice_kind' => $this->choiceKind,
             'after_free_action' => $this->afterFreeAction,
+            'after_eat_by' => $this->afterEatBy,
         ];
     }
 
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
-        $pair = static fn (array $p): array => [(int) $p[0], (bool) $p[1]];
-        $ints = static fn (mixed $v): array => array_values(array_map('intval', (array) $v));
-        $got = [];
-        foreach ((array) ($data['got'] ?? []) as $traitId => $ids) {
-            $got[(string) $traitId] = $ints($ids);
+        $fed = [];
+        foreach ((array) ($data['fed'] ?? []) as $row) {
+            $row = (array) $row;
+            $fed[(int) $row[0]] = [(int) $row[1], (bool) $row[2]];
         }
 
         return new self(
-            queue: array_values(array_map($pair, (array) ($data['queue'] ?? []))),
-            current: isset($data['current']) && is_array($data['current']) ? $pair($data['current']) : null,
-            remaining: $ints($data['remaining'] ?? []),
-            active: isset($data['active']) ? (int) $data['active'] : null,
-            usedLinks: $ints($data['used_links'] ?? []),
-            got: $got,
-            choice: $ints($data['choice'] ?? []),
-            choiceKind: (string) ($data['choice_kind'] ?? ''),
+            ownerId: (int) ($data['owner_id'] ?? 0),
+            fed: $fed,
+            usedLinks: array_values(array_map('intval', (array) ($data['used_links'] ?? []))),
             afterFreeAction: (bool) ($data['after_free_action'] ?? false),
+            afterEatBy: isset($data['after_eat_by']) ? (int) $data['after_eat_by'] : null,
         );
     }
 }

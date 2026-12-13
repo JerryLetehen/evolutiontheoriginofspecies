@@ -14,18 +14,13 @@ final class CommunicationShare implements FoodShareRule
         return Communication::ID;
     }
 
-    public function triggeredBy(bool $red): bool
+    public function triggeredBy(bool $gotRed): bool
     {
-        return $red;
+        return $gotRed;
     }
 
     public function givesRed(): bool
     {
         return true;
-    }
-
-    public function oncePerAnimal(): bool
-    {
-        return false;
     }
 }

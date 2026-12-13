@@ -11,6 +11,7 @@ use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Board;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\FeedingAct;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Board\Link;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\Card\Face;
+use Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food\ShareMove;
 use Bga\Games\EvolutionTheOriginofSpecies\Domain\RuleViolation;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\InMemoryCardZones;
@@ -66,6 +67,21 @@ final class PairwiseTest extends TestCase
         }
 
         return $out;
+    }
+
+    /** @return list<array{int, int, int}> [link card id, from animal, to animal] of every move the owner may pick */
+    private function moves(TestGame $game): array
+    {
+        return array_map(
+            static fn (ShareMove $m): array => [$m->linkCardId, $m->fromAnimalId, $m->toAnimalId],
+            $game->shareFood->options(),
+        );
+    }
+
+    /** @return list<int> blue tokens of the given animals */
+    private function blue(TestGame $game, int ...$ids): array
+    {
+        return array_map(static fn (int $id): int => $game->board()->animal($id)->blue(), $ids);
     }
 
     // ---- playing
@@ -195,9 +211,9 @@ final class PairwiseTest extends TestCase
         $game = $this->game($this->animals(3), [$this->link('communication', 1, 2), $this->link('communication', 1, 3)], foodBank: 2);
 
         self::assertTrue($game->takeFood->run(11, 1), 'two links, one token left');
-        self::assertSame(['kind' => 'animal', 'fromAnimalId' => 1, 'animalIds' => [2, 3], 'traitIds' => []], $game->shareFood->options());
+        self::assertSame([[500, 1, 2], [501, 1, 3]], $this->moves($game));
 
-        self::assertSame(TurnStep::Done, $game->shareFood->run(11, 3));
+        self::assertSame(TurnStep::Done, $game->shareFood->run(11, 501, 3));
 
         $board = $game->board();
         self::assertSame([1, 0, 1], [$board->animal(1)->red(), $board->animal(2)->red(), $board->animal(3)->red()]);
@@ -205,11 +221,12 @@ final class PairwiseTest extends TestCase
         self::assertNull($board->share);
     }
 
-    public function testWithEnoughTokensNobodyIsAsked(): void
+    public function testWithEnoughTokensTheOwnerStillPicksTheOrder(): void
     {
         $game = $this->game($this->animals(3), [$this->link('communication', 1, 2), $this->link('communication', 1, 3)], foodBank: 3);
 
-        self::assertFalse($game->takeFood->run(11, 1));
+        self::assertTrue($game->takeFood->run(11, 1), 'two links can fire, so the owner picks (item 48)');
+        self::assertSame(TurnStep::Done, $game->shareFood->run(11, 500, 2), 'the last link fires by itself');
 
         self::assertSame(0, $game->board()->foodBank);
     }
@@ -219,7 +236,11 @@ final class PairwiseTest extends TestCase
         $links = [$this->link('communication', 1, 2), $this->link('communication', 2, 3), $this->link('communication', 3, 1)];
         $game = $this->game($this->animals(3), $links, foodBank: 10);
 
-        $game->takeFood->run(11, 1);
+        self::assertTrue($game->takeFood->run(11, 1));
+        self::assertSame([[500, 1, 2], [502, 1, 3]], $this->moves($game));
+        self::assertSame(TurnStep::SharePick, $game->shareFood->run(11, 500, 2));
+        self::assertSame([[501, 2, 3], [502, 1, 3]], $this->moves($game));
+        self::assertSame(TurnStep::Done, $game->shareFood->run(11, 501, 3));
 
         $board = $game->board();
         self::assertSame([1, 1, 1], [$board->animal(1)->red(), $board->animal(2)->red(), $board->animal(3)->red()]);
@@ -241,7 +262,8 @@ final class PairwiseTest extends TestCase
         $game = $this->orderGame();
 
         self::assertTrue($game->takeFood->run(11, 1));
-        self::assertSame(['kind' => 'order', 'fromAnimalId' => 1, 'animalIds' => [], 'traitIds' => ['communication', 'cooperation']], $game->shareFood->options());
+        self::assertSame(11, $game->shareFood->picker());
+        self::assertSame([[500, 1, 2], [501, 1, 2]], $this->moves($game), 'Communication first, then Cooperation');
     }
 
     public function testCommunicationFirstTakesTheLastRedToken(): void
@@ -249,7 +271,7 @@ final class PairwiseTest extends TestCase
         $game = $this->orderGame();
         $game->takeFood->run(11, 1);
 
-        self::assertSame(TurnStep::Done, $game->shareFood->runOrder(11, 'communication'));
+        self::assertSame(TurnStep::Done, $game->shareFood->run(11, 500, 2));
 
         $board = $game->board();
         self::assertSame(0, $board->foodBank, 'the other player gets nothing');
@@ -261,7 +283,7 @@ final class PairwiseTest extends TestCase
         $game = $this->orderGame();
         $game->takeFood->run(11, 1);
 
-        self::assertSame(TurnStep::Done, $game->shareFood->runOrder(11, 'cooperation'));
+        self::assertSame(TurnStep::Done, $game->shareFood->run(11, 501, 2));
 
         $board = $game->board();
         self::assertSame(1, $board->foodBank, 'the partner is FED, so Communication has nothing to do');
@@ -278,13 +300,22 @@ final class PairwiseTest extends TestCase
         self::assertSame(1, $game->board()->animal(2)->blue());
     }
 
-    public function testAnOrderThatIsNotOfferedIsRefused(): void
+    public function testAMoveThatIsNotOfferedIsRefused(): void
     {
         $game = $this->orderGame();
         $game->takeFood->run(11, 1);
 
         $this->expectExceptionObject(new RuleViolation(RuleViolation::NO_SHARE));
-        $game->shareFood->runOrder(11, 'symbiosis');
+        $game->shareFood->run(11, 500, 1);
+    }
+
+    public function testOnlyTheOwnerOfTheAnimalsPicks(): void
+    {
+        $game = $this->orderGame();
+        $game->takeFood->run(11, 1);
+
+        $this->expectExceptionObject(new RuleViolation(RuleViolation::NO_SHARE));
+        $game->shareFood->run(22, 500, 2);
     }
 
     public function testAPlayerWhoLeftUsesCommunicationFirst(): void
@@ -311,23 +342,83 @@ final class PairwiseTest extends TestCase
         self::assertSame(4, $board->foodBank, 'blue tokens do not come from the bank');
     }
 
-    public function testCooperationOnEveryPairGivesEachAnimalOneToken(): void
+    /**
+     * The owner's example (item 48): Cooperation A-B (500), A-C (501), B-C (502). Every animal needs 3,
+     * so nobody gets full. Each link fires once, and the owner picks the order and the last direction.
+     */
+    private function triangle(): TestGame
     {
-        $links = [];
-        foreach ([[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]] as [$a, $b]) {
-            $links[] = $this->link('cooperation', $a, $b);
+        $animals = [];
+        foreach ([1, 2, 3] as $id) {
+            $animals[] = new Animal($id, 11, $id, traits: [$this->trait('carnivorous', 2)]);
         }
-        $animals = $this->animals(4);
-        foreach ([1, 2, 3] as $i) {
-            $animals[$i] = new Animal($i + 1, 11, $i + 1, traits: [$this->trait('carnivorous', 1)]);   // need 2, so a second token would fit
-        }
-        $game = $this->game($animals, $links, foodBank: 5);
+        $animals[] = new Animal(9, 22, 1);
+        $links = [$this->link('cooperation', 1, 2), $this->link('cooperation', 1, 3), $this->link('cooperation', 2, 3)];
 
+        return $this->game($animals, $links, foodBank: 5);
+    }
+
+    public function testTheOwnersTriangleExample(): void
+    {
+        $game = $this->triangle();
+
+        self::assertTrue($game->takeFood->run(11, 1));
+        self::assertSame([[503, 1, 2], [504, 1, 3]], $this->moves($game));
+
+        self::assertSame(TurnStep::SharePick, $game->shareFood->run(11, 503, 2));
+        self::assertSame([[504, 1, 3], [505, 2, 3]], $this->moves($game), 'C gets food from A or from B');
+
+        self::assertSame(TurnStep::SharePick, $game->shareFood->run(11, 504, 3));
+        self::assertSame([[505, 2, 3], [505, 3, 2]], $this->moves($game), 'both ends have food: the owner picks the direction');
+
+        self::assertSame(TurnStep::Done, $game->shareFood->run(11, 505, 2));
+        self::assertSame([0, 2, 1], $this->blue($game, 1, 2, 3), 'B is linked twice, so it gets two tokens');
+        self::assertNull($game->board()->share);
+    }
+
+    public function testATokenMayComeBackToTheFirstAnimal(): void
+    {
+        $game = $this->triangle();
         $game->takeFood->run(11, 1);
 
-        $board = $game->board();
-        self::assertSame([1, 1, 1], [$board->animal(2)->blue(), $board->animal(3)->blue(), $board->animal(4)->blue()]);
-        self::assertSame(0, $board->animal(1)->blue(), 'the token never comes back to the first animal');
+        $game->shareFood->run(11, 503, 2);
+        $game->shareFood->run(11, 505, 3);
+        self::assertSame([[504, 1, 3], [504, 3, 1]], $this->moves($game));
+        $game->shareFood->run(11, 504, 1);
+
+        self::assertSame([1, 1, 1], $this->blue($game, 1, 2, 3));
+        self::assertSame(1, $game->board()->animal(1)->red());
+    }
+
+    public function testAStarAsksEvenWhenTheOrderChangesNothing(): void
+    {
+        $game = $this->game($this->animals(3), [$this->link('cooperation', 1, 2), $this->link('cooperation', 1, 3)], foodBank: 5);
+
+        self::assertTrue($game->takeFood->run(11, 1), 'two links can fire (item 48)');
+        self::assertSame(TurnStep::Done, $game->shareFood->run(11, 501, 3));
+
+        self::assertSame([1, 1], $this->blue($game, 2, 3));
+    }
+
+    public function testAChainNeedsNoPick(): void
+    {
+        $game = $this->game($this->animals(3), [$this->link('cooperation', 1, 2), $this->link('cooperation', 2, 3)], foodBank: 5);
+
+        self::assertFalse($game->takeFood->run(11, 1));
+
+        self::assertSame([1, 1], $this->blue($game, 2, 3));
+    }
+
+    public function testALinkToAFullAnimalDoesNotFire(): void
+    {
+        $animals = $this->animals(3);
+        $animals[1] = new Animal(2, 11, 2, red: 1);   // FED, no fat
+        $game = $this->game($animals, [$this->link('cooperation', 1, 2), $this->link('cooperation', 1, 3), $this->link('cooperation', 2, 3)], foodBank: 5);
+
+        self::assertFalse($game->takeFood->run(11, 1), 'only A-C can fire');
+
+        self::assertSame([0, 1], $this->blue($game, 2, 3));
+        self::assertSame([[3, 'cooperation']], $this->shared($game));
     }
 
     public function testAnEatingCarnivorePassesBothTokensToItsPartner(): void
@@ -349,6 +440,76 @@ final class PairwiseTest extends TestCase
         $game->takeFood->run(11, 1);
 
         self::assertSame([[2, 'communication'], [3, 'cooperation']], $this->shared($game));
+    }
+
+    public function testAPartnerPassesOnOnlyWhatItGot(): void
+    {
+        $carnivore = new Animal(1, 11, 1, traits: [$this->trait('carnivorous', 1)]);   // needs 2
+        $small = new Animal(2, 11, 2);                                                 // needs 1
+        $big = new Animal(3, 11, 3, traits: [$this->trait('carnivorous', 1)]);         // needs 2
+        $game = $this->game([$carnivore, $small, $big, new Animal(9, 22, 1)], [$this->link('cooperation', 1, 2), $this->link('cooperation', 2, 3)]);
+
+        $game->attack->run(11, 1, 9);
+
+        self::assertSame([1, 1], $this->blue($game, 2, 3), 'B takes 1 of the 2 tokens, so it passes 1 on (item 49)');
+    }
+
+    // ---- picks after an attack (item 48): the owner of the animals picks, even on another player's turn
+
+    /** Player 22's carnivore 9 has Cooperation with 8 and with 7. Player 11's animal 1 is the target. */
+    private function attackGame(array $targetTraits = [], array $more = [], array $moreLinks = []): TestGame
+    {
+        $carnivore = new Animal(9, 22, 1, traits: [$this->trait('carnivorous', 1)]);
+        $animals = [new Animal(1, 11, 1, traits: $targetTraits), $carnivore, new Animal(8, 22, 2), new Animal(7, 22, 3), ...$more];
+        $links = [$this->link('cooperation', 9, 8), $this->link('cooperation', 9, 7), ...$moreLinks];
+
+        return $this->game($animals, $links);
+    }
+
+    public function testTheAttackerPicksAfterEating(): void
+    {
+        $game = $this->attackGame();
+
+        self::assertNull($game->attack->run(22, 9, 1));
+        self::assertSame(22, $game->shareFood->picker());
+        self::assertSame([[501, 9, 8], [502, 9, 7]], $this->moves($game));
+
+        self::assertSame(TurnStep::Done, $game->shareFood->run(22, 502, 7));
+        self::assertSame([1, 1], $this->blue($game, 8, 7));
+    }
+
+    public function testTheAttackerPicksAfterTailLoss(): void
+    {
+        $tail = $this->trait('tail_loss');
+        $fat = $this->trait('fat_tissue');
+        $game = $this->attackGame([$tail, $fat]);
+        self::assertSame(11, $game->attack->run(22, 9, 1), 'the defender picks the card to drop');
+
+        self::assertNull($game->defend->run(11, 'tail_loss', $fat->cardId), 'the defender is done');
+        self::assertSame(22, $game->shareFood->picker(), 'the attacker got 1 token and must pick');
+
+        $game->shareFood->zombie(22);
+        self::assertNull($game->board()->share);
+        self::assertSame(1, $game->board()->animal(9)->blue());
+    }
+
+    public function testTheScavengerWaitsForTheAttackersPick(): void
+    {
+        $scavenger = new Animal(5, 11, 2, traits: [$this->trait('scavenger')]);
+        $more = [$scavenger, new Animal(6, 11, 3), new Animal(4, 11, 4)];
+        $game = $this->attackGame([], $more, [$this->link('cooperation', 5, 6), $this->link('cooperation', 5, 4)]);
+        $game->attack->run(22, 9, 1);
+
+        self::assertSame(22, $game->shareFood->picker());
+        self::assertSame(0, $game->board()->animal(5)->food(), 'no Scavenger token yet');
+
+        self::assertSame(TurnStep::SharePick, $game->shareFood->run(22, 504, 8));
+        self::assertSame(11, $game->shareFood->picker(), 'now the Scavenger owner picks');
+        self::assertSame(1, $game->board()->animal(5)->blue());
+
+        self::assertSame(TurnStep::Done, $game->shareFood->run(11, 502, 4));
+        self::assertSame([1, 1], $this->blue($game, 6, 4));
+        self::assertNull($game->board()->share);
     }
 
     // ---- Symbiosis
