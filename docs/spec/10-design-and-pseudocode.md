@@ -498,7 +498,7 @@ The sketch above is the first design. As built (open-questions.md, items 48, 49,
 
 ```php
 FoodChain::give(board, animal, red, tokens = 1): FoodWave
-    the animal takes up to `tokens`; the chain starts with it as "has food" (most tokens at once, got red)
+    the animal takes up to `tokens`; the chain starts with it as "has food" (tokens got so far, got red)
     run()
 
 run():

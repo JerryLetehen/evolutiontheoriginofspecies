@@ -26,12 +26,12 @@ final class ShareWaveTest extends TestCase
         self::assertEquals($wave, $back);
     }
 
-    public function testAnAnimalCarriesTheMostItGotAtOnce(): void
+    public function testAnAnimalCarriesAllItGotInTheChain(): void
     {
         $wave = ShareWave::start(11, 1, 2, false);
         $wave->feed(1, 1, true);
 
-        self::assertSame(2, $wave->carry(1));
+        self::assertSame(3, $wave->carry(1));
         self::assertTrue($wave->gotRed(1));
         self::assertFalse($wave->hasFood(2));
     }

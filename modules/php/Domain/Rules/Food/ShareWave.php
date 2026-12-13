@@ -13,7 +13,7 @@ namespace Bga\Games\EvolutionTheOriginofSpecies\Domain\Rules\Food;
 final class ShareWave
 {
     /**
-     * @param array<int, array{int, bool}> $fed animal id => [most tokens it got at once, it got a red token]
+     * @param array<int, array{int, bool}> $fed animal id => [tokens it got in this chain so far, it got a red token]
      * @param list<int> $usedLinks
      */
     public function __construct(
@@ -38,8 +38,8 @@ final class ShareWave
         if ($tokens <= 0) {
             return;
         }
-        [$most, $gotRed] = $this->fed[$animalId] ?? [0, false];
-        $this->fed[$animalId] = [max($most, $tokens), $gotRed || $red];
+        [$got, $gotRed] = $this->fed[$animalId] ?? [0, false];
+        $this->fed[$animalId] = [$got + $tokens, $gotRed || $red];
     }
 
     public function hasFood(int $animalId): bool
@@ -47,7 +47,7 @@ final class ShareWave
         return isset($this->fed[$animalId]);
     }
 
-    /** Blue tokens a link from this animal carries: what the animal got at once, never more. */
+    /** Blue tokens a link from this animal carries: all it got in this chain so far (owner, item 49). */
     public function carry(int $animalId): int
     {
         return $this->fed[$animalId][0] ?? 0;

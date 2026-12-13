@@ -390,6 +390,25 @@ final class PairwiseTest extends TestCase
         self::assertSame(1, $game->board()->animal(1)->red());
     }
 
+    /** The owner's example (item 49): C got 2 tokens, so C-D carries 2 to D. */
+    public function testALinkCarriesAllTheAnimalGotInTheChain(): void
+    {
+        $animals = [];
+        foreach ([1, 2, 3, 4] as $id) {
+            $animals[] = new Animal($id, 11, $id, traits: [$this->trait('carnivorous', 2)]);   // needs 3
+        }
+        $animals[] = new Animal(9, 22, 1);
+        $links = [$this->link('cooperation', 1, 2), $this->link('cooperation', 2, 3), $this->link('cooperation', 3, 4), $this->link('cooperation', 1, 3)];
+        $game = $this->game($animals, $links, foodBank: 5);
+
+        $game->takeFood->run(11, 1);
+        $game->shareFood->run(11, 504, 2);   // A-B
+        $game->shareFood->run(11, 507, 3);   // A-C
+        self::assertSame(TurnStep::Done, $game->shareFood->run(11, 505, 3), 'B-C to C, then C-D fires by itself');
+
+        self::assertSame([0, 1, 2, 2], $this->blue($game, 1, 2, 3, 4));
+    }
+
     public function testAStarAsksEvenWhenTheOrderChangesNothing(): void
     {
         $game = $this->game($this->animals(3), [$this->link('cooperation', 1, 2), $this->link('cooperation', 1, 3)], foodBank: 5);
