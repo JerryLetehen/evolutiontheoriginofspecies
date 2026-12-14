@@ -528,9 +528,22 @@ $evo-strip-share: 0.2;
     height: calc(100% / var(--evo-link-share, #{$evo-strip-share}));
     background-size: cover;
 
+    transition: transform 0.2s;
+
     &.evo-face-bottom {
         transform: rotate(180deg);
     }
+}
+
+.evo-zoom {
+    flex-direction: column;
+    gap: 16px;
+}
+
+.evo-zoom-turn {
+    padding: 8px 20px;
+    font-size: 16px;
+    cursor: pointer;
 }
 
 // A trait card shows its whole picture (not cut). Only its top strip is in sight, the rest is under the animal.
@@ -648,6 +661,7 @@ $evo-strip-share: 0.2;
 }
 
 .evo-card {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -670,6 +684,24 @@ $evo-strip-share: 0.2;
 
 .evo-card {
     background-size: cover;
+}
+
+// The "i" button on a card in my hand: opens the zoomed card.
+.evo-card-info {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    color: #222;
+    font: italic bold 14px/1 serif;
+    cursor: pointer;
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
 }
 
 // Placeholder face for the dev filler card (no art, no traits).

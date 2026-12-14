@@ -6,9 +6,11 @@ import { TableInput } from './TableTypes';
 class HandCardView implements View {
     readonly el = create('div', 'evo-card');
     private readonly label = create('span', 'evo-card-label');
+    private readonly info = create('div', 'evo-card-info');
 
     constructor(private readonly art: CardArt) {
         setAttr(this.el, 'role', 'button');
+        setAttr(this.info, 'role', 'button');
     }
 
     update(card: HandCard, input: TableInput): void {
@@ -21,7 +23,10 @@ class HandCardView implements View {
         setAttr(this.el, 'data-zoom-type', type);
         setBackground(this.el, url);
         setText(this.label, _('Blank card'));
-        placeChildren(this.el, url === null ? [this.label] : []);
+        setText(this.info, 'i');
+        setAttr(this.info, 'title', _('Show the card'));
+        setAttr(this.info, 'aria-label', _('Show the card'));
+        placeChildren(this.el, url === null ? [this.label] : [this.info]);
     }
 }
 

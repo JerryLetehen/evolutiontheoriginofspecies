@@ -34,6 +34,12 @@ export class TableView {
                 this.showNote(_('This animal ate a poisonous animal. It will die in the extinction phase.'));
                 return;
             }
+            const info = target.closest<HTMLElement>('.evo-card-info');
+            if (info) {
+                const owner = info.closest<HTMLElement>('[data-zoom-type]');
+                this.showZoom(owner?.dataset.zoomType ?? 'blank', false, true);
+                return;
+            }
             const trait = target.closest<HTMLElement>('[data-trait-card-id]');
             if (trait && trait.classList.contains('evo-selectable')) {
                 handlers.onTraitClick(Number(trait.dataset.traitCardId));
@@ -94,7 +100,8 @@ export class TableView {
         this.zoom.hidden = false;
     }
 
-    private showZoom(type: string, bottom: boolean): void {
+    // `rotatable` (a card in my hand): a button turns the card to read the bottom trait. The turn is only in this view.
+    private showZoom(type: string, bottom: boolean, rotatable = false): void {
         const url = this.art.front(safeType(type));
         if (url === null) {
             return;
@@ -102,7 +109,18 @@ export class TableView {
         const card = document.createElement('div');
         card.className = `evo-zoom-card${bottom ? ' evo-face-bottom' : ''}`;
         card.style.backgroundImage = `url("${url}")`;
-        this.zoom.replaceChildren(card);
+        if (!rotatable) {
+            this.zoom.replaceChildren(card);
+        } else {
+            const turn = document.createElement('button');
+            turn.className = 'evo-zoom-turn';
+            turn.textContent = _('Turn the card');
+            turn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                card.classList.toggle('evo-face-bottom');
+            });
+            this.zoom.replaceChildren(card, turn);
+        }
         this.zoom.hidden = false;
     }
 }

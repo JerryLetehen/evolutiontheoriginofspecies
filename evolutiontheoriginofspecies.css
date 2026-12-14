@@ -426,9 +426,21 @@
   width: 100%;
   height: calc(100% / var(--evo-link-share, 0.2));
   background-size: cover;
+  transition: transform 0.2s;
 }
 .evo-strip-art.evo-face-bottom {
   transform: rotate(180deg);
+}
+
+.evo-zoom {
+  flex-direction: column;
+  gap: 16px;
+}
+
+.evo-zoom-turn {
+  padding: 8px 20px;
+  font-size: 16px;
+  cursor: pointer;
 }
 
 .evo-trait:not(.evo-link-strip) .evo-strip-art {
@@ -535,6 +547,7 @@
 }
 
 .evo-card {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -555,6 +568,23 @@
 
 .evo-card {
   background-size: cover;
+}
+
+.evo-card-info {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  color: #222;
+  font: italic bold 14px/1 serif;
+  cursor: pointer;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
 }
 
 .evo-card-blank {
