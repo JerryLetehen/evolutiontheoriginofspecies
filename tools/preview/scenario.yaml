@@ -44,6 +44,9 @@ animals:
     need: 2
     traits:
       - grazing__fat_tissue:bottom:fat
+  - id: 14
+    owner: 1
+    need: 1
   - id: 21
     owner: 2
     need: 2
@@ -60,8 +63,10 @@ links:
   - { card: cooperation__fat_tissue, between: [11, 12] }    # Me
   - { card: symbiosis, between: [12, 13], directed: true }  # Me: animal 12 (symbiont) protects animal 13
   - { card: cooperation__fat_tissue, between: [21, 22] }    # Bea
-  - { card: symbiosis, between: [31, 32], directed: true }  # Cid: animal 31 protects animal 32
-  - { card: symbiosis, between: [21, 22], directed: true }
+  - { card: symbiosis, between: [32, 31], directed: true }  # Cid: animal 31 protects animal 32
+  - { card: symbiosis, between: [22, 21], directed: true }
+  - { card: symbiosis, between: [11, 12], directed: true }
+  - { card: symbiosis, between: [12, 14], directed: true }
 
 # Your hand (card ids).
 hand: [scavenger, tail_loss, piracy, mimicry]

@@ -2,7 +2,7 @@ import { animalsOf, AnimalState, LinkState } from '../core/BoardView';
 import { AnimalStackView } from './AnimalView';
 import { CardArt } from './CardArt';
 import { create, placeChildren, setBackground, setClass, setText, View, ViewList } from './dom';
-import { entryKey, layoutRow } from './LinkLayout';
+import { entryKey, layoutRow, RowLayout } from './LinkLayout';
 import { linkColor, safeColor } from './TableFormat';
 import { TABLE_LAYOUT } from './TableLayout';
 import { PlayerInfo, TableInput } from './TableTypes';
@@ -11,6 +11,14 @@ import { PileView } from './PileView';
 import { logicalRect } from './Rects';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+// Lines end this many pixels below the animal box (see the line drawing below).
+const ICON_OFFSET = 2;
+
+// Where a line enters an animal: the entry points of an animal are spread along its bottom edge.
+function entryX(layout: RowLayout, base: DOMRect, cardId: number, animalId: number, box: DOMRect): number {
+    const slot = layout.entries.get(entryKey(cardId, animalId)) ?? { index: 0, count: 1 };
+    return box.left - base.left + ((slot.index + 1) * box.width) / (slot.count + 1);
+}
 
 class EmptyView implements View {
     readonly el = create('div', 'evo-empty');
@@ -112,7 +120,15 @@ export class SeatView implements View {
         // The first row starts at the top of the lanes box. The gap to the animals is the margin of the box (CSS).
         const laneH = stripH + TABLE_LAYOUT.pairwiseGapBetweenRows;
         this.lanes.style.height = `${layout.lanes * laneH - TABLE_LAYOUT.pairwiseGapBetweenRows}px`;
+        // The Symbiosis pictures sit right under the animals, on the vertical lines. Only lines are there, never a strip.
+        // A row with a directed link gets room for them: the lanes start below the pictures.
+        const iconH = stripH * TABLE_LAYOUT.symbiosisIconSize;
+        const iconRoom = ICON_OFFSET + 2 * TABLE_LAYOUT.symbiosisIconGap + iconH;
+        const hasIcons = links.some((l) => l.directed);
+        this.lanes.style.marginTop = hasIcons ? `${Math.max(TABLE_LAYOUT.pairwiseGapToAnimals, iconRoom)}px` : '';
         const lanesTop = logicalRect(this.lanes).top - base.top;
+
+        const centers = this.stripCenters(links, layout, boxes, base, stripW);
 
         const paths: SVGPathElement[] = [];
         const roles: HTMLElement[] = [];
@@ -124,13 +140,12 @@ export class SeatView implements View {
                 continue;
             }
             const lane = layout.links.get(link.cardId)?.lane ?? 0;
-            const entryX = (animalId: number, box: DOMRect): number => {
-                const slot = layout.entries.get(entryKey(link.cardId, animalId)) ?? { index: 0, count: 1 };
-                return box.left - base.left + ((slot.index + 1) * box.width) / (slot.count + 1);
-            };
-            const xa = entryX(link.animalA, a);
-            const xb = entryX(link.animalB, b);
-            const center = (a.left + a.width / 2 + b.left + b.width / 2) / 2 - base.left;
+            const xa = entryX(layout, base, link.cardId, link.animalA, a);
+            const xb = entryX(layout, base, link.cardId, link.animalB, b);
+            // The strip is centered between the two points where its lines enter the animals (not between the
+            // animal centers: with several links the entry points are not at the centers). Links of one lane that
+            // would touch are pushed apart by `stripGapInLane`.
+            const center = centers.get(link.cardId) ?? (xa + xb) / 2;
             const top = lane * laneH;
             strip.style.left = `${center - stripW / 2}px`;
             strip.style.top = `${top}px`;
@@ -144,16 +159,49 @@ export class SeatView implements View {
             };
             paths.push(line(xa, a), line(xb, b));
             if (link.directed) {
-                // A directed link (Symbiosis): a picture in the middle of each vertical line says which animal is which.
-                const at = (box: DOMRect): number => {
-                    const top = box.bottom - base.top + 2;
-                    return top + (y - top) * TABLE_LAYOUT.symbiosisIconPosition;
-                };
+                // A directed link (Symbiosis): a picture on each vertical line, under the animal, says which animal is which.
+                const at = (box: DOMRect): number => box.bottom - base.top + ICON_OFFSET
+                    + TABLE_LAYOUT.symbiosisIconGap + (stripH * TABLE_LAYOUT.symbiosisIconSize) / 2;
                 roles.push(this.roleIcon('symbiont', xa, at(a)), this.roleIcon('protected', xb, at(b)));
             }
         }
         this.lines.replaceChildren(...paths);
         this.roles.replaceChildren(...roles);
+    }
+
+    // Where each strip is centered: halfway between the two points where its lines enter the animals.
+    // In one lane, two strips never overlap: the right one moves right when needed.
+    private stripCenters(
+        links: LinkState[],
+        layout: RowLayout,
+        boxes: Map<number, DOMRect>,
+        base: DOMRect,
+        stripW: number,
+    ): Map<number, number> {
+        const wanted = links
+            .filter((l) => boxes.has(l.animalA) && boxes.has(l.animalB))
+            .map((l) => ({
+                cardId: l.cardId,
+                lane: layout.links.get(l.cardId)?.lane ?? 0,
+                center: (
+                    entryX(layout, base, l.cardId, l.animalA, boxes.get(l.animalA) as DOMRect)
+                    + entryX(layout, base, l.cardId, l.animalB, boxes.get(l.animalB) as DOMRect)
+                ) / 2,
+            }))
+            .sort((x, y) => x.lane - y.lane || x.center - y.center);
+        const centers = new Map<number, number>();
+        let lane = -1;
+        let nextFree = 0;
+        for (const item of wanted) {
+            if (item.lane !== lane) {
+                lane = item.lane;
+                nextFree = -Infinity;
+            }
+            const center = Math.max(item.center, nextFree + stripW / 2);
+            centers.set(item.cardId, center);
+            nextFree = center + stripW / 2 + TABLE_LAYOUT.pairwiseGapBetweenStripsInLane;
+        }
+        return centers;
     }
 
     // The first animal of a directed link is the symbiont (it protects), the second is the protected one.

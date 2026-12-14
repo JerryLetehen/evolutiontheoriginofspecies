@@ -16,12 +16,15 @@ export const TABLE_LAYOUT = {
     pairwiseGapToAnimals: 10,
     // Space in pixels between two rows of pairwise cards.
     pairwiseGapBetweenRows: 8,
+    // Space in pixels between two strips side by side in one row.
+    pairwiseGapBetweenStripsInLane: 4,
 
     // The crocodile and the bird on the two lines of a Symbiosis link (img/symbiosis).
     // Size: width and height as a multiple of the height of a pairwise strip. Both pictures get the same size.
-    symbiosisIconSize: 1.3,
-    // Place on the vertical line: 0 is at the animal, 1 is at the bend under the strip, 0.5 is the middle.
-    symbiosisIconPosition: 0.5,
+    symbiosisIconSize: 0.85,
+    // The pictures sit under the animals. A row with Symbiosis starts its lanes below them.
+    // Free space in pixels above and below the picture.
+    symbiosisIconGap: 6,
     // 1 is solid, 0 is invisible.
     symbiosisIconOpacity: 1,
 };
