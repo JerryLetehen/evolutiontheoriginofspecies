@@ -5,7 +5,8 @@
    "main": "modules/js/Game.js",
    "scripts": {
      "build:ts": "rollup -c",
-     "build:scss": "sass --no-source-map src/scss/Game.scss evolutiontheoriginofspecies.css",
+     "build:preview": "rollup -c tools/preview/rollup.config.mjs",
+    "build:scss": "sass --no-source-map src/scss/Game.scss evolutiontheoriginofspecies.css",
      "watch:ts": "rollup -c -w",
      "watch:scss": "sass --watch src/scss/Game.scss evolutiontheoriginofspecies.css",
      "watch": "npm run watch:ts & npm run watch:scss",
