@@ -145,10 +145,11 @@ export class SeatView implements View {
             paths.push(line(xa, a), line(xb, b));
             if (link.directed) {
                 // A directed link (Symbiosis): a picture in the middle of each vertical line says which animal is which.
-                roles.push(
-                    this.roleIcon('symbiont', xa, (y + a.bottom - base.top + 2) / 2),
-                    this.roleIcon('protected', xb, (y + b.bottom - base.top + 2) / 2),
-                );
+                const at = (box: DOMRect): number => {
+                    const top = box.bottom - base.top + 2;
+                    return top + (y - top) * TABLE_LAYOUT.symbiosisIconPosition;
+                };
+                roles.push(this.roleIcon('symbiont', xa, at(a)), this.roleIcon('protected', xb, at(b)));
             }
         }
         this.lines.replaceChildren(...paths);

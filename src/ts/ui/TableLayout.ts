@@ -16,6 +16,14 @@ export const TABLE_LAYOUT = {
     pairwiseGapToAnimals: 10,
     // Space in pixels between two rows of pairwise cards.
     pairwiseGapBetweenRows: 8,
+
+    // The crocodile and the bird on the two lines of a Symbiosis link (img/symbiosis).
+    // Size: width and height as a multiple of the height of a pairwise strip. Both pictures get the same size.
+    symbiosisIconSize: 1.3,
+    // Place on the vertical line: 0 is at the animal, 1 is at the bend under the strip, 0.5 is the middle.
+    symbiosisIconPosition: 0.5,
+    // 1 is solid, 0 is invisible.
+    symbiosisIconOpacity: 1,
 };
 
 // Sets the CSS variables the stylesheet reads. Call once, with the element that holds the table.
@@ -24,4 +32,6 @@ export function applyTableLayout(el: HTMLElement): void {
     el.style.setProperty('--evo-trait-gap', `${TABLE_LAYOUT.traitGap}px`);
     el.style.setProperty('--evo-link-share', String(TABLE_LAYOUT.pairwiseVisibleShare));
     el.style.setProperty('--evo-link-gap-animals', `${TABLE_LAYOUT.pairwiseGapToAnimals}px`);
+    el.style.setProperty('--evo-role-size', String(TABLE_LAYOUT.symbiosisIconSize));
+    el.style.setProperty('--evo-role-opacity', String(TABLE_LAYOUT.symbiosisIconOpacity));
 }
