@@ -1,0 +1,70 @@
+# Board for the local preview. Edit, then reload the page (no rebuild needed).
+# Use another file: tools/preview-run --scenario path/to/file.yaml
+#
+# Card ids are the ids from docs/spec/07-cards.md, for example:
+#   camouflage__fat_tissue, hibernation_ability__carnivorous, mimicry, swimming
+# A trait is written "card_id" or "card_id:flag:flag". Flags:
+#   bottom  the bottom face of the card is played (default: top)
+#   fat     the Fat Tissue trait holds a fat token
+#   used    the trait is shown as used
+# The trait name comes from the card id: the part before "__" for top, after "__" for bottom.
+
+me: 1          # player id seen at the bottom. Use null for a spectator.
+turn: 3
+first_player: 1
+food_bank: 7
+deck: 40
+last_turn: false
+passed: []     # player ids that passed
+
+# In turn order. hand = cards in hand (only for other players), discard = size of the pile.
+players:
+  - { id: 1, name: Me,  color: ff0000, discard: 0 }
+  - { id: 2, name: Bea, color: 0000ff, hand: 4, discard: 1 }
+  - { id: 3, name: Cid, color: 00aa00, hand: 4, discard: 0 }
+
+# id = the animal id that `links` and `attack` use. Choose it yourself, any whole number, each one once.
+# If you leave `id` out, the animal gets its place in this list (1, 2, 3 ...). Do not mix: a missing id
+# can then be the same as one you wrote, and the page shows an error.
+# Position in the row = the order inside one owner.
+# need = food need (default 1). red / blue = tokens on the animal (default 0).
+# fed_by_trait: true marks it fed by a trait. poisoned: true shows the poison mark.
+animals:
+  - { id: 11, owner: 1, red: 1 }
+  - id: 12
+    owner: 1
+    red: 1
+    blue: 1
+    need: 3
+    traits:
+      - hibernation_ability__carnivorous:bottom
+      - camouflage__fat_tissue
+  - id: 13
+    owner: 1
+    need: 2
+    traits:
+      - grazing__fat_tissue:bottom:fat
+  - id: 21
+    owner: 2
+    need: 2
+    traits: [swimming]
+  - { id: 22, owner: 2, red: 1 }
+  - { id: 31, owner: 3 }
+  - { id: 32, owner: 3, red: 1, need: 2, traits: [running] }
+
+# Pairwise traits. between = two animal ids of one owner.
+# One card per link. Cooperation and Communication have no direction.
+# Symbiosis has a direction: set directed: true. The FIRST id in `between` is the symbiont (it protects),
+# the second is the protected animal.
+links:
+  - { card: cooperation__fat_tissue, between: [11, 12] }    # Me
+  - { card: symbiosis, between: [12, 13], directed: true }  # Me: animal 12 (symbiont) protects animal 13
+  - { card: cooperation__fat_tissue, between: [21, 22] }    # Bea
+  - { card: symbiosis, between: [31, 32], directed: true }  # Cid: animal 31 protects animal 32
+  - { card: symbiosis, between: [21, 22], directed: true }
+
+# Your hand (card ids).
+hand: [scavenger, tail_loss, piracy, mimicry]
+
+# Optional: show an attack arrow.
+# attack: { attacker: 12, target: 21 }

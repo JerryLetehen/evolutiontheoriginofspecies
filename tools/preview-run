@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Build and open the local table preview (tools/preview). No BGA needed.
+
+Usage (run from anywhere):
+    tools/preview-run                 # build CSS and JS, serve, open the browser
+    tools/preview-run --no-build      # serve and open only
+    tools/preview-run --no-open       # do not open the browser
+    tools/preview-run --port 9000     # start looking for a free port at 9000
+    tools/preview-run --scenario my.yaml   # show another board file (path from the project root)
+
+Stop with Ctrl+C. The board is read on every page load, so after editing the YAML just reload.
+After a TS or SCSS change, run the script again (or `npm run build:preview` / `npm run build:scss`).
+It serves the project folder on 127.0.0.1 only.
+"""
+import argparse
+import functools
+import http.server
+import socket
+import subprocess
+import sys
+import urllib.parse
+import webbrowser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def build() -> None:
+    for script in ("build:scss", "build:preview"):
+        print(f"npm run {script}")
+        if subprocess.run(["npm", "run", "--silent", script], cwd=ROOT).returncode != 0:
+            sys.exit(f"Build failed: {script}")
+
+
+def free_port(start: int) -> int:
+    for port in range(start, start + 20):
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", port)) != 0:
+                return port
+    sys.exit(f"No free port from {start} to {start + 19}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build and open the local table preview.")
+    parser.add_argument("--no-build", action="store_true", help="skip the CSS and JS build")
+    parser.add_argument("--no-open", action="store_true", help="do not open the browser")
+    parser.add_argument("--port", type=int, default=8765, help="first port to try (default 8765)")
+    parser.add_argument("--scenario", help="board file, path from the project root (default tools/preview/scenario.yaml)")
+    args = parser.parse_args()
+
+    if not args.no_build:
+        build()
+
+    port = free_port(args.port)
+    url = f"http://127.0.0.1:{port}/tools/preview/index.html"
+    if args.scenario:
+        scenario = Path(args.scenario).resolve()
+        if not scenario.is_file():
+            sys.exit(f"Scenario file not found: {args.scenario}")
+        try:
+            relative = scenario.relative_to(ROOT)
+        except ValueError:
+            sys.exit("The scenario file must be inside the project folder.")
+        url += "?scenario=" + urllib.parse.quote(relative.as_posix())
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    print(f"Preview: {url}\nCtrl+C to stop.")
+    if not args.no_open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+
+
+if __name__ == "__main__":
+    main()
