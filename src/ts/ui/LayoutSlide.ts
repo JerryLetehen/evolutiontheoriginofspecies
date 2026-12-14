@@ -17,7 +17,6 @@ const TRACKED = [
     '.evo-card[data-card-id]',
 ].join(',');
 
-const HIDDEN = 'evo-flight-hidden';
 // A move smaller than this (in px) is not worth an animation.
 const MIN_MOVE = 0.5;
 
@@ -116,21 +115,11 @@ export class LayoutSlide {
         if (this.pending === before) {
             this.pending = null;
         }
-        // A target that a flight hides lands by itself. Its animal stack stays where it is.
-        const frozen = new Set<HTMLElement>();
-        this.root.querySelectorAll<HTMLElement>(`.${HIDDEN}`).forEach((el) => {
-            const stack = el.closest<HTMLElement>('.evo-animal-stack');
-            if (stack !== null) {
-                frozen.add(stack);
-            }
-        });
-        const isFrozen = (el: HTMLElement): boolean => [...frozen].some((stack) => stack.contains(el));
-
         // The move of each part in screen units: where it was minus where it is.
         const moves = new Map<HTMLElement, { dx: number; dy: number }>();
         this.measure().forEach((now, key) => {
             const old = before.spots.get(key);
-            if (old !== undefined && !isFrozen(now.el)) {
+            if (old !== undefined) {
                 moves.set(now.el, { dx: old.rect.left - now.rect.left, dy: old.rect.top - now.rect.top });
             }
         });

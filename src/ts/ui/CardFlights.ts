@@ -45,7 +45,22 @@ export class CardFlights {
         if (source === null) {
             return NO_FLIGHT;
         }
-        return { run: () => this.fly(card, source) };
+        // The animal and its trait cards move when the trait is added (the animal gets taller). Their old places are
+        // read now, before the scene changes, so the copies in the flight layer can slide like the originals.
+        const before = card.kind === 'trait' ? this.placesOfStacks() : new Map<string, DOMRect>();
+        return { run: () => this.fly(card, source, before) };
+    }
+
+    private placesOfStacks(): Map<string, DOMRect> {
+        const places = new Map<string, DOMRect>();
+        this.root.querySelectorAll<HTMLElement>('.evo-animal[data-animal-id], .evo-trait[data-trait-card-id]').forEach((el) => {
+            places.set(CardFlights.keyOf(el), el.getBoundingClientRect());
+        });
+        return places;
+    }
+
+    private static keyOf(el: HTMLElement): string {
+        return el.dataset.animalId !== undefined ? `animal:${el.dataset.animalId}` : `trait:${el.dataset.traitCardId}`;
     }
 
     // Where the card starts, read before the scene changes (my hand card is removed by the change).
@@ -94,7 +109,11 @@ export class CardFlights {
         return { frontUrl: front, backUrl: back, startFace: mine ? 'front' : 'back', flip: !mine, bottom: card.face === 'bottom' };
     }
 
-    private async fly(card: PlayedCard, source: { rect: DOMRect; type: string | null; mine: boolean }): Promise<void> {
+    private async fly(
+        card: PlayedCard,
+        source: { rect: DOMRect; type: string | null; mine: boolean },
+        before: Map<string, DOMRect>,
+    ): Promise<void> {
         const target = this.target(card);
         if (target === null) {
             return;
@@ -131,6 +150,18 @@ export class CardFlights {
         // move a little), and a moving original next to a standing copy looks like a second animal card.
         const covered = card.kind === 'trait' ? this.coveredOf(target) : [];
         const covers = covered.map((el) => this.copyOf(el));
+        // The copies show the animal and its older traits. They slide from the old place to the new one, as the hidden
+        // originals do, so the animal does not jump when the trait makes it move.
+        covered.forEach((el, i) => {
+            const old = before.get(CardFlights.keyOf(el));
+            const now = el.getBoundingClientRect();
+            if (old !== undefined && (Math.abs(old.left - now.left) >= 0.5 || Math.abs(old.top - now.top) >= 0.5)) {
+                animations.push(covers[i].animate(
+                    [{ transform: `translate(${old.left - now.left}px, ${old.top - now.top}px)` }, { transform: 'translate(0px, 0px)' }],
+                    { duration: ANIMATION_MS.rowSlide, easing: EASING.rowSlide, fill: 'backwards' },
+                ));
+            }
+        });
         covered.forEach((el) => el.classList.add(HIDDEN));
         covers.forEach((el) => this.motion.layer().appendChild(el));
         try {

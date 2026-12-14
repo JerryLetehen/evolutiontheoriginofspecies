@@ -884,7 +884,7 @@ function cutAnimations(ghost, fullHeight, fromHeight, toHeight, timing, hold = 0
 
 // Photo of the table's card shape (art is 726 x 1063 px).
 const CARD_RATIO$2 = 1063 / 726;
-const HIDDEN$4 = 'evo-flight-hidden';
+const HIDDEN$3 = 'evo-flight-hidden';
 const NO_FLIGHT$2 = { run: () => Promise.resolve() };
 // A played card flies from my hand card, or from the other player's hand pile, to where it lands.
 // Use: `prepare` before the scene changes, then change the scene, then `await run()`.
@@ -904,7 +904,20 @@ class CardFlights {
         if (source === null) {
             return NO_FLIGHT$2;
         }
-        return { run: () => this.fly(card, source) };
+        // The animal and its trait cards move when the trait is added (the animal gets taller). Their old places are
+        // read now, before the scene changes, so the copies in the flight layer can slide like the originals.
+        const before = card.kind === 'trait' ? this.placesOfStacks() : new Map();
+        return { run: () => this.fly(card, source, before) };
+    }
+    placesOfStacks() {
+        const places = new Map();
+        this.root.querySelectorAll('.evo-animal[data-animal-id], .evo-trait[data-trait-card-id]').forEach((el) => {
+            places.set(CardFlights.keyOf(el), el.getBoundingClientRect());
+        });
+        return places;
+    }
+    static keyOf(el) {
+        return el.dataset.animalId !== undefined ? `animal:${el.dataset.animalId}` : `trait:${el.dataset.traitCardId}`;
     }
     // Where the card starts, read before the scene changes (my hand card is removed by the change).
     source(card) {
@@ -948,7 +961,7 @@ class CardFlights {
         // A trait lies front side up. A hidden card turns over on the way.
         return { frontUrl: front, backUrl: back, startFace: mine ? 'front' : 'back', flip: !mine, bottom: card.face === 'bottom' };
     }
-    async fly(card, source) {
+    async fly(card, source, before) {
         const target = this.target(card);
         if (target === null) {
             return;
@@ -959,7 +972,7 @@ class CardFlights {
         const ghost = buildGhost(this.look(card, source.type, source.mine), width, height);
         const [from, until] = turnAngles(this.look(card, source.type, source.mine));
         const scale = source.rect.width / width;
-        target.classList.add(HIDDEN$4);
+        target.classList.add(HIDDEN$3);
         this.motion.layer().appendChild(ghost.el);
         const timing = { duration: ANIMATION_MS.cardFlight, easing: EASING.cardFlight, fill: 'forwards' };
         const animations = [
@@ -984,14 +997,23 @@ class CardFlights {
         // move a little), and a moving original next to a standing copy looks like a second animal card.
         const covered = card.kind === 'trait' ? this.coveredOf(target) : [];
         const covers = covered.map((el) => this.copyOf(el));
-        covered.forEach((el) => el.classList.add(HIDDEN$4));
+        // The copies show the animal and its older traits. They slide from the old place to the new one, as the hidden
+        // originals do, so the animal does not jump when the trait makes it move.
+        covered.forEach((el, i) => {
+            const old = before.get(CardFlights.keyOf(el));
+            const now = el.getBoundingClientRect();
+            if (old !== undefined && (Math.abs(old.left - now.left) >= 0.5 || Math.abs(old.top - now.top) >= 0.5)) {
+                animations.push(covers[i].animate([{ transform: `translate(${old.left - now.left}px, ${old.top - now.top}px)` }, { transform: 'translate(0px, 0px)' }], { duration: ANIMATION_MS.rowSlide, easing: EASING.rowSlide, fill: 'backwards' }));
+            }
+        });
+        covered.forEach((el) => el.classList.add(HIDDEN$3));
         covers.forEach((el) => this.motion.layer().appendChild(el));
         try {
             await Promise.all(animations.map((a) => a.finished));
         }
         finally {
-            target.classList.remove(HIDDEN$4);
-            covered.forEach((el) => el.classList.remove(HIDDEN$4));
+            target.classList.remove(HIDDEN$3);
+            covered.forEach((el) => el.classList.remove(HIDDEN$3));
             ghost.el.remove();
             covers.forEach((el) => el.remove());
         }
@@ -1012,7 +1034,7 @@ class CardFlights {
     copyOf(el) {
         const rect = el.getBoundingClientRect();
         const copy = el.cloneNode(true);
-        copy.classList.remove(HIDDEN$4);
+        copy.classList.remove(HIDDEN$3);
         copy.style.position = 'absolute';
         copy.style.margin = '0';
         copy.style.transform = 'none';
@@ -1027,7 +1049,7 @@ class CardFlights {
 }
 
 const CARD_RATIO$1 = 1063 / 726;
-const HIDDEN$3 = 'evo-flight-hidden';
+const HIDDEN$2 = 'evo-flight-hidden';
 // Dealing is one action: the cards of every player leave the deck at the same time. My cards fly to
 // my hand and turn face up. The cards of the other players fly face down to their hand piles.
 // The deck number and the hand pile numbers change as the cards land.
@@ -1097,7 +1119,7 @@ class DealFlights {
             pileCount.textContent = String(deal.pileBefore);
         }
         if (mine) {
-            targets.forEach((el) => el.classList.add(HIDDEN$3));
+            targets.forEach((el) => el.classList.add(HIDDEN$2));
         }
         let landed = 0;
         try {
@@ -1105,7 +1127,7 @@ class DealFlights {
                 await this.motion.wait(i * ANIMATION_MS.dealGap);
                 await this.flyOne(deal, target, mine);
                 landed += 1;
-                target.classList.remove(HIDDEN$3);
+                target.classList.remove(HIDDEN$2);
                 this.deckShown = Math.max(this.deckFinal, this.deckShown - 1);
                 this.writeDeck(this.deckShown);
                 if (!mine && pileCount !== null) {
@@ -1114,7 +1136,7 @@ class DealFlights {
             }));
         }
         finally {
-            targets.forEach((el) => el.classList.remove(HIDDEN$3));
+            targets.forEach((el) => el.classList.remove(HIDDEN$2));
             if (!mine && pileCount !== null) {
                 pileCount.textContent = String(finalHand);
             }
@@ -1202,7 +1224,7 @@ function applyTableLayout(el) {
 }
 
 const CARD_RATIO = 1063 / 726;
-const HIDDEN$2 = 'evo-flight-hidden';
+const HIDDEN$1 = 'evo-flight-hidden';
 const NO_FLIGHT$1 = { run: () => Promise.resolve() };
 // Dying animals (one, or a whole extinction at once): their cards turn back side up and fly to the
 // owners' discard piles, the count on each pile grows card by card, and the animals that stay slide
@@ -1290,7 +1312,7 @@ class DeathFlights {
     async fly(groups, rows) {
         // Link lines are measured for the final rows, so they stay hidden while the rows close up.
         const lines = [...rows].flatMap((row) => [...row.querySelectorAll('.evo-lanes, .evo-link-lines')]);
-        lines.forEach((el) => el.classList.add(HIDDEN$2));
+        lines.forEach((el) => el.classList.add(HIDDEN$1));
         // Read where the piles are NOW, before the slide starts. The group around a pile moved when the row
         // got narrower, and the slide moves it from its old place to this one. A pile read after the slide
         // started would be read at its old place (the start of the slide), and the cards would miss it.
@@ -1323,7 +1345,7 @@ class DeathFlights {
             finals.forEach((text, count) => {
                 count.textContent = text;
             });
-            lines.forEach((el) => el.classList.remove(HIDDEN$2));
+            lines.forEach((el) => el.classList.remove(HIDDEN$1));
         }
     }
     // The animal card starts on its side (turned 90 degrees left, as wide as an upright card) and turns upright.
@@ -1495,7 +1517,7 @@ function logicalRect(el) {
     return reader(el);
 }
 
-const HIDDEN$1 = 'evo-flight-hidden';
+const HIDDEN = 'evo-flight-hidden';
 const NO_FLIGHT = { run: () => Promise.resolve() };
 function kindOf(token) {
     return token.classList.contains('evo-token-fat') ? 'fat' : token.classList.contains('evo-token-blue') ? 'blue' : 'red';
@@ -1603,15 +1625,15 @@ class TokenFlights {
         const added = this.tokensIn(stack)
             .filter((t) => !before.has(t))
             .sort((a, b) => ORDER.indexOf(kindOf(a)) - ORDER.indexOf(kindOf(b)));
-        added.forEach((t) => t.classList.add(HIDDEN$1));
+        added.forEach((t) => t.classList.add(HIDDEN));
         try {
             for (const token of added) {
                 await this.flyOne(token, from);
-                token.classList.remove(HIDDEN$1);
+                token.classList.remove(HIDDEN);
             }
         }
         finally {
-            added.forEach((t) => t.classList.remove(HIDDEN$1));
+            added.forEach((t) => t.classList.remove(HIDDEN));
         }
     }
     async flyOne(token, from) {
@@ -2560,7 +2582,6 @@ const TRACKED = [
     '.evo-hand-area',
     '.evo-card[data-card-id]',
 ].join(',');
-const HIDDEN = 'evo-flight-hidden';
 // A move smaller than this (in px) is not worth an animation.
 const MIN_MOVE = 0.5;
 const NO_SLIDE = { play: () => undefined };
@@ -2637,20 +2658,11 @@ class LayoutSlide {
         if (this.pending === before) {
             this.pending = null;
         }
-        // A target that a flight hides lands by itself. Its animal stack stays where it is.
-        const frozen = new Set();
-        this.root.querySelectorAll(`.${HIDDEN}`).forEach((el) => {
-            const stack = el.closest('.evo-animal-stack');
-            if (stack !== null) {
-                frozen.add(stack);
-            }
-        });
-        const isFrozen = (el) => [...frozen].some((stack) => stack.contains(el));
         // The move of each part in screen units: where it was minus where it is.
         const moves = new Map();
         this.measure().forEach((now, key) => {
             const old = before.spots.get(key);
-            if (old !== undefined && !isFrozen(now.el)) {
+            if (old !== undefined) {
                 moves.set(now.el, { dx: old.rect.left - now.rect.left, dy: old.rect.top - now.rect.top });
             }
         });
