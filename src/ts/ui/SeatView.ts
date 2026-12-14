@@ -1,9 +1,9 @@
 import { animalsOf, AnimalState, LinkState } from '../core/BoardView';
 import { AnimalStackView } from './AnimalView';
 import { CardArt } from './CardArt';
-import { create, placeChildren, setClass, setText, View, ViewList } from './dom';
+import { create, placeChildren, setBackground, setClass, setText, View, ViewList } from './dom';
 import { entryKey, layoutRow } from './LinkLayout';
-import { LINK_COLORS, linkColor, safeColor } from './TableFormat';
+import { linkColor, safeColor } from './TableFormat';
 import { TABLE_LAYOUT } from './TableLayout';
 import { PlayerInfo, TableInput } from './TableTypes';
 import { LinkStripView } from './TraitStripView';
@@ -33,13 +33,14 @@ export class SeatView implements View {
     private readonly animalBox = create('div', 'evo-animals');
     private readonly lanes = create('div', 'evo-lanes');
     private readonly lines = document.createElementNS(SVG_NS, 'svg');
+    private readonly roles = create('div', 'evo-link-roles');
     private readonly empty = new EmptyView();
     private readonly animals: ViewList<View>;
     private readonly strips: ViewList<LinkStripView>;
     private seatAnimals: AnimalState[] = [];
     private seatLinks: LinkState[] = [];
 
-    constructor(cards: CardArt) {
+    constructor(private readonly cards: CardArt) {
         this.animals = new ViewList<View>(
             this.animalBox,
             (key) => (key === 'empty' ? this.empty : new AnimalStackView(cards)),
@@ -85,7 +86,7 @@ export class SeatView implements View {
         }
 
         this.strips.sync(links, (l) => `link:${l.cardId}`, (view, l) => view.update(l, selection.traits ?? []));
-        placeChildren(this.inner, [this.animalBox, ...(links.length === 0 ? [] : [this.lanes, this.lines])]);
+        placeChildren(this.inner, [this.animalBox, ...(links.length === 0 ? [] : [this.lanes, this.lines, this.roles])]);
         placeChildren(this.body, [this.piles, this.row]);
         placeChildren(this.el, [this.head, this.body]);
     }
@@ -114,6 +115,7 @@ export class SeatView implements View {
         const lanesTop = logicalRect(this.lanes).top - base.top;
 
         const paths: SVGPathElement[] = [];
+        const roles: HTMLElement[] = [];
         for (const link of links) {
             const a = boxes.get(link.animalA);
             const b = boxes.get(link.animalB);
@@ -134,18 +136,37 @@ export class SeatView implements View {
             strip.style.top = `${top}px`;
 
             const y = lanesTop + top + stripH / 2;
-            const marker = LINK_COLORS[link.traitId] ? link.traitId : 'default';
-            const line = (x: number, box: DOMRect, arrow: boolean): SVGPathElement => {
+            const line = (x: number, box: DOMRect): SVGPathElement => {
                 const path = document.createElementNS(SVG_NS, 'path');
                 path.setAttribute('d', `M${center},${y} H${x} V${box.bottom - base.top + 2}`);
                 path.setAttribute('stroke', linkColor(link.traitId));
-                if (arrow) {
-                    path.setAttribute('marker-end', `url(#evo-arrow-${marker})`);
-                }
                 return path;
             };
-            paths.push(line(xa, a, false), line(xb, b, link.directed));
+            paths.push(line(xa, a), line(xb, b));
+            if (link.directed) {
+                // A directed link (Symbiosis): a picture in the middle of each vertical line says which animal is which.
+                roles.push(
+                    this.roleIcon('symbiont', xa, (y + a.bottom - base.top + 2) / 2),
+                    this.roleIcon('protected', xb, (y + b.bottom - base.top + 2) / 2),
+                );
+            }
         }
         this.lines.replaceChildren(...paths);
+        this.roles.replaceChildren(...roles);
+    }
+
+    // The first animal of a directed link is the symbiont (it protects), the second is the protected one.
+    // Tap the picture to read what the animal does (the note of TableView).
+    private roleIcon(role: 'symbiont' | 'protected', x: number, y: number): HTMLElement {
+        const icon = create('button', `evo-link-role evo-role-${role}`);
+        const text = role === 'symbiont'
+            ? _('Symbiont. While it lives, its partner cannot be attacked. The partner can take food only after the symbiont has been fed.')
+            : _('Protected animal. It cannot be attacked while its symbiont lives. It can take food only after the symbiont has been fed.');
+        icon.dataset.note = text;
+        icon.setAttribute('aria-label', text);
+        icon.style.left = `${x}px`;
+        icon.style.top = `${y}px`;
+        setBackground(icon, this.cards.symbiosisRole(role));
+        return icon;
     }
 }

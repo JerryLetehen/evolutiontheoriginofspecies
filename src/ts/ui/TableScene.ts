@@ -6,11 +6,8 @@ import { create, placeChildren, setClass, ViewList } from './dom';
 import { HandView } from './HandView';
 import { ringClass, ringSlots } from './SeatRing';
 import { SeatView } from './SeatView';
-import { LINK_COLORS, LINK_DEFAULT_COLOR } from './TableFormat';
 import { applyTableLayout } from './TableLayout';
 import { PlayerInfo, TableInput } from './TableTypes';
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // The table as a scene that lives for the whole game. `sync` moves it to the new state:
 // it creates what is new, updates what stays, and removes what is gone.
@@ -18,7 +15,6 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 // then the next players, the center, me). On a wide screen it is a grid with the seats on an oval.
 // @see docs/spec/11-frontend.md
 export class TableScene {
-    private readonly defs = TableScene.arrowDefs();
     private readonly center = new CenterView();
     private readonly field = create('div', 'evo-field');
     private lastFieldWidth = 0;
@@ -69,7 +65,7 @@ export class TableScene {
         }
         placeChildren(this.field, [this.playersBox, this.attackLayer]);
         placeChildren(this.root, [
-            this.defs, this.field,
+            this.field,
             ...(input.meId === null ? [] : [this.hand.el]),
         ]);
         if (measure) {
@@ -105,32 +101,5 @@ export class TableScene {
             ? input.seats[0]
             : input.seats.find((p) => p.id === input.meId) ?? input.seats[input.seats.length - 1];
         return { bottom, others: input.seats.filter((p) => p !== bottom) };
-    }
-
-    private static arrowDefs(): SVGSVGElement {
-        const svg = document.createElementNS(SVG_NS, 'svg');
-        svg.setAttribute('class', 'evo-arrow-defs');
-        svg.setAttribute('width', '0');
-        svg.setAttribute('height', '0');
-        svg.setAttribute('aria-hidden', 'true');
-        const defs = document.createElementNS(SVG_NS, 'defs');
-        const colors = [...Object.entries(LINK_COLORS), ['default', LINK_DEFAULT_COLOR]];
-        for (const [id, color] of colors) {
-            const marker = document.createElementNS(SVG_NS, 'marker');
-            marker.setAttribute('id', `evo-arrow-${id}`);
-            marker.setAttribute('viewBox', '0 0 10 10');
-            marker.setAttribute('refX', '8');
-            marker.setAttribute('refY', '5');
-            marker.setAttribute('markerWidth', '4');
-            marker.setAttribute('markerHeight', '4');
-            marker.setAttribute('orient', 'auto-start-reverse');
-            const path = document.createElementNS(SVG_NS, 'path');
-            path.setAttribute('d', 'M0,0 L10,5 L0,10 z');
-            path.setAttribute('fill', color);
-            marker.appendChild(path);
-            defs.appendChild(marker);
-        }
-        svg.appendChild(defs);
-        return svg;
     }
 }

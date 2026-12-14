@@ -745,6 +745,10 @@ class CardArt {
     token(kind) {
         return `${this.imgRoot}tokens/${kind}.svg`;
     }
+    // The two animals on the Symbiosis card. Both files are 128 x 128, so they show at the same size.
+    symbiosisRole(role) {
+        return `${this.imgRoot}symbiosis/${role === 'symbiont' ? 'crocodile' : 'bird'}.png`;
+    }
     back() {
         return `${this.imgRoot}cards/card_back.png`;
     }
@@ -2265,7 +2269,7 @@ function layoutRow(order, links) {
     return { lanes: lanes.length, links: placed, entries };
 }
 
-const SVG_NS$1 = 'http://www.w3.org/2000/svg';
+const SVG_NS = 'http://www.w3.org/2000/svg';
 class EmptyView {
     constructor() {
         this.el = create('div', 'evo-empty');
@@ -2275,6 +2279,7 @@ class EmptyView {
 // @see docs/spec/11-frontend.md
 class SeatView {
     constructor(cards) {
+        this.cards = cards;
         this.el = create('div', 'evo-player');
         this.head = create('div', 'evo-player-head');
         this.name = create('b');
@@ -2288,7 +2293,8 @@ class SeatView {
         this.inner = create('div', 'evo-row-inner');
         this.animalBox = create('div', 'evo-animals');
         this.lanes = create('div', 'evo-lanes');
-        this.lines = document.createElementNS(SVG_NS$1, 'svg');
+        this.lines = document.createElementNS(SVG_NS, 'svg');
+        this.roles = create('div', 'evo-link-roles');
         this.empty = new EmptyView();
         this.seatAnimals = [];
         this.seatLinks = [];
@@ -2331,7 +2337,7 @@ class SeatView {
             this.animals.sync(animals, (a) => `animal:${a.id}`, (view, a) => view.update(a, selection, board));
         }
         this.strips.sync(links, (l) => `link:${l.cardId}`, (view, l) => view.update(l, selection.traits ?? []));
-        placeChildren(this.inner, [this.animalBox, ...(links.length === 0 ? [] : [this.lanes, this.lines])]);
+        placeChildren(this.inner, [this.animalBox, ...(links.length === 0 ? [] : [this.lanes, this.lines, this.roles])]);
         placeChildren(this.body, [this.piles, this.row]);
         placeChildren(this.el, [this.head, this.body]);
     }
@@ -2357,6 +2363,7 @@ class SeatView {
         this.lanes.style.height = `${layout.lanes * laneH - TABLE_LAYOUT.pairwiseGapBetweenRows}px`;
         const lanesTop = logicalRect(this.lanes).top - base.top;
         const paths = [];
+        const roles = [];
         for (const link of links) {
             const a = boxes.get(link.animalA);
             const b = boxes.get(link.animalB);
@@ -2376,23 +2383,37 @@ class SeatView {
             strip.style.left = `${center - stripW / 2}px`;
             strip.style.top = `${top}px`;
             const y = lanesTop + top + stripH / 2;
-            const marker = LINK_COLORS[link.traitId] ? link.traitId : 'default';
-            const line = (x, box, arrow) => {
-                const path = document.createElementNS(SVG_NS$1, 'path');
+            const line = (x, box) => {
+                const path = document.createElementNS(SVG_NS, 'path');
                 path.setAttribute('d', `M${center},${y} H${x} V${box.bottom - base.top + 2}`);
                 path.setAttribute('stroke', linkColor(link.traitId));
-                if (arrow) {
-                    path.setAttribute('marker-end', `url(#evo-arrow-${marker})`);
-                }
                 return path;
             };
-            paths.push(line(xa, a, false), line(xb, b, link.directed));
+            paths.push(line(xa, a), line(xb, b));
+            if (link.directed) {
+                // A directed link (Symbiosis): a picture in the middle of each vertical line says which animal is which.
+                roles.push(this.roleIcon('symbiont', xa, (y + a.bottom - base.top + 2) / 2), this.roleIcon('protected', xb, (y + b.bottom - base.top + 2) / 2));
+            }
         }
         this.lines.replaceChildren(...paths);
+        this.roles.replaceChildren(...roles);
+    }
+    // The first animal of a directed link is the symbiont (it protects), the second is the protected one.
+    // Tap the picture to read what the animal does (the note of TableView).
+    roleIcon(role, x, y) {
+        const icon = create('button', `evo-link-role evo-role-${role}`);
+        const text = role === 'symbiont'
+            ? _('Symbiont. While it lives, its partner cannot be attacked. The partner can take food only after the symbiont has been fed.')
+            : _('Protected animal. It cannot be attacked while its symbiont lives. It can take food only after the symbiont has been fed.');
+        icon.dataset.note = text;
+        icon.setAttribute('aria-label', text);
+        icon.style.left = `${x}px`;
+        icon.style.top = `${y}px`;
+        setBackground(icon, this.cards.symbiosisRole(role));
+        return icon;
     }
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 // The table as a scene that lives for the whole game. `sync` moves it to the new state:
 // it creates what is new, updates what stays, and removes what is gone.
 // Seats and the center sit in one box. On a narrow screen it is a column (furthest player on top,
@@ -2401,7 +2422,6 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 class TableScene {
     constructor(root, art, motion) {
         this.root = root;
-        this.defs = TableScene.arrowDefs();
         this.center = new CenterView();
         this.field = create('div', 'evo-field');
         this.lastFieldWidth = 0;
@@ -2437,7 +2457,7 @@ class TableScene {
         }
         placeChildren(this.field, [this.playersBox, this.attackLayer]);
         placeChildren(this.root, [
-            this.defs, this.field,
+            this.field,
             ...(input.meId === null ? [] : [this.hand.el]),
         ]);
         if (measure) {
@@ -2470,32 +2490,6 @@ class TableScene {
             ? input.seats[0]
             : input.seats.find((p) => p.id === input.meId) ?? input.seats[input.seats.length - 1];
         return { bottom, others: input.seats.filter((p) => p !== bottom) };
-    }
-    static arrowDefs() {
-        const svg = document.createElementNS(SVG_NS, 'svg');
-        svg.setAttribute('class', 'evo-arrow-defs');
-        svg.setAttribute('width', '0');
-        svg.setAttribute('height', '0');
-        svg.setAttribute('aria-hidden', 'true');
-        const defs = document.createElementNS(SVG_NS, 'defs');
-        const colors = [...Object.entries(LINK_COLORS), ['default', LINK_DEFAULT_COLOR]];
-        for (const [id, color] of colors) {
-            const marker = document.createElementNS(SVG_NS, 'marker');
-            marker.setAttribute('id', `evo-arrow-${id}`);
-            marker.setAttribute('viewBox', '0 0 10 10');
-            marker.setAttribute('refX', '8');
-            marker.setAttribute('refY', '5');
-            marker.setAttribute('markerWidth', '4');
-            marker.setAttribute('markerHeight', '4');
-            marker.setAttribute('orient', 'auto-start-reverse');
-            const path = document.createElementNS(SVG_NS, 'path');
-            path.setAttribute('d', 'M0,0 L10,5 L0,10 z');
-            path.setAttribute('fill', color);
-            marker.appendChild(path);
-            defs.appendChild(marker);
-        }
-        svg.appendChild(defs);
-        return svg;
     }
 }
 
@@ -2719,6 +2713,11 @@ class TableView {
             const target = event.target;
             if (target.closest('.evo-poisoned')) {
                 this.showNote(_('This animal ate a poisonous animal. It will die in the extinction phase.'));
+                return;
+            }
+            const roleNote = target.closest('[data-note]');
+            if (roleNote) {
+                this.showNote(roleNote.dataset.note ?? '');
                 return;
             }
             const info = target.closest('.evo-card-info');

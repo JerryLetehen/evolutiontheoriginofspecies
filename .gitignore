@@ -19,3 +19,9 @@ __pycache__/
 
 # Rules PDFs from the game authors: private, kept on disk only (not published until the authors approve).
 docs/rules/
+
+# Preview bundle (npm run build:preview)
+tools/preview/preview.js
+
+# Placeholder art, not allowed to publish yet (cut from the Symbiosis card)
+img/symbiosis/

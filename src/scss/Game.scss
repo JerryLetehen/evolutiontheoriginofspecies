@@ -367,10 +367,31 @@ $evo-strip-share: 0.2;
     }
 }
 
-.evo-arrow-defs {
+.evo-link-roles {
     position: absolute;
-    width: 0;
-    height: 0;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    pointer-events: none;
+}
+
+// The picture of a directed link (Symbiosis), centered on the vertical line. Both files are square,
+// so both pictures get the same size.
+.evo-link-role {
+    position: absolute;
+    width: calc(var(--evo-link-strip-h) * 1.3);
+    height: calc(var(--evo-link-strip-h) * 1.3);
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    pointer-events: auto;
 }
 
 .evo-empty {

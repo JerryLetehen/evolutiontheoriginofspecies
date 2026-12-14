@@ -34,6 +34,11 @@ export class TableView {
                 this.showNote(_('This animal ate a poisonous animal. It will die in the extinction phase.'));
                 return;
             }
+            const roleNote = target.closest<HTMLElement>('[data-note]');
+            if (roleNote) {
+                this.showNote(roleNote.dataset.note ?? '');
+                return;
+            }
             const info = target.closest<HTMLElement>('.evo-card-info');
             if (info) {
                 const owner = info.closest<HTMLElement>('[data-zoom-type]');

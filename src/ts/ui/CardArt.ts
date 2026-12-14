@@ -14,6 +14,11 @@ export class CardArt {
         return `${this.imgRoot}tokens/${kind}.svg`;
     }
 
+    // The two animals on the Symbiosis card. Both files are 128 x 128, so they show at the same size.
+    symbiosisRole(role: 'symbiont' | 'protected'): string {
+        return `${this.imgRoot}symbiosis/${role === 'symbiont' ? 'crocodile' : 'bird'}.png`;
+    }
+
     back(): string {
         return `${this.imgRoot}cards/card_back.png`;
     }
