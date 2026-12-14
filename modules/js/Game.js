@@ -980,13 +980,18 @@ class CardFlights {
             animations.push(...cutAnimations(ghost, height, height, to.height, timing, 0.6, turned));
         }
         // A trait card flies as a whole card and lands under the animal (and under its older trait cards).
-        const covers = card.kind === 'trait' ? this.coversOf(target) : [];
+        // The originals under the copies are hidden too. Their seat may slide (the first trait makes the animal
+        // move a little), and a moving original next to a standing copy looks like a second animal card.
+        const covered = card.kind === 'trait' ? this.coveredOf(target) : [];
+        const covers = covered.map((el) => this.copyOf(el));
+        covered.forEach((el) => el.classList.add(HIDDEN$4));
         covers.forEach((el) => this.motion.layer().appendChild(el));
         try {
             await Promise.all(animations.map((a) => a.finished));
         }
         finally {
             target.classList.remove(HIDDEN$4);
+            covered.forEach((el) => el.classList.remove(HIDDEN$4));
             ghost.el.remove();
             covers.forEach((el) => el.remove());
         }
@@ -995,29 +1000,29 @@ class CardFlights {
     // cards that will lie above it (the animal and the older trait cards of the animal) are copied into the
     // layer, on top of the flying card, exactly over the originals. The copies look the same as the originals,
     // so the player sees the card slide in under them. They are removed when the flight ends.
-    coversOf(target) {
+    coveredOf(target) {
         const stack = target.closest('.evo-animal-stack');
         if (stack === null) {
             return [];
         }
         const zOf = (el) => Number(getComputedStyle(el).zIndex) || 0;
-        const above = [...stack.querySelectorAll('.evo-trait, .evo-animal')]
+        return [...stack.querySelectorAll('.evo-trait, .evo-animal')]
             .filter((el) => el !== target && zOf(el) > zOf(target));
-        return above.map((el) => {
-            const rect = el.getBoundingClientRect();
-            const copy = el.cloneNode(true);
-            copy.classList.remove(HIDDEN$4);
-            copy.style.position = 'absolute';
-            copy.style.margin = '0';
-            copy.style.transform = 'none';
-            copy.style.left = `${rect.left}px`;
-            copy.style.top = `${rect.top}px`;
-            copy.style.width = `${rect.width}px`;
-            copy.style.height = `${rect.height}px`;
-            copy.style.zIndex = String(zOf(el));
-            copy.style.pointerEvents = 'none';
-            return copy;
-        });
+    }
+    copyOf(el) {
+        const rect = el.getBoundingClientRect();
+        const copy = el.cloneNode(true);
+        copy.classList.remove(HIDDEN$4);
+        copy.style.position = 'absolute';
+        copy.style.margin = '0';
+        copy.style.transform = 'none';
+        copy.style.left = `${rect.left}px`;
+        copy.style.top = `${rect.top}px`;
+        copy.style.width = `${rect.width}px`;
+        copy.style.height = `${rect.height}px`;
+        copy.style.zIndex = String(Number(getComputedStyle(el).zIndex) || 0);
+        copy.style.pointerEvents = 'none';
+        return copy;
     }
 }
 
