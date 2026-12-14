@@ -33,6 +33,7 @@ class AnimalCardView implements View {
         setAttr(this.el, 'aria-label', `${_('Animal')} ${label}`);
         setText(this.foodLabel, label);
         setAttr(this.poisoned, 'title', _('Will die of poison'));
+        setAttr(this.poisoned, 'role', 'button');
 
         const kinds = [
             ...Array.from({ length: a.red }, (_x, i) => `red:${i}`),

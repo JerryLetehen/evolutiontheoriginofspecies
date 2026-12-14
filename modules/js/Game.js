@@ -2151,6 +2151,7 @@ class AnimalCardView {
         setAttr(this.el, 'aria-label', `${_('Animal')} ${label}`);
         setText(this.foodLabel, label);
         setAttr(this.poisoned, 'title', _('Will die of poison'));
+        setAttr(this.poisoned, 'role', 'button');
         const kinds = [
             ...Array.from({ length: a.red }, (_x, i) => `red:${i}`),
             ...Array.from({ length: a.blue }, (_x, i) => `blue:${i}`),
@@ -2694,6 +2695,10 @@ class TableView {
         window.addEventListener('resize', () => this.scene.layoutLinks());
         this.root.addEventListener('click', (event) => {
             const target = event.target;
+            if (target.closest('.evo-poisoned')) {
+                this.showNote(_('This animal ate a poisonous animal. It will die in the extinction phase.'));
+                return;
+            }
             const trait = target.closest('[data-trait-card-id]');
             if (trait && trait.classList.contains('evo-selectable')) {
                 handlers.onTraitClick(Number(trait.dataset.traitCardId));
@@ -2735,6 +2740,19 @@ class TableView {
                 console.warn(`[evolution] screen differs from a fresh build: ${drift}`);
             }
         }
+    }
+    showNote(text) {
+        const note = document.createElement('div');
+        note.className = 'evo-note';
+        const p = document.createElement('p');
+        p.textContent = text;
+        const close = document.createElement('button');
+        close.textContent = _('Close');
+        close.addEventListener('click', () => { this.zoom.hidden = true; });
+        note.append(p, close);
+        note.addEventListener('click', (event) => event.stopPropagation());
+        this.zoom.replaceChildren(note);
+        this.zoom.hidden = false;
     }
     showZoom(type, bottom) {
         const url = this.art.front(safeType(type));

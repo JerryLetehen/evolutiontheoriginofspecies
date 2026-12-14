@@ -465,9 +465,20 @@ $evo-strip-share: 0.2;
     top: 40%;
     left: 50%;
     transform: translate(-50%, -50%);
-    font-size: 1.6em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9em;
+    height: 1.9em;
+    font-size: 1.8em;
+    line-height: 1;
     color: #fff;
-    text-shadow: 0 0 4px #000;
+    background: rgba(120, 0, 160, 0.85);
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 6px #000;
+    cursor: pointer;
+    z-index: 5;
 }
 
 // Only the top strip of the card shows, like a card tucked under the animal.
@@ -681,6 +692,30 @@ $evo-strip-share: 0.2;
 
     &[hidden] {
         display: none;
+    }
+}
+
+.evo-note {
+    box-sizing: border-box;
+    width: min(80vw, 320px);
+    padding: 16px;
+    border-radius: 12px;
+    background: #fff;
+    color: #222;
+    font-size: 16px;
+    cursor: default;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+
+    p {
+        margin: 0 0 12px;
+    }
+
+    button {
+        display: block;
+        margin-left: auto;
+        padding: 8px 20px;
+        font-size: 16px;
+        cursor: pointer;
     }
 }
 

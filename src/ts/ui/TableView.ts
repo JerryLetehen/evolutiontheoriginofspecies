@@ -30,6 +30,10 @@ export class TableView {
 
         this.root.addEventListener('click', (event) => {
             const target = event.target as HTMLElement;
+            if (target.closest('.evo-poisoned')) {
+                this.showNote(_('This animal ate a poisonous animal. It will die in the extinction phase.'));
+                return;
+            }
             const trait = target.closest<HTMLElement>('[data-trait-card-id]');
             if (trait && trait.classList.contains('evo-selectable')) {
                 handlers.onTraitClick(Number(trait.dataset.traitCardId));
@@ -74,6 +78,20 @@ export class TableView {
                 console.warn(`[evolution] screen differs from a fresh build: ${drift}`);
             }
         }
+    }
+
+    private showNote(text: string): void {
+        const note = document.createElement('div');
+        note.className = 'evo-note';
+        const p = document.createElement('p');
+        p.textContent = text;
+        const close = document.createElement('button');
+        close.textContent = _('Close');
+        close.addEventListener('click', () => { this.zoom.hidden = true; });
+        note.append(p, close);
+        note.addEventListener('click', (event) => event.stopPropagation());
+        this.zoom.replaceChildren(note);
+        this.zoom.hidden = false;
     }
 
     private showZoom(type: string, bottom: boolean): void {
