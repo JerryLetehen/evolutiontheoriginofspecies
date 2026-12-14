@@ -426,21 +426,9 @@
   width: 100%;
   height: calc(100% / var(--evo-link-share, 0.2));
   background-size: cover;
-  transition: transform 0.2s;
 }
 .evo-strip-art.evo-face-bottom {
   transform: rotate(180deg);
-}
-
-.evo-zoom {
-  flex-direction: column;
-  gap: 16px;
-}
-
-.evo-zoom-turn {
-  padding: 8px 20px;
-  font-size: 16px;
-  cursor: pointer;
 }
 
 .evo-trait:not(.evo-link-strip) .evo-strip-art {
@@ -629,15 +617,35 @@
   cursor: pointer;
 }
 
-.evo-zoom-card {
+.evo-zoom-frame {
+  position: relative;
   width: min(80vw, 360px);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+.evo-zoom-card {
+  width: 100%;
   aspect-ratio: 726/1063;
   border-radius: 12px;
   background-size: cover;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  transition: transform 0.2s;
 }
 .evo-zoom-card.evo-face-bottom {
   transform: rotate(180deg);
+}
+
+.evo-zoom-turn {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 /********* Piles *********/

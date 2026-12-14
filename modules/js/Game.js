@@ -2774,19 +2774,23 @@ class TableView {
         const card = document.createElement('div');
         card.className = `evo-zoom-card${bottom ? ' evo-face-bottom' : ''}`;
         card.style.backgroundImage = `url("${url}")`;
-        if (!rotatable) {
-            this.zoom.replaceChildren(card);
-        }
-        else {
+        // The frame does not turn, so the shadow stays put when the card turns.
+        const frame = document.createElement('div');
+        frame.className = 'evo-zoom-frame';
+        frame.append(card);
+        if (rotatable) {
             const turn = document.createElement('button');
             turn.className = 'evo-zoom-turn';
-            turn.textContent = _('Turn the card');
+            turn.textContent = '\u27F3';
+            turn.title = _('Turn the card');
+            turn.setAttribute('aria-label', _('Turn the card'));
             turn.addEventListener('click', (event) => {
                 event.stopPropagation();
                 card.classList.toggle('evo-face-bottom');
             });
-            this.zoom.replaceChildren(card, turn);
+            frame.append(turn);
         }
+        this.zoom.replaceChildren(frame);
         this.zoom.hidden = false;
     }
 }
