@@ -2707,7 +2707,7 @@ class TableView {
             const info = target.closest('.evo-card-info');
             if (info) {
                 const owner = info.closest('[data-zoom-type]');
-                this.showZoom(owner?.dataset.zoomType ?? 'blank', false, true);
+                this.showZoom(owner?.dataset.zoomType ?? 'blank', false);
                 return;
             }
             const trait = target.closest('[data-trait-card-id]');
@@ -2765,8 +2765,8 @@ class TableView {
         this.zoom.replaceChildren(note);
         this.zoom.hidden = false;
     }
-    // `rotatable` (a card in my hand): a button turns the card to read the bottom trait. The turn is only in this view.
-    showZoom(type, bottom, rotatable = false) {
+    // Every zoomed card has a button that turns it, to read the other side. The turn is only in this view.
+    showZoom(type, bottom) {
         const url = this.art.front(safeType(type));
         if (url === null) {
             return;
@@ -2778,18 +2778,16 @@ class TableView {
         const frame = document.createElement('div');
         frame.className = 'evo-zoom-frame';
         frame.append(card);
-        if (rotatable) {
-            const turn = document.createElement('button');
-            turn.className = 'evo-zoom-turn';
-            turn.textContent = '\u27F3';
-            turn.title = _('Turn the card');
-            turn.setAttribute('aria-label', _('Turn the card'));
-            turn.addEventListener('click', (event) => {
-                event.stopPropagation();
-                card.classList.toggle('evo-face-bottom');
-            });
-            frame.append(turn);
-        }
+        const turn = document.createElement('button');
+        turn.className = 'evo-zoom-turn';
+        turn.textContent = '\u27F3';
+        turn.title = _('Turn the card');
+        turn.setAttribute('aria-label', _('Turn the card'));
+        turn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            card.classList.toggle('evo-face-bottom');
+        });
+        frame.append(turn);
         this.zoom.replaceChildren(frame);
         this.zoom.hidden = false;
     }
