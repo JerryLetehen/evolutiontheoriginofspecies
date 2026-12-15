@@ -284,7 +284,8 @@ $evo-strip-share: 0.2;
 .evo-piles {
     display: flex;
     flex: 0 0 auto;
-    flex-direction: column;
+    flex-direction: row;
+    align-self: flex-end;
     gap: $evo-gap;
     // Room for the tilt and the stack shadow of a pile.
     padding: 0 8px;

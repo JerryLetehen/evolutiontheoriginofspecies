@@ -84,7 +84,7 @@ export class SeatView implements View {
         // I see my own hand below the table, so only the other seats show a hand pile.
         this.handPile.update(board.handCounts[p.id] ?? 0);
         this.discardPile.update(board.discardCounts[p.id] ?? 0);
-        placeChildren(this.piles, [...(input.meId === p.id ? [] : [this.handPile.el]), this.discardPile.el]);
+        placeChildren(this.piles, [this.discardPile.el, ...(input.meId === p.id ? [] : [this.handPile.el])]);
         this.inner.dataset.rowPlayer = String(p.id);
 
         if (animals.length === 0) {
