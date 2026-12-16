@@ -296,6 +296,16 @@ final class FreeActionsTest extends TestCase
         self::assertSame([1], $twoAgo->freeActions->options(11)['hibernation']);
     }
 
+    public function testHibernationRestsInTheNextTurnOnly(): void
+    {
+        $trait = $this->trait('hibernation_ability', lastUsedTurn: 3);
+
+        self::assertFalse($trait->isResting(3));
+        self::assertTrue($trait->isResting(4));
+        self::assertFalse($trait->isResting(5));
+        self::assertFalse($this->trait('hibernation_ability')->isResting(1));
+    }
+
     public function testNotInTheLastTurn(): void
     {
         $game = $this->game([new Animal(1, 11, 1, traits: [$this->trait('hibernation_ability')])], lastTurn: true);

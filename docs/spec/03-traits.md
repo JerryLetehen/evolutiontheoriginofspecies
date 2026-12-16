@@ -69,7 +69,7 @@ If a defense fails (Running roll 1-3), the next usable defense must be used. The
 ## Timing details
 
 - "Used" traits (Carnivorous, Piracy, Hibernation) are turned sideways on the table to show they were used this turn (the rules PDF). In the game this is a `used` flag. The client draws the card turned. The flag is reset in the draw phase, which turns the card back.
-- Hibernation also needs to remember the last turn it was used, because it cannot be used two turns in a row. Keep `last_used_turn` for it.
+- Hibernation also needs to remember the last turn it was used, because it cannot be used two turns in a row. Keep `last_used_turn` for it. The card stays turned in the next turn too (owner, 2026-12-16), as a sign that it cannot be used. This is only a display flag, `resting` (`AttachedTrait::isResting`, true when `last_used_turn` is the turn before). It is separate from `used`, because `used` makes the animal FED. `turn_started` carries `resting_card_ids`.
 - Fat tokens stay on the card between turns. All other food tokens are removed in the draw phase.
 - Pairwise traits die with either animal.
 - Communication and Cooperation take effect during any player's feeding action.

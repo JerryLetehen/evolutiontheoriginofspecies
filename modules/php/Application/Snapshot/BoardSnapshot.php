@@ -59,6 +59,7 @@ final class BoardSnapshot
                     'traitId' => $t->traitId,
                     'face' => $t->face->value,
                     'used' => $t->used || $board->act->used($t->cardId),   // Grazing is used for one feeding turn
+                    'resting' => $t->isResting($board->turnNo),
                     'fat' => $t->fat,
                 ],
                 $a->traits()

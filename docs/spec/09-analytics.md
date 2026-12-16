@@ -69,7 +69,7 @@ No names, no text, no personal data. Hands are not logged unless an event needs 
 | Event | Data |
 |---|---|
 | `game_started` | deck_size, first_player_id (set by BGA) |
-| `turn_started` | first_player_id |
+| `turn_started` | first_player_id, resting_card_ids |
 | `phase_entered` | phase |
 | `card_played_as_animal` | card_id, animal_id |
 | `card_played_as_trait` | card_id, trait_id, face, animal_ids |

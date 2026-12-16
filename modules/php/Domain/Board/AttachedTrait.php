@@ -20,4 +20,10 @@ final class AttachedTrait
         public readonly bool $fedWhenUsed = false,
     ) {
     }
+
+    /** Used in the turn before $turnNo and not allowed again now (Hibernation). Only for display: it does not feed the animal. */
+    public function isResting(int $turnNo): bool
+    {
+        return $this->lastUsedTurn !== null && $this->lastUsedTurn === $turnNo - 1;
+    }
 }

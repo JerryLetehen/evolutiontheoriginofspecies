@@ -28,7 +28,7 @@ export class TraitStripView implements View {
         const url = this.cards.front(type);
         const name = traitName(t.traitId);
 
-        setClass(this.el, 'evo-used', t.used);
+        setClass(this.el, 'evo-used', t.used || t.resting);
         setClass(this.el, 'evo-selectable', selectable.includes(t.cardId));
         setAttr(this.el, 'data-trait-card-id', String(t.cardId));
         setAttr(this.el, 'data-zoom-type', type);

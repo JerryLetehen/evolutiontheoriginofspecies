@@ -6,6 +6,7 @@ export interface TraitState {
     traitId: string;
     face: FaceId;
     used: boolean;
+    resting: boolean;
     fat: boolean;
 }
 
@@ -48,7 +49,7 @@ export interface BoardState {
 }
 
 export type BoardEvent =
-    | { type: 'turnStarted'; turnNo: number; firstPlayerId: number }
+    | { type: 'turnStarted'; turnNo: number; firstPlayerId: number; restingCardIds: number[] }
     | { type: 'playerPassed'; playerId: number }
     | { type: 'foodBankRolled'; size: number }
     | { type: 'animalPlayed'; playerId: number; animalId: number; position: number }
@@ -195,7 +196,7 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
                     red: 0,
                     blue: 0,
                     fedByTrait: false,
-                    traits: a.traits.map((t) => ({ ...t, used: false })),
+                    traits: a.traits.map((t) => ({ ...t, used: false, resting: event.restingCardIds.includes(t.cardId) })),
                 })),
             };
         case 'playerPassed':

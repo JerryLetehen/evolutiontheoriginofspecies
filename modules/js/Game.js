@@ -104,7 +104,7 @@ function applyEvent(state, event) {
                     red: 0,
                     blue: 0,
                     fedByTrait: false,
-                    traits: a.traits.map((t) => ({ ...t, used: false })),
+                    traits: a.traits.map((t) => ({ ...t, used: false, resting: event.restingCardIds.includes(t.cardId) })),
                 })),
             };
         case 'playerPassed':
@@ -2128,7 +2128,7 @@ class TraitStripView {
         const type = safeType(t.cardType);
         const url = this.cards.front(type);
         const name = traitName(t.traitId);
-        setClass(this.el, 'evo-used', t.used);
+        setClass(this.el, 'evo-used', t.used || t.resting);
         setClass(this.el, 'evo-selectable', selectable.includes(t.cardId));
         setAttr(this.el, 'data-trait-card-id', String(t.cardId));
         setAttr(this.el, 'data-zoom-type', type);
@@ -2946,7 +2946,7 @@ class Game {
         return this.dealing.settled();
     }
     async notif_turnStarted(args) {
-        this.dispatch({ type: 'turnStarted', turnNo: args.turn_no, firstPlayerId: Number(args.first_player_id) });
+        this.dispatch({ type: 'turnStarted', turnNo: args.turn_no, firstPlayerId: Number(args.first_player_id), restingCardIds: (args.resting_card_ids ?? []).map(Number) });
     }
     async notif_playerPassed(args) {
         this.dispatch({ type: 'playerPassed', playerId: Number(args.player_id) });
@@ -2977,7 +2977,7 @@ class Game {
             playerId: Number(args.player_id),
             animalId: Number(args.animal_id),
             foodNeed: args.food_need,
-            trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false, fat: false },
+            trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false, resting: false, fat: false },
         });
     }
     async notif_pairTraitPlayed(args) {

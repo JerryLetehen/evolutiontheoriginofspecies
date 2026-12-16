@@ -31,6 +31,7 @@ final class NotificationSubscriber implements EventSubscriber
                 [
                     'turn_no' => $d['turn_no'],
                     'first_player_id' => $d['first_player_id'],
+                    'resting_card_ids' => $d['resting_card_ids'],
                     ...$this->player($d['first_player_id']),
                 ],
             ),

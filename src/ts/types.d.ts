@@ -9,6 +9,7 @@ interface TraitSnapshot {
     traitId: string;
     face: FaceId;
     used: boolean;
+    resting: boolean;
     fat: boolean;
 }
 
@@ -122,6 +123,7 @@ interface PlayerArgs {
 interface TurnStartedArgs extends PlayerArgs {
     turn_no: number;
     first_player_id: number;
+    resting_card_ids: number[];
 }
 
 interface PlayerPassedArgs extends PlayerArgs {

@@ -51,14 +51,14 @@ function faceOf(value: string | undefined): FaceId {
 function parseTrait(text: unknown, cardId: number, where: string): TraitState {
     const [cardType, ...flags] = str(text, where).split(':');
     for (const flag of flags) {
-        if (!['bottom', 'top', 'fat', 'used'].includes(flag)) {
+        if (!['bottom', 'top', 'fat', 'used', 'resting'].includes(flag)) {
             fail(`${where}: unknown flag "${flag}"`);
         }
     }
     const face = flags.includes('bottom') ? 'bottom' : 'top';
     const halves = cardType.split('__');
     const traitId = face === 'bottom' ? (halves[1] ?? halves[0]) : halves[0];
-    return { cardId, cardType, traitId, face, used: flags.includes('used'), fat: flags.includes('fat') };
+    return { cardId, cardType, traitId, face, used: flags.includes('used'), resting: flags.includes('resting'), fat: flags.includes('fat') };
 }
 
 // The player at the bottom is last, the others follow in turn order (same as Game.seatOrder).

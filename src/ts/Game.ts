@@ -137,7 +137,7 @@ export class Game {
     }
 
     async notif_turnStarted(args: TurnStartedArgs): Promise<void> {
-        this.dispatch({ type: 'turnStarted', turnNo: args.turn_no, firstPlayerId: Number(args.first_player_id) });
+        this.dispatch({ type: 'turnStarted', turnNo: args.turn_no, firstPlayerId: Number(args.first_player_id), restingCardIds: (args.resting_card_ids ?? []).map(Number) });
     }
 
     async notif_playerPassed(args: PlayerPassedArgs): Promise<void> {
@@ -173,7 +173,7 @@ export class Game {
             playerId: Number(args.player_id),
             animalId: Number(args.animal_id),
             foodNeed: args.food_need,
-            trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false, fat: false },
+            trait: { cardId: Number(args.card_id), cardType: args.card_type, traitId: args.trait_id, face: args.face, used: false, resting: false, fat: false },
         });
     }
 
