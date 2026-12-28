@@ -26,7 +26,7 @@
 }
 @media only screen and (min-width: 740px) {
   #evo-table {
-    --evo-card-w: 168px;
+    --evo-card-w: calc(168px * var(--evo-card-scale, 1));
   }
 }
 #evo-table {
@@ -738,7 +738,7 @@
 }
 @media only screen and (min-width: 740px) {
   .evo-motion-layer {
-    --evo-card-w: 168px;
+    --evo-card-w: calc(168px * var(--evo-card-scale, 1));
   }
 }
 .evo-motion-layer {

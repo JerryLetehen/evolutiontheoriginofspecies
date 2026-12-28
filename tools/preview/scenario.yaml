@@ -7,6 +7,7 @@
 #   bottom  the bottom face of the card is played (default: top)
 #   fat     the Fat Tissue trait holds a fat token
 #   used    the trait is shown as used
+#   resting the trait is shown as used because it rests this turn (Hibernation after use)
 # The trait name comes from the card id: the part before "__" for top, after "__" for bottom.
 
 me: 1          # player id seen at the bottom. Use null for a spectator.
@@ -22,6 +23,7 @@ players:
   - { id: 1, name: Me,  color: ff0000, discard: 0 }
   - { id: 2, name: Bea, color: 0000ff, hand: 4, discard: 1 }
   - { id: 3, name: Cid, color: 00aa00, hand: 4, discard: 0 }
+  - { id: 4, name: 4th, color: 00aaff, hand: 4, discard: 4 }
 
 # id = the animal id that `links` and `attack` use. Choose it yourself, any whole number, each one once.
 # If you leave `id` out, the animal gets its place in this list (1, 2, 3 ...). Do not mix: a missing id
@@ -37,7 +39,7 @@ animals:
     blue: 1
     need: 3
     traits:
-      - hibernation_ability__carnivorous:bottom
+      - hibernation_ability__carnivorous:resting
       - camouflage__fat_tissue
   - id: 13
     owner: 1
@@ -54,6 +56,14 @@ animals:
   - { id: 22, owner: 2, red: 1 }
   - { id: 31, owner: 3 }
   - { id: 32, owner: 3, red: 1, need: 2, traits: [running] }
+  - id: 41
+    owner: 4
+  - id: 42
+    owner: 4
+  - id: 43
+    owner: 4
+  - id: 44
+    owner: 4
 
 # Pairwise traits. between = two animal ids of one owner.
 # One card per link. Cooperation and Communication have no direction.

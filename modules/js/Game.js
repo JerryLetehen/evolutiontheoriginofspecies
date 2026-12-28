@@ -1206,6 +1206,9 @@ class DealFlights {
 // They are given to the stylesheet as CSS variables (`applyTableLayout`), and used by the line drawing.
 // @see docs/spec/11-frontend.md ("Table details")
 const TABLE_LAYOUT = {
+    // Size of all table cards on a desktop screen, as a multiple of the base width (168 px).
+    // 0.85 fits 3 players (3 animals, 4 traits, 2 pairwise rows each) on 1920 x 1080 without a scroll.
+    cardScale: 0.85,
     // A trait card lies under its animal. This much of it shows from the top, as a share of the card height
     // (0.2 = the top fifth, the part with the trait name). It is also how far each trait card is shifted up.
     traitVisibleShare: 0.18,
@@ -1231,6 +1234,7 @@ const TABLE_LAYOUT = {
 };
 // Sets the CSS variables the stylesheet reads. Call once, with the element that holds the table.
 function applyTableLayout(el) {
+    el.style.setProperty('--evo-card-scale', String(TABLE_LAYOUT.cardScale));
     el.style.setProperty('--evo-trait-share', String(TABLE_LAYOUT.traitVisibleShare));
     el.style.setProperty('--evo-trait-gap', `${TABLE_LAYOUT.traitGap}px`);
     el.style.setProperty('--evo-link-share', String(TABLE_LAYOUT.pairwiseVisibleShare));

@@ -77,7 +77,7 @@ function start({ meId, seats, board }: Scenario): void {
             const target = mine()[0];
             if (!card || !target) { return; }
             const flight = flights.prepare({ kind: 'trait', playerId: ME, cardId: card.id, cardType: card.type, face: 'top' });
-            const trait: TraitState = { cardId: card.id, cardType: card.type, traitId: card.type, face: 'top', used: false, fat: false };
+            const trait: TraitState = { cardId: card.id, cardType: card.type, traitId: card.type, face: 'top', used: false, resting: false, fat: false };
             dispatch({ type: 'traitPlayed', playerId: ME, animalId: target.id, foodNeed: target.foodNeed, trait });
             await flight.run();
         },
