@@ -390,8 +390,8 @@ final class PairwiseTest extends TestCase
         self::assertSame(1, $game->board()->animal(1)->red());
     }
 
-    /** The owner's example (item 49): C got 2 tokens, so C-D carries 2 to D. */
-    public function testALinkCarriesAllTheAnimalGotInTheChain(): void
+    /** Item 49 (changed 2026-12-28): C got 2 tokens, but C-D carries only 1 to D. */
+    public function testALinkCarriesOneTokenWhateverTheAnimalGot(): void
     {
         $animals = [];
         foreach ([1, 2, 3, 4] as $id) {
@@ -406,7 +406,7 @@ final class PairwiseTest extends TestCase
         $game->shareFood->run(11, 507, 3);   // A-C
         self::assertSame(TurnStep::Done, $game->shareFood->run(11, 505, 3), 'B-C to C, then C-D fires by itself');
 
-        self::assertSame([0, 1, 2, 2], $this->blue($game, 1, 2, 3, 4));
+        self::assertSame([0, 1, 2, 1], $this->blue($game, 1, 2, 3, 4));
     }
 
     public function testAStarAsksEvenWhenTheOrderChangesNothing(): void
@@ -440,7 +440,7 @@ final class PairwiseTest extends TestCase
         self::assertSame([[3, 'cooperation']], $this->shared($game));
     }
 
-    public function testAnEatingCarnivorePassesBothTokensToItsPartner(): void
+    public function testAnEatingCarnivorePassesOneTokenToItsPartner(): void
     {
         $carnivore = new Animal(1, 11, 1, traits: [$this->trait('carnivorous', 1)]);
         $partner = new Animal(2, 11, 2, traits: [$this->trait('carnivorous', 1)]);
@@ -448,8 +448,8 @@ final class PairwiseTest extends TestCase
 
         $game->attack->run(11, 1, 9);
 
-        self::assertSame(2, $game->board()->animal(2)->blue(), 'one Cooperation token per reward token (item 49)');
-        self::assertSame([[2, 'cooperation'], [2, 'cooperation']], $this->shared($game));
+        self::assertSame(1, $game->board()->animal(2)->blue(), 'a link carries 1 token (item 49)');
+        self::assertSame([[2, 'cooperation']], $this->shared($game));
     }
 
     public function testCommunicationRedTriggersCooperation(): void

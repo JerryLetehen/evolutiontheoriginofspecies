@@ -510,7 +510,7 @@ run():
     two moves -> stop: FoodWave.pending = ShareWave (saved in `share_context`), the owner picks
 
 fire(move):
-    tokens = Communication ? 1 red from the bank : carry(from) blue
+    tokens = Communication ? 1 red from the bank : 1 blue
     the partner takes as many as it can; the link is used; the partner has food with what it took
 
 FoodChain::pick(board, wave, linkId, toAnimal) -> fire(that move), run()

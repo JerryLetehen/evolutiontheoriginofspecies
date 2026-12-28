@@ -130,9 +130,9 @@ final class FoodChain
     {
         $red = $this->rules[$move->traitId]->givesRed();
         $partner = $board->animal($move->toAnimalId);
-        $tokens = $red ? 1 : $wave->carry($move->fromAnimalId);
+        // A link carries 1 token, whatever its animal got (owner, item 49)
         $got = 0;
-        for ($i = 0; $i < $tokens && $this->gate->canReceive($board, $partner); $i++) {
+        if ($this->gate->canReceive($board, $partner)) {
             if ($red) {
                 $board->foodBank--;
             }

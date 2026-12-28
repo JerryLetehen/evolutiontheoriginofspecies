@@ -265,7 +265,7 @@ Studio acceptance checklist (slice 5):
 
 Status: **done 2026-11-30.** All Studio checks passed (owner). Added during the slice: the owner picks the order when more than one pairwise trait would fire (item 48), and the link drawing fixes. The link drawing will be redesigned later.
 
-Changed 2026-12-13 (after the author's answer, items 48, 49, 58): the owner now picks one link at a time (and its direction), each link fires once per chain, an eaten animal's 2 tokens travel together, and picks after an attack go to the owner of the animals. The text below and checklist step 6b describe the first version. New check on Studio (3 players): an attacker with Cooperation to two animals eats an animal while another player has a Scavenger with two Cooperation links. The attacker picks, then the Scavenger's owner picks, then the turn goes on.
+Changed 2026-12-13 (after the author's answer, items 48, 49, 58): the owner now picks one link at a time (and its direction), each link fires once per chain, a link carries only 1 token (changed 2026-12-28), and picks after an attack go to the owner of the animals. The text below and checklist step 6b describe the first version. New check on Studio (3 players): an attacker with Cooperation to two animals eats an animal while another player has a Scavenger with two Cooperation links. The attacker picks, then the Scavenger's owner picks, then the turn goes on.
 
 What slice 6 contains in code (as built):
 

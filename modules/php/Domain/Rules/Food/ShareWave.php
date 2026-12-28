@@ -47,12 +47,6 @@ final class ShareWave
         return isset($this->fed[$animalId]);
     }
 
-    /** Blue tokens a link from this animal carries: all it got in this chain so far (owner, item 49). */
-    public function carry(int $animalId): int
-    {
-        return $this->fed[$animalId][0] ?? 0;
-    }
-
     public function gotRed(int $animalId): bool
     {
         return $this->fed[$animalId][1] ?? false;
